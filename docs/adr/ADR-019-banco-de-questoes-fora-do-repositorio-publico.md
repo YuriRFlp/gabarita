@@ -13,7 +13,7 @@ O dono decidiu em 2026-11-30 que **não haverá repositório novo**, nem públic
 1. O repositório da aplicação continua **público**, o mesmo de hoje.
 2. O conteúdo de provas (`papers/`, `assets/`, `questions.jsonl`, `stimuli.jsonl`, `index.json`, `tools/config/`, relatórios) fica numa **pasta local ignorada pelo Git** (`data/question-bank/`, posta no `.gitignore`). A cópia de segurança dessa pasta é feita pelo dono, fora do Git.
 3. Os **scripts genéricos** de extração (`tools/scripts/*.py`, sem texto de prova) e o esquema gerado ficam no repositório público, em `tools/question-bank/`, e recebem o caminho do banco por argumento (`--bank <dir>`) ou pela variável `GABARITA_QUESTION_BANK_DIR`.
-4. O **histórico é reescrito** para remover `data/question-bank/` (ex.: `git filter-repo --path data/question-bank --invert-paths`), com *force push* da `main` e das branches remotas. Antes: árvore de trabalho commitada, `main` local atualizada, cópia da pasta do banco e backup do repositório fora dele. A reescrita só é executada com confirmação do dono no momento.
+4. O **histórico é reescrito** para remover `data/question-bank/` (ex.: `git filter-repo --path data/question-bank --path data/seed/question-bank --invert-paths`; o segundo é o caminho antigo, usado no commit `b1c2fac`), com *force push* da `main` e das branches remotas. Antes: árvore de trabalho commitada, `main` local atualizada, cópia da pasta do banco e backup do repositório fora dele. A reescrita só é executada com confirmação do dono no momento.
 5. **Fixtures, exemplos de skill, specs e testes usam só conteúdo fictício.** Nenhuma questão real, redação real ou trecho de caderno entra no repositório público.
 
 ## Limite conhecido
