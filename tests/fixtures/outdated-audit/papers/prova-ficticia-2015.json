@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "id": "prova-ficticia-2015",
+  "court": "TRT-99",
+  "year": 2015,
+  "exam_board": "FCC",
+  "stimuli": [
+    {
+      "id": "s1",
+      "title": "Texto fictício",
+      "text": "Um órgão imaginário contrata serviços conforme a Lei nº 8.666/1993 | cláusula fictícia."
+    }
+  ],
+  "questions": [
+    {
+      "id": "prova-ficticia-2015-q001",
+      "number": 1,
+      "stimulus_id": "s1",
+      "command": "Considere o texto para responder.",
+      "statement": "Sobre a contratação descrita, é correto afirmar que",
+      "options": [
+        { "key": "A", "text": "a dispensa é sempre vedada." },
+        { "key": "B", "text": "a modalidade fictícia é obrigatória." }
+      ],
+      "answer": "B",
+      "status": "valida"
+    },
+    {
+      "id": "prova-ficticia-2015-q002",
+      "number": 2,
+      "stimulus_id": null,
+      "command": null,
+      "statement": "Segundo a ITIL v3, a fase fictícia de Desenho de Serviço trata de um catálogo imaginário.",
+      "options": null,
+      "answer": "C",
+      "status": "valida"
+    },
+    {
+      "id": "prova-ficticia-2015-q003",
+      "number": 3,
+      "statement": "Um protocolo imaginário usa a porta fictícia 9999.",
+      "options": null,
+      "answer": "E",
+      "status": "valida"
+    }
+  ]
+}

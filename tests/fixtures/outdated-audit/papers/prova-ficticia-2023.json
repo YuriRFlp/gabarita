@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "id": "prova-ficticia-2023",
+  "court": "TRF-98",
+  "year": 2023,
+  "exam_board": "Cebraspe",
+  "questions": [
+    {
+      "id": "prova-ficticia-2023-q001",
+      "number": 1,
+      "statement": "O COBIT define um objetivo de governança imaginário para um tribunal fictício.",
+      "options": null,
+      "answer": "C",
+      "status": "valida"
+    }
+  ]
+}
