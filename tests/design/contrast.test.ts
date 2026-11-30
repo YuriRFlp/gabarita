@@ -103,6 +103,41 @@ const PAIRS: ReadonlyArray<Pair> = [
     background: 'grid-light',
     minimum: NON_TEXT,
   },
+  // Question bank (SPEC-006, CA-50). A border is measured against the page around the component.
+  { usage: 'selected option border', foreground: 'ink', background: 'paper', minimum: NON_TEXT },
+  {
+    usage: 'selected option border against its fill',
+    foreground: 'ink',
+    background: 'ink-light',
+    minimum: NON_TEXT,
+  },
+  { usage: 'selected option text', foreground: 'graphite', background: 'ink-light', minimum: TEXT },
+  { usage: 'selected option letter', foreground: 'on-ink', background: 'ink', minimum: TEXT },
+  { usage: 'correct option border', foreground: 'correct', background: 'paper', minimum: NON_TEXT },
+  { usage: 'correct option text', foreground: 'graphite', background: 'correct-bg', minimum: TEXT },
+  {
+    usage: 'correct option status',
+    foreground: 'correct',
+    background: 'correct-bg',
+    minimum: TEXT,
+  },
+  { usage: 'correct option letter', foreground: 'paper', background: 'correct', minimum: TEXT },
+  {
+    usage: 'wrong option border',
+    foreground: 'error-vivid',
+    background: 'paper',
+    minimum: NON_TEXT,
+  },
+  { usage: 'wrong option text', foreground: 'graphite', background: 'error-bg', minimum: TEXT },
+  { usage: 'wrong option status', foreground: 'error', background: 'error-bg', minimum: TEXT },
+  { usage: 'wrong option letter', foreground: 'error', background: 'paper', minimum: TEXT },
+  {
+    usage: 'coverage gap cell, including the extra count',
+    foreground: 'on-highlighter',
+    background: 'highlighter',
+    minimum: TEXT,
+  },
+  { usage: 'code in a question', foreground: 'graphite', background: 'paper-2', minimum: TEXT },
 ];
 
 function relativeLuminance(hex: string): number {

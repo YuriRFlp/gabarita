@@ -284,6 +284,9 @@ Termos novos da direção visual "Folha de prova" e do mapa do edital (SPEC-004 
 | grupo de filtros | `FilterGroup`; classes `gb-filter-group`, `gb-filter-group__label` (as opções reutilizam `gb-segmented`) |
 | valor de prioridade | `PriorityValue`; classes `gb-priority`, `__bar`, `__fill` |
 | matriz de incidência (estilos) | `gb-matrix-block`, `gb-matrix-legend`, `gb-matrix` (`__table`, `__caption`, `__corner`, `__exam`, `__weight`, `__topic`, `__cell`) |
+| alternativa (componente, SPEC-006) | `Option` (`mode="review"`; `result`: `correct`, `wrong`); `gb-option__letter`, `gb-option--selected`, `--static` |
+| campo de texto longo, botão de copiar, escolha de confiança | `TextareaField` (`gb-field__textarea`), `CopyButton` (`gb-copy-button`), `ConfidencePicker` (`gb-confidence`) |
+| folha da questão, correção, filtros da prática, cobertura, lacunas, passos da importação (estilos) | `gb-question-sheet`, `gb-answer-feedback`, `gb-practice-filters`, `gb-coverage`, `gb-coverage-gaps`, `gb-import-steps` |
 | mapa do edital (estilos) | `gb-topic-map` (`__count`), `gb-topic-filters`, `gb-topic-list` (`__name`, `__count`, `__tags`), `gb-topic-detail__*`, `gb-subtopics`, `gb-contributions`, `gb-detail-mastery`, `gb-back-link` |
 
 ## Scripts e arquivos

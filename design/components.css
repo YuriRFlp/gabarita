@@ -37,27 +37,40 @@ a.gb-button { text-decoration: none; }
   .gb-bubble--half { forced-color-adjust: none; background: linear-gradient(90deg, CanvasText 50%, Canvas 50%); border-color: CanvasText; }
 }
 
-/* Option */
+/* Option: the whole label is the target of a native radio kept readable by assistive technology
+   (gb-visually-hidden). The review variant (--static) shows the answer key with icon and text. */
 .gb-option {
-  display: flex; align-items: flex-start; gap: var(--space-3);
-  width: 100%; max-width: 64ch; padding: var(--space-3) var(--space-4);
+  position: relative; display: flex; align-items: flex-start; gap: var(--space-3);
+  width: 100%; max-width: 64ch; min-height: 44px; padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md); border: 1.5px solid var(--border);
   background: var(--paper); color: var(--graphite);
   font: 400 17px/27px var(--font-text); text-align: left; cursor: pointer;
 }
 .gb-option:hover { border-color: var(--control-border); }
-.gb-option:focus-visible { outline: none; box-shadow: var(--focus-shadow); }
-.gb-option[aria-checked="true"] { background: var(--ink-light); border-color: var(--ink); }
-.gb-option[aria-checked="true"] .gb-bubble { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
-.gb-option--correct { background: var(--correct-bg); border-color: var(--correct); }
-.gb-option--correct .gb-bubble { background: var(--correct); border-color: var(--correct); color: var(--paper); }
-.gb-option--wrong { background: var(--error-bg); border-color: var(--error-vivid); }
-.gb-option--wrong .gb-bubble { border-color: var(--error-vivid); color: var(--error); }
-.gb-option__text { flex: 1; padding-top: 0; }
+.gb-option--selected, .gb-option:has(input:checked) { background: var(--ink-light); border-color: var(--ink); }
+.gb-option--selected .gb-option__letter,
+.gb-option:has(input:checked) .gb-option__letter { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.gb-option:has(input:focus-visible) { outline: 3px solid transparent; box-shadow: var(--focus-shadow); }
+.gb-option__letter { margin-top: 2px; }
+.gb-option__text { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .gb-option__status { display: inline-flex; align-items: center; gap: var(--space-1); font: 700 15px/22px var(--font-text); white-space: nowrap; }
+.gb-option__status svg { width: 18px; height: 18px; flex: none; }
+.gb-option--static { flex-wrap: wrap; cursor: default; }
+.gb-option--static .gb-option__text { flex: 1 1 16ch; }
+.gb-option--static .gb-option__status { margin-left: calc(28px + var(--space-3)); }
+@media (min-width: 480px) { .gb-option--static .gb-option__status { margin-left: 0; } }
+.gb-option--static:hover { border-color: var(--border); }
+.gb-option--correct, .gb-option--correct.gb-option--static:hover { background: var(--correct-bg); border-color: var(--correct); }
+.gb-option--correct .gb-option__letter { background: var(--correct); border-color: var(--correct); color: var(--paper); }
 .gb-option--correct .gb-option__status { color: var(--correct); }
+.gb-option--wrong, .gb-option--wrong.gb-option--static:hover { background: var(--error-bg); border-color: var(--error-vivid); }
+.gb-option--wrong .gb-option__letter { border-color: var(--error-vivid); color: var(--error); }
 .gb-option--wrong .gb-option__status { color: var(--error); }
-.gb-option__status svg { width: 18px; height: 18px; }
+@media (forced-colors: active) {
+  .gb-option--selected, .gb-option:has(input:checked) { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+  .gb-option--selected .gb-option__letter,
+  .gb-option:has(input:checked) .gb-option__letter { background: HighlightText; border-color: HighlightText; color: Highlight; }
+}
 
 /* Mastery meter: five small bubbles (hidden from screen readers) plus the text "70%" or "Sem respostas" */
 .gb-mastery { display: inline-flex; align-items: center; gap: var(--space-2); font: 400 15px/22px var(--font-text); color: var(--graphite-soft); }
@@ -152,6 +165,16 @@ a.gb-button { text-decoration: none; }
 @media (forced-colors: active) {
   .gb-field__select { appearance: auto; padding-right: var(--space-3); background-image: none; }
 }
+/* Textarea: same frame as the input; resizes only vertically. --code for pasted JSON and prompts */
+.gb-field__textarea { display: block; padding: var(--space-2) var(--space-3); resize: vertical; }
+.gb-field__textarea--code { font: 400 15px/22px var(--font-code); }
+.gb-field__counter { margin: 0; font: 400 15px/22px var(--font-text); color: var(--graphite-soft); text-align: right; font-variant-numeric: tabular-nums; }
+/* Copy button: the button plus a live region that confirms (or explains the failure) with icon and text */
+.gb-copy-button { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.gb-copy-button__status { display: inline-flex; align-items: center; gap: var(--space-1); font: 700 15px/22px var(--font-text); color: var(--graphite); }
+.gb-copy-button__status svg { width: 18px; height: 18px; flex: none; }
+.gb-copy-button__status--copied svg { color: var(--correct); }
+.gb-copy-button__status--failed svg { color: var(--error); }
 /* Checkbox: 24 px box inside a 44 px touch row; label and hint are one click target */
 .gb-checkbox { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-3); align-items: start; }
 .gb-checkbox__label { display: flex; align-items: center; gap: var(--space-3); grid-column: 1 / -1; min-height: 44px; cursor: pointer; font: 700 17px/22px var(--font-text); color: var(--graphite); }
@@ -629,6 +652,134 @@ a.gb-button { text-decoration: none; }
   .gb-subtopics { columns: 2; column-gap: var(--space-12); }
   .gb-subtopics li { break-inside: avoid; }
 }
+
+/* Confidence picker: three native radios drawn as a segmented group; the checked one also shows a check */
+.gb-confidence { display: grid; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; border: 0; }
+.gb-confidence__legend { padding: 0; font: 700 15px/22px var(--font-text); color: var(--graphite); }
+.gb-confidence .gb-segmented { display: flex; width: 100%; max-width: 64ch; }
+.gb-confidence__option { position: relative; flex: 1 1 0; justify-content: center; }
+.gb-confidence__option svg { display: none; }
+.gb-confidence__option:has(input:checked), .gb-confidence__option:has(input:checked):hover { background: var(--ink); color: var(--on-ink); }
+.gb-confidence__option:has(input:checked) svg { display: block; }
+.gb-confidence__option:has(input:focus-visible) { outline: 3px solid transparent; box-shadow: var(--focus-shadow), inset 0 0 0 2px var(--paper); }
+.gb-confidence--invalid .gb-segmented { border-color: var(--error-vivid); border-width: 2px; }
+.gb-confidence__hint { margin: 0; font: 400 15px/22px var(--font-text); color: var(--graphite-soft); }
+@media (forced-colors: active) {
+  .gb-confidence__option:has(input:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
+
+/* Empty state with several ways out */
+.gb-empty-state__actions { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); width: 100%; }
+.gb-empty-state__actions .gb-button { justify-content: center; }
+@media (min-width: 480px) { .gb-empty-state__actions { flex-direction: row; flex-wrap: wrap; align-items: center; width: auto; } }
+
+/* Question sheet: a printed card, flat, one strong rule on top */
+.gb-question-sheet {
+  display: flex; flex-direction: column; gap: var(--space-4); min-width: 0;
+  padding: var(--space-4); border: 1px solid var(--rule); border-top-width: 2px; background: var(--paper);
+}
+.gb-question-sheet fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.gb-question-sheet__origin { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.gb-question-sheet__origin-text,
+.gb-question-sheet__legend { font: 700 13px/18px var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--graphite-soft); }
+.gb-question-sheet__legend { margin-bottom: var(--space-2); padding: 0; }
+.gb-question-sheet__support {
+  margin: 0; padding: var(--space-3) var(--space-4); border-left: 4px solid var(--control-border);
+  background: var(--paper-2); font: 400 17px/27px var(--font-text); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.gb-question-sheet__stem { max-width: 64ch; margin: 0; font: 400 17px/27px var(--font-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.gb-question-sheet__options { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.gb-question-sheet code, .gb-answer-feedback code {
+  padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--paper-2); font: 400 15px/22px var(--font-code); overflow-wrap: break-word;
+}
+
+/* Answer feedback: status strip (icon + text), then answer key, commentary, origin and next action */
+.gb-answer-feedback { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.gb-answer-feedback__status {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md); border: 1.5px solid var(--control-border); background: var(--paper-2);
+  font: 800 20px/26px var(--font-display); color: var(--graphite);
+}
+.gb-answer-feedback__status svg { width: 24px; height: 24px; flex: none; }
+.gb-answer-feedback__status--correct { background: var(--correct-bg); border-color: var(--correct); }
+.gb-answer-feedback__status--correct svg { color: var(--correct); }
+.gb-answer-feedback__status--wrong { background: var(--error-bg); border-color: var(--error-vivid); }
+.gb-answer-feedback__status--wrong svg { color: var(--error); }
+.gb-answer-feedback__detail { margin-left: auto; font: 700 15px/22px var(--font-text); }
+.gb-answer-feedback__key { margin: 0; font: 700 17px/27px var(--font-text); }
+.gb-answer-feedback__commentary { display: grid; gap: var(--space-2); max-width: 64ch; padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.gb-answer-feedback__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; font: 800 20px/26px var(--font-display); letter-spacing: -0.01em; }
+.gb-answer-feedback__commentary p { margin: 0; font: 400 17px/27px var(--font-text); overflow-wrap: anywhere; }
+.gb-answer-feedback__origin { margin: 0; font: 400 15px/22px var(--font-text); color: var(--graphite-soft); }
+
+/* Practice filters: collapsed details below 1024 px, always open from 1024 px */
+.gb-practice-filters { border: 1px solid var(--rule); background: var(--paper); }
+.gb-practice-filters > summary {
+  display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) var(--space-4);
+  list-style: none; cursor: pointer; font: 700 17px/22px var(--font-text); color: var(--graphite);
+}
+.gb-practice-filters > summary::-webkit-details-marker { display: none; }
+.gb-practice-filters > summary:focus-visible { outline: 3px solid transparent; box-shadow: var(--focus-shadow); }
+.gb-practice-filters > summary svg { width: 20px; height: 20px; flex: none; }
+.gb-practice-filters__current { min-width: 0; margin-left: auto; font: 400 15px/22px var(--font-text); color: var(--graphite-soft); text-align: right; overflow-wrap: anywhere; }
+.gb-practice-filters[open] .gb-practice-filters__chevron { transform: rotate(180deg); }
+.gb-practice-filters__body { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); border-top: 1px solid var(--border); }
+.gb-practice-filters fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.gb-practice-filters__legend { padding: 0; font: 700 15px/22px var(--font-text); color: var(--graphite); }
+.gb-practice-filters__boards { display: grid; grid-template-columns: 1fr; column-gap: var(--space-6); }
+.gb-practice-filters__note { margin: 0; font: 400 15px/22px var(--font-text); color: var(--graphite-soft); }
+@media (min-width: 480px) { .gb-practice-filters__boards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .gb-practice-filters__boards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Only where ::details-content exists: elsewhere the summary must stay clickable to open the filters */
+@supports selector(::details-content) {
+  @media (min-width: 1024px) {
+    .gb-practice-filters > summary { pointer-events: none; cursor: default; }
+    .gb-practice-filters > summary .gb-practice-filters__chevron { display: none; }
+    .gb-practice-filters::details-content { content-visibility: visible; }
+  }
+}
+
+/* Coverage (topic x exam board): a keyboard-focusable region that scrolls sideways while the topic
+   column stays pinned. A gap cell uses the highlighter, bold numbers and a hidden "abaixo da meta"
+   text. position: relative keeps visually hidden labels inside the scroll region. */
+.gb-coverage {
+  position: relative; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+  border-top: 2px solid var(--rule); border-bottom: 1px solid var(--rule);
+}
+.gb-coverage:focus-visible { outline: 3px solid transparent; box-shadow: var(--focus-shadow); }
+.gb-coverage__table { width: 100%; border-collapse: separate; border-spacing: 0; font: 400 15px/22px var(--font-text); color: var(--graphite); }
+.gb-coverage__table thead th {
+  padding: var(--space-2); border-bottom: 1px solid var(--rule); vertical-align: bottom; text-align: right; white-space: nowrap;
+  font: 700 13px/18px var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--graphite-soft);
+}
+.gb-coverage__table thead th:first-child { text-align: left; }
+.gb-coverage__table tbody th, .gb-coverage__table td { padding: var(--space-2); border-bottom: 1px solid var(--border); vertical-align: middle; }
+.gb-coverage__table thead th:first-child, .gb-coverage__table tbody th {
+  position: sticky; left: 0; z-index: 1; background: var(--paper); border-right: 1px solid var(--rule);
+}
+.gb-coverage__table tbody th { min-width: 144px; max-width: 224px; text-align: left; font-weight: 700; overflow-wrap: anywhere; }
+.gb-coverage__table td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gb-coverage__extra { margin-left: var(--space-1); color: var(--graphite-soft); }
+.gb-coverage__table td.gb-coverage__cell--gap { background: var(--highlighter); color: var(--on-highlighter); font-weight: 700; }
+.gb-coverage__cell--gap .gb-coverage__extra { color: var(--on-highlighter); font-weight: 400; }
+@media (forced-colors: active) {
+  .gb-coverage__table td.gb-coverage__cell--gap { outline: 2px solid CanvasText; outline-offset: -3px; }
+}
+/* Priority gaps: one rule per item, actions wrap below the name on narrow screens */
+.gb-coverage-gaps { display: grid; margin: 0; padding: 0; list-style: none; }
+.gb-coverage-gaps__item {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere;
+}
+.gb-coverage-gaps__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* Import steps: three numbered steps in text; the current one has aria-current="step" */
+.gb-import-steps {
+  display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); margin: 0; padding: 0; list-style: none;
+  font: 400 15px/22px var(--font-text); color: var(--graphite-soft);
+}
+.gb-import-steps [aria-current="step"] { font-weight: 700; color: var(--graphite); }
 
 @media (prefers-reduced-motion: no-preference) {
   .gb-button, .gb-option, .gb-segmented__option, .gb-shell__link { transition: background-color .12s, border-color .12s; }

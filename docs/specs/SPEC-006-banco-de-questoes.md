@@ -249,7 +249,7 @@ Exemplo usado nos critérios, **lançamento E1**: assunto `banco_dados`, banca `
 | topics | `src/modules/topics/domain/topic-map-types.ts`, `data/exam-catalog.ts`, `data/topics-repository.ts` (+ testes) | Alterar | `Exam.examBoardId`; `Topic.courtOnly` e `Topic.recencyWindowYears` |
 | topics | `src/modules/topics/actions/get-priority-inputs.ts` (+ `.int.test.ts`), `index.ts` | Criar/Alterar | Leitor `getPriorityInputs`: assuntos, concursos com peso efetivo e incidências, para a cobertura e o filtro padrão |
 | shared/ui | `Option.tsx`, `TextareaField.tsx`, `CopyButton.tsx` (+ testes), `index.ts` | Criar/Alterar | Componentes do design system (CA-50, CA-53) |
-| components | `src/modules/questions/components/ConfidencePicker.tsx` (+ teste) | Criar | Grupo de rádio "Chute, Dúvida, Certeza" com `gb-segmented` |
+| components | `src/shared/ui/ConfidencePicker.tsx` (+ teste) | Criar | Grupo de rádio "Chute, Dúvida, Certeza" com `gb-segmented` |
 | shared/utils | `src/shared/utils/sha256.ts` (+ teste) | Criar | `sha256Hex(text)` com Web Crypto (`crypto.subtle`), usado em `actions/` sobre o texto canônico |
 | app | `src/app/(app)/questions/page.tsx`, `practice/page.tsx`, `import/page.tsx`, `import/[requestId]/page.tsx`, `generate/page.tsx`, `review/page.tsx`, `external/page.tsx` | Criar | Rotas finas: compõem o módulo; `metadata` em português |
 | app | `src/app/(app)/questions/export/route.ts` | Criar | `GET` que devolve o JSON de `getExport` como anexo |
@@ -857,6 +857,7 @@ Perguntas resolvidas pelo dono (2026-11-20):
 | 2026-11-30 | Acrescentada a **Emenda 1 (proposta)**, § 10: questão desatualizada por mudança de norma, estado do gabarito por prova (preliminar/definitivo), detalhe da prova, marcação depois da importação e script de auditoria. Não altera o conteúdo aprovado acima nem o status da spec; aguarda aprovação do dono. |
 | 2026-11-30 | Perguntas E1 a E5 respondidas e Emenda 1 aprovada pelo dono. |
 | 2026-11-30 | Correção de conta no lote L1 (41 a 50 com a 49 pulada são 9 questões, não 8): CA-15 e CA-19. No CA-13, a regra "gabarito definitivo" do prompt passa a aceitar o preliminar, marcado em `answer_key_status`, como já decide a Emenda 1. |
+| 2026-11-30 | `ConfidencePicker` fica em `src/shared/ui` (componente genérico do design system, como a § 5.4 e o CA-50 já o tratavam), e não em `src/modules/questions/components/`. |
 
 ---
 
