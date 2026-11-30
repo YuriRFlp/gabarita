@@ -1,16 +1,16 @@
--- RLS on the 22 tables and security_invoker on the views (SPEC-001, CA-6; SPEC-005, CA-14; ADR-005).
+-- RLS on the 23 tables and security_invoker on the views (SPEC-001, CA-6; SPEC-005, CA-14; SPEC-006, CA-48; ADR-005).
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(251);
+select plan(265);
 
 -- Reference lists. A new table in public that is not listed here makes
 -- the first test fail, forcing RLS coverage for it.
 create temp table personal_tables (name text primary key);
 insert into personal_tables values
   ('materials'), ('settings'), ('study_sessions'), ('schedule_items'), ('mock_exams'),
-  ('answers'), ('cards'), ('essays'), ('ai_requests'), ('exam_weights');
+  ('answers'), ('cards'), ('essays'), ('ai_requests'), ('exam_weights'), ('external_results');
 
 create temp table child_tables (name text primary key);
 insert into child_tables values ('review_logs'), ('mock_exam_questions');
@@ -32,7 +32,7 @@ grant select on personal_tables, child_tables, reference_tables, all_tables
 select set_eq(
   $$ select tablename::text from pg_tables where schemaname = 'public' $$,
   $$ select name from all_tables $$,
-  'the 22 tables in public are exactly the ones covered by this test'
+  'the 23 tables in public are exactly the ones covered by this test'
 );
 
 select is(
@@ -96,7 +96,9 @@ insert into inserts values
   ('ai_requests', $$insert into ai_requests (user_id, type, mode, prompt)
      values (%L, 'summary', 'manual', 'prompt')$$),
   ('exam_weights', $$insert into exam_weights (user_id, exam_id, weight) values (%L, 'trt2', 0.05)
-     on conflict (user_id, exam_id) do update set weight = excluded.weight$$);
+     on conflict (user_id, exam_id) do update set weight = excluded.weight$$),
+  ('external_results', $$insert into external_results (user_id, topic_id, question_count, correct_count, answered_on)
+     values (%L, 'redes', 10, 7, current_date - 100)$$);
 grant select on inserts to anon, authenticated;
 
 do $$
@@ -291,7 +293,7 @@ select ok(
   (select 'security_invoker=true' = any(reloptions) from pg_class
    where oid = format('public.%I', v)::regclass),
   format('%s has security_invoker = true', v))
-from unnest(array['v_topic_performance', 'v_topic_priority']) v;
+from unnest(array['v_question_coverage', 'v_topic_performance', 'v_topic_priority']) v;
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';

@@ -5,18 +5,19 @@ Migrações (em ordem):
 - `supabase/migrations/20261117000000_settings_theme.sql` — preferência de tema em `settings` (SPEC-001).
 - `supabase/migrations/20261117010000_essay_type_questions_and_case_study.sql` — valor `technical_questions_and_case_study` no enum `essay_type`, para a discursiva da Vunesp no TJSP (questões dissertativas e estudo de caso na mesma etapa).
 - `supabase/migrations/20261119000000_exam_weights_and_target_notice.sql` — tabela `exam_weights` (peso de cada concurso definido pelo usuário) e coluna `settings.target_notice_published` (SPEC-005, ADR-011).
+- `supabase/migrations/20261123000000_question_bank.sql` — banco de questões (SPEC-006, ADR-014, ADR-015): `papers.agency_kind`, `questions.commentary_source` e `reviewed_at`, `answer_key` nulo só em anulada, `topics.court_only` e `recency_window_years`, índice `idx_questions_board`, valor `paper_extraction` em `ai_request_type`, tabela `external_results`, visão `v_question_coverage`, `v_topic_performance` somando resultados externos e a função `import_question_batch`.
 
-Validação: `npm run db:test` (pgTAP em `supabase/tests/`) após `supabase db reset`. `rls.test.sql` cobre a RLS das 22 tabelas (anônimo sem acesso, isolamento entre usuários nas tabelas pessoais e filhas, escrita autenticada nas de referência) e o `security_invoker` das 2 visões; `settings_theme.test.sql` cobre o enum `theme_preference` e a coluna `settings.theme`; `schema_constraints.test.sql` cobre os valores dos enums, as restrições `check` e o formato do seed; `exam_weights.test.sql` (SPEC-005) cobre a estrutura de `exam_weights` (chave, `on delete cascade`, tipo `numeric(4,3)`), o `check` de faixa 0 a 1, o gatilho de `updated_at`, a RLS de dono (isolamento entre usuários e anônimo sem acesso) e a coluna `settings.target_notice_published` com o `check` que a exige com concurso-alvo; `topic_views.test.sql` (SPEC-004) cobre `v_topic_priority` (prioridade dos 38 assuntos do seed, como `pdpj_stack` = 1,000, efeito de desativar um concurso, assunto sem incidência) e `v_topic_performance` (janela de 60 dias com o limite exato, chute fora da taxa firme, resposta em branco, isolamento entre usuários e acesso anônimo vazio).
+Validação: `npm run db:test` (pgTAP em `supabase/tests/`) após `supabase db reset`. `rls.test.sql` cobre a RLS das 23 tabelas (anônimo sem acesso, isolamento entre usuários nas tabelas pessoais e filhas, escrita autenticada nas de referência) e o `security_invoker` das 3 visões; `settings_theme.test.sql` cobre o enum `theme_preference` e a coluna `settings.theme`; `schema_constraints.test.sql` cobre os valores dos enums, as restrições `check` e o formato do seed; `exam_weights.test.sql` (SPEC-005) cobre a estrutura de `exam_weights` (chave, `on delete cascade`, tipo `numeric(4,3)`), o `check` de faixa 0 a 1, o gatilho de `updated_at`, a RLS de dono (isolamento entre usuários e anônimo sem acesso) e a coluna `settings.target_notice_published` com o `check` que a exige com concurso-alvo; `topic_views.test.sql` (SPEC-004) cobre `v_topic_priority` (prioridade dos 38 assuntos do seed, como `pdpj_stack` = 1,000, efeito de desativar um concurso, assunto sem incidência) e `v_topic_performance` (janela de 60 dias com o limite exato, chute fora da taxa firme, resposta em branco, isolamento entre usuários e acesso anônimo vazio); `question_bank.test.sql` (SPEC-006) cobre as colunas, os `check` e o índice novos, o gabarito nulo só em anulada, os valores de `court_only` e `recency_window_years` do seed, a função `import_question_batch` (permissão, prova e inéditas, desfazer tudo em falha, solicitação fechada, alheia ou inexistente), `v_question_coverage`, os `check`, chaves estrangeiras e RLS de `external_results` e `v_topic_performance` com resultados externos (mesmas colunas e tipos, borda de 60 dias).
 
 ## Visão geral
 
-São 22 tabelas em 6 blocos, mais 2 visões.
+São 23 tabelas em 6 blocos, mais 3 visões e 1 função.
 
 | Bloco | Tabelas | Natureza |
 |---|---|---|
 | Referência | `exam_boards`, `rubrics`, `exams`, `topics`, `subtopics`, `incidences` | Carregadas pelo seed; mudam a cada novo edital |
 | Conteúdo | `materials`, `papers`, `questions`, `question_topics` | Cresce com importações |
-| Estudo | `settings`, `exam_weights`, `study_sessions`, `schedule_items`, `mock_exams`, `mock_exam_questions`, `answers` | Atividade do usuário |
+| Estudo | `settings`, `exam_weights`, `study_sessions`, `schedule_items`, `mock_exams`, `mock_exam_questions`, `answers`, `external_results` | Atividade do usuário |
 | Memorização | `cards`, `review_logs` | Estado e histórico FSRS |
 | Discursivas | `essay_prompts`, `essays` | Temas e tentativas corrigidas |
 | IA | `ai_requests` | Registro de prompts e respostas |
@@ -47,6 +48,8 @@ erDiagram
   essay_prompts ||--o{ essays : tentativa
   rubrics ||--o{ essays : "nota por"
   topics ||--o{ schedule_items : agenda
+  topics ||--o{ external_results : "resultado externo de"
+  exam_boards ||--o{ external_results : "banca de"
   study_sessions ||--o| schedule_items : executa
 ```
 
@@ -69,9 +72,9 @@ erDiagram
 
 Concursos sem discursiva (TJRS, TJSC, TRT-12) têm `essay` e `rubric_id` nulos.
 
-**`exams`** — um registro por edital analisado (14 na v0.2). `objective` e `essay` em JSON porque o formato varia muito entre bancas (distribuição por disciplina, pesos, itens C/E, notas mínimas). `target_weight` define a importância do concurso na prioridade; os pesos são atribuídos por faixa (MG, federais do Sudeste, federais do Sul, estaduais do Sudeste, estaduais do Sul), conforme `docs/01-visao-e-escopo.md`.
+**`exams`** — um registro por edital analisado (14 na v0.3). `objective` e `essay` em JSON porque o formato varia muito entre bancas (distribuição por disciplina, pesos, itens C/E, notas mínimas). `target_weight` define a importância do concurso na prioridade; os pesos são atribuídos por faixa (MG, federais do Sudeste, federais do Sul, estaduais do Sudeste, estaduais do Sul), conforme `docs/01-visao-e-escopo.md`.
 
-**`topics`** — a taxonomia (chave textual estável, ex.: `pdpj_stack`). `profile` (`systems`, `infra`, `common`) separa a lacuna de infraestrutura; `phase` (`pre_notice`, `post_notice`) separa o que se estuda antes e depois do edital.
+**`topics`** — a taxonomia (chave textual estável, ex.: `pdpj_stack`). `profile` (`systems`, `infra`, `common`) separa a lacuna de infraestrutura; `phase` (`pre_notice`, `post_notice`) separa o que se estuda antes e depois do edital. `court_only` (padrão `false`) marca assunto cobrado só por tribunais, em que a camada 2 da prática não se aplica; `recency_window_years` (anulável, `check > 0`) é o corte padrão de recência da prática em anos. As duas vêm do JSON da taxonomia (SPEC-006).
 
 **`subtopics`** — divisão de cada assunto; é a unidade a que se prendem materiais e cartões de conceito.
 
@@ -81,9 +84,9 @@ Concursos sem discursiva (TJRS, TJSC, TRT-12) têm `essay` e `rubric_id` nulos.
 
 **`materials`** — resumo (Markdown), link ou anotação por subtópico. `verified` indica se foi conferido com a fonte oficial; `version` sobe a cada correção.
 
-**`papers`** — metadados da prova de origem. Uma prova pode não pertencer a um concurso-alvo (ex.: prova de TI de outro órgão usada para treino).
+**`papers`** — metadados da prova de origem. Uma prova pode não pertencer a um concurso-alvo (ex.: prova de TI de outro órgão usada para treino). `agency_kind` (`court` = órgão do Judiciário, inclusive CNJ, CJF e CSJT; `other` = demais; padrão `court`) define a camada da prática (ADR-014). Única em `(exam_board_id, agency, year, position)`.
 
-**`questions`** — enunciado (`statement`), alternativas (`options`, JSON), gabarito (`answer_key`) e comentário. Restrição garante coerência entre formato e gabarito. `content_hash` impede importação duplicada. `base_text` comporta itens Cebraspe que compartilham um mesmo cenário.
+**`questions`** — enunciado (`statement`), alternativas (`options`, JSON), gabarito definitivo (`answer_key`) e comentário. O `check` `questions_answer_key_matches_format` garante a coerência entre formato e gabarito e aceita gabarito nulo **só** em questão anulada. `commentary_source` diz quem escreveu o comentário (obrigatória quando há comentário, `check` `questions_commentary_has_source`); uma prova real fica com `source = 'past_paper'` e comentário `ai_manual`. `reviewed_at` marca a inédita revisada pelo dono (nula = não revisada; não confundir com `review_logs`). `content_hash` (`v1:` + SHA-256 do conteúdo canônico) impede importação duplicada. `base_text` comporta itens Cebraspe que compartilham um mesmo cenário. Índice parcial `idx_questions_board (exam_board_id) where not annulled` para prática e cobertura.
 
 **`question_topics`** — uma questão pode cobrir mais de um assunto.
 
@@ -101,6 +104,8 @@ Concursos sem discursiva (TJRS, TJSC, TRT-12) têm `essay` e `rubric_id` nulos.
 
 **`answers`** — cada resposta, com `confidence` (`guess`, `doubt`, `certain`) e tempo. Resposta em branco: `answer` e `correct` nulos (relevante no Cebraspe).
 
+**`external_results`** — resultado agregado, por assunto, de questões resolvidas em outras plataformas (SPEC-006): `question_count` (1 a 500), `correct_count` (≤ quantidade), `guessed_correct_count` (≤ acertos, padrão 0), `answered_on` (dia do calendário em Brasília, desde 2000-01-01; data futura é barrada no domínio), `exam_board_id` e `platform` (até 80 caracteres) opcionais. Não guarda enunciado. Chaves estrangeiras com `on delete restrict`; índice `(user_id, answered_on desc)`; RLS `owner_external_results`.
+
 ### Memorização
 
 **`cards`** — dois tipos: `question` (aponta para uma questão) e `concept` (frente e verso livres, ligados a um subtópico). As colunas de estado espelham o `Card` da `ts-fsrs` para gravação direta. Índice parcial acelera a fila diária (`due` dos cartões não suspensos). Há no máximo um cartão por questão por usuário.
@@ -115,24 +120,32 @@ Concursos sem discursiva (TJRS, TJSC, TRT-12) têm `essay` e `rubric_id` nulos.
 
 ### IA
 
-**`ai_requests`** — registra o prompt gerado, a resposta colada (modo manual) e o status da importação. Serve de trilha de auditoria para conteúdo gerado por IA.
+**`ai_requests`** — registra o prompt gerado, a resposta colada (modo manual) e o status da importação. Serve de trilha de auditoria para conteúdo gerado por IA. `type = 'paper_extraction'` é a extração de prova; `questions`, a geração de inéditas.
 
 ## Visões
 
 | Visão | O que calcula |
 |---|---|
 | `v_topic_priority` | Soma de `target_weight × incidence` nos concursos ativos, com o peso padrão do seed. Serve de conferência dos pesos padrão; a prioridade que o usuário vê usa o peso efetivo, calculado em `domain/` (`exam_weights` sobre o padrão) |
-| `v_topic_performance` | Taxa de domínio dos últimos 60 dias por assunto; acerto com confiança `guess` não conta |
+| `v_topic_performance` | Taxa de domínio dos últimos 60 dias por assunto: soma as respostas (`answered_at` nos últimos 60 dias; acerto com confiança `guess` não conta) e os resultados externos (`answered_on` desde hoje − 60 em Brasília; respondidas = `question_count`, firmes = `correct_count − guessed_correct_count`). Colunas `user_id`, `topic_id`, `answered`, `firm_correct`, `mastery_rate` |
+| `v_question_coverage` | Contagem de questões por assunto, banca, tipo do órgão (nulo sem prova), origem, anulada e revisada. Só agrupa; a elegibilidade é decidida no domínio |
 
-As duas usam `security_invoker = true`, para respeitar a RLS de quem consulta.
+As três usam `security_invoker = true`, para respeitar a RLS de quem consulta.
+
+## Funções
+
+**`import_question_batch(p_ai_request_id uuid, p_paper jsonb, p_questions jsonb)`** → `table (paper_id uuid, imported_count int)` (ADR-015). `security invoker`, `search_path` fixo, `execute` só para `authenticated`. Numa transação: trava a `ai_requests` aberta (`awaiting_response`) do chamador, insere a prova (se `p_paper` não for nulo), as questões e os `question_topics`, e marca a solicitação como `imported`. Não tem regra de negócio: recebe dados já validados.
+- `p_paper`: `{exam_board_id, agency, agency_kind, year, position, exam_id, source_url}`.
+- `p_questions`: lista não vazia de `{number, exam_board_id, format, base_text, statement, options, answer_key, annulled, commentary_md, commentary_source, source, content_hash, topics: [{topic_id, subtopic_id}]}`; todas as chaves presentes, `null` onde anulável.
+- Erros: `GB001` (solicitação inexistente, de outro usuário ou já concluída), `23505` (prova repetida, constraint `papers_exam_board_id_agency_year_position_key`, ou `content_hash` repetido, `questions_content_hash_key`), `23503`/`23514` (referência ou `check`), `22023` (`p_questions` não é lista não vazia). Qualquer erro desfaz tudo.
 
 A **retenção estimada** (retrievability do FSRS) não é calculada em SQL: depende da fórmula da `ts-fsrs` e é calculada na aplicação.
 
 ## Carga inicial
 
-1. A fonte da verdade é `data/seed/court_it_taxonomy_v0.2.json`.
-2. `python scripts/generate_seed.py` gera `supabase/seed.sql` (idempotente: pode rodar de novo sem duplicar). Para assuntos e subtópicos, o `on conflict` atualiza as colunas em vez de ignorar: `topics` regrava `category`, `name`, `profile`, `phase` e `sort_order`, e `subtopics` regrava `sort_order`, de modo que mudar a ordem ou o perfil no JSON chega a um banco já semeado.
-3. Resultado: 7 bancas, 9 rubricas, 14 concursos, 38 assuntos, 218 subtópicos, 532 incidências.
+1. A fonte da verdade é `data/seed/court_it_taxonomy_v0.3.json`.
+2. `python scripts/generate_seed.py` gera `supabase/seed.sql` (idempotente: pode rodar de novo sem duplicar). Para assuntos e subtópicos, o `on conflict` atualiza as colunas em vez de ignorar: `topics` regrava `category`, `name`, `profile`, `phase`, `sort_order`, `court_only` e `recency_window_years`, e `subtopics` regrava `sort_order`, de modo que mudar a ordem ou o perfil no JSON chega a um banco já semeado.
+3. Resultado: 7 bancas, 9 rubricas, 14 concursos, 38 assuntos, 218 subtópicos, 532 incidências. O seed não escreve em `papers`, `questions`, `question_topics` nem `external_results` (o banco de questões vive só no banco, SPEC-006 P3).
 
 Para alterar a taxonomia, edite o JSON e gere o seed de novo; não edite o `seed.sql` à mão.
 

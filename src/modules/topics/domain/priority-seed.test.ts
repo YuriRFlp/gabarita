@@ -5,7 +5,7 @@ import { computeTopicPriority } from './priority';
 const { exams, incidences } = seedTopicMapSource();
 const expected = seedPriorities();
 
-describe('computeTopicPriority — CA-1: matches the priority field of the seed JSON v0.2', () => {
+describe('computeTopicPriority — CA-1: matches the priority field of the seed JSON v0.3', () => {
   it('reads the 14 active exams with weights, the 532 incidences and the 38 topics', () => {
     expect(exams).toHaveLength(14);
     expect(exams.every((exam) => exam.active && Number.isFinite(exam.targetWeight))).toBe(true);

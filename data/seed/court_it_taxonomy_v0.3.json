@@ -1,7 +1,7 @@
 {
   "meta": {
-    "version": "0.2",
-    "generated_at": "2026-11-17",
+    "version": "0.3",
+    "generated_at": "2026-11-23",
     "incidence_scale": {
       "0": "ausente",
       "1": "cobrado com profundidade",
@@ -37,7 +37,8 @@
       "Pesos por faixa: MG (0,60) > federais do Sudeste (0,20) > federais do Sul (0,12) > estaduais do Sudeste (0,05) > estaduais do Sul (0,03); todo concurso de uma faixa pesa mais que qualquer concurso da faixa seguinte",
       "Dentro de MG mantém-se a proporção anterior: TRT-3 > TRF-6 > TJMG",
       "v0.2: entram 10 concursos novos, além dos 4 originais: TJSP, TJRS, TJRJ, TJSC, TRF-2, TRT-1, TRT-2, TRT-15, TRT-12 e TRF-4",
-      "v0.2: discursiva da FGV (TJRJ, 1 questão) tratada como technical_question; a da Vunesp (TJSP, 6 questões + 1 estudo de caso) usa o tipo próprio technical_questions_and_case_study"
+      "v0.2: discursiva da FGV (TJRJ, 1 questão) tratada como technical_question; a da Vunesp (TJSP, 6 questões + 1 estudo de caso) usa o tipo próprio technical_questions_and_case_study",
+      "v0.3: cada assunto ganha court_only (cobrado só por tribunais; a camada 2 da prática não se aplica) e recency_window_years (corte padrão de recência da prática, em anos; null = sem corte), decisões b e c da SPEC-006"
     ],
     "priority_tiers": [
       {
@@ -890,7 +891,9 @@
         },
         "priority": 1,
         "profile": "systems",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": true,
+        "recency_window_years": null
       },
       {
         "id": "devops_cicd",
@@ -926,7 +929,9 @@
         },
         "priority": 1,
         "profile": "systems",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": 5
       },
       {
         "id": "arquitetura",
@@ -963,7 +968,9 @@
         },
         "priority": 1,
         "profile": "systems",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "linguagens_poo",
@@ -998,7 +1005,9 @@
         },
         "priority": 0.93,
         "profile": "systems",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "criptografia",
@@ -1029,7 +1038,9 @@
         },
         "priority": 0.91,
         "profile": "common",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "ageis",
@@ -1060,7 +1071,9 @@
         },
         "priority": 0.89,
         "profile": "common",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "banco_dados",
@@ -1094,7 +1107,9 @@
         },
         "priority": 0.89,
         "profile": "systems",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "ingles",
@@ -1121,7 +1136,9 @@
         },
         "priority": 0.885,
         "profile": "common",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "cnj_normativos",
@@ -1157,7 +1174,9 @@
         },
         "priority": 0.88,
         "profile": "common",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": true,
+        "recency_window_years": 5
       },
       {
         "id": "seg_gestao",
@@ -1187,7 +1206,9 @@
         },
         "priority": 0.84,
         "profile": "common",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "seg_aplicacoes",
@@ -1217,7 +1238,9 @@
         },
         "priority": 0.8325,
         "profile": "systems",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": 5
       },
       {
         "id": "frontend",
@@ -1251,7 +1274,9 @@
         },
         "priority": 0.795,
         "profile": "systems",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "bi_dados",
@@ -1284,7 +1309,9 @@
         },
         "priority": 0.755,
         "profile": "systems",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "eng_software",
@@ -1321,7 +1348,9 @@
         },
         "priority": 0.72,
         "profile": "systems",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "lgpd",
@@ -1348,7 +1377,9 @@
         },
         "priority": 0.7125,
         "profile": "common",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": 5
       },
       {
         "id": "ia_ml",
@@ -1386,7 +1417,9 @@
         },
         "priority": 0.6975,
         "profile": "systems",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": 5
       },
       {
         "id": "governanca_ti",
@@ -1417,7 +1450,9 @@
         },
         "priority": 0.695,
         "profile": "common",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "seg_infra",
@@ -1451,7 +1486,9 @@
         },
         "priority": 0.685,
         "profile": "infra",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "nuvem_virtualizacao",
@@ -1482,7 +1519,9 @@
         },
         "priority": 0.6775,
         "profile": "infra",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": 5
       },
       {
         "id": "testes_qualidade",
@@ -1515,7 +1554,9 @@
         },
         "priority": 0.635,
         "profile": "systems",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "contratacoes_ti",
@@ -1546,7 +1587,9 @@
         },
         "priority": 0.6225,
         "profile": "common",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": true,
+        "recency_window_years": null
       },
       {
         "id": "redes",
@@ -1577,7 +1620,9 @@
         },
         "priority": 0.615,
         "profile": "infra",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "sist_operacionais",
@@ -1609,7 +1654,9 @@
         },
         "priority": 0.545,
         "profile": "infra",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "monitoramento",
@@ -1640,7 +1687,9 @@
         },
         "priority": 0.5375,
         "profile": "infra",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "projetos",
@@ -1667,7 +1716,9 @@
         },
         "priority": 0.53,
         "profile": "common",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "storage_backup",
@@ -1699,7 +1750,9 @@
         },
         "priority": 0.485,
         "profile": "infra",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "processos_negocio",
@@ -1728,7 +1781,9 @@
         },
         "priority": 0.42,
         "profile": "systems",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "arquitetura_computadores",
@@ -1760,7 +1815,9 @@
         },
         "priority": 0.065,
         "profile": "infra",
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       }
     ],
     "general": [
@@ -1793,7 +1850,9 @@
           "trf4": 1
         },
         "priority": 1,
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "legislacao_tribunal",
@@ -1821,7 +1880,9 @@
           "trf4": 0
         },
         "priority": 0.885,
-        "phase": "post_notice"
+        "phase": "post_notice",
+        "court_only": true,
+        "recency_window_years": null
       },
       {
         "id": "lei_8112_etica",
@@ -1850,7 +1911,9 @@
           "trf4": 1
         },
         "priority": 0.685,
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "direitos_humanos",
@@ -1879,7 +1942,9 @@
           "trf4": 0.5
         },
         "priority": 0.61,
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "direito_const_adm",
@@ -1906,7 +1971,9 @@
           "trf4": 0.5
         },
         "priority": 0.5225,
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "licitacoes",
@@ -1934,7 +2001,9 @@
           "trf4": 0
         },
         "priority": 0.5225,
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": 5
       },
       {
         "id": "raciocinio_logico",
@@ -1964,7 +2033,9 @@
           "trf4": 0
         },
         "priority": 0.505,
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "informatica_office",
@@ -1993,7 +2064,9 @@
           "trf4": 0
         },
         "priority": 0.2875,
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       },
       {
         "id": "legislacao_mg",
@@ -2021,7 +2094,9 @@
           "trf4": 0
         },
         "priority": 0.14,
-        "phase": "post_notice"
+        "phase": "post_notice",
+        "court_only": true,
+        "recency_window_years": null
       },
       {
         "id": "direito_penal_adm",
@@ -2050,7 +2125,9 @@
           "trf4": 0
         },
         "priority": 0.0875,
-        "phase": "pre_notice"
+        "phase": "pre_notice",
+        "court_only": false,
+        "recency_window_years": null
       }
     ]
   }
