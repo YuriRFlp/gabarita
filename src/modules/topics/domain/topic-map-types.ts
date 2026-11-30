@@ -35,6 +35,15 @@ export type Exam = {
 
 export type Incidence = { examId: string; topicId: string; value: IncidenceValue };
 
+/** An exam with its board id, for per-board figures (SPEC-006 board priority). */
+export type BoardExam = Exam & { examBoardId: string };
+
+/** Priority inputs with the effective weights already applied by applyExamWeights (SPEC-006). */
+export type TopicPriorityInputs = {
+  exams: ReadonlyArray<BoardExam>;
+  incidences: ReadonlyArray<Incidence>;
+};
+
 /** One row of v_topic_performance for the current user (last 60 days). */
 export type TopicPerformance = { topicId: string; answered: number; firmCorrect: number };
 
