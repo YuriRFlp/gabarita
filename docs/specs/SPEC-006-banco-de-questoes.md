@@ -854,3 +854,216 @@ Perguntas resolvidas pelo dono (2026-11-20):
 | 2026-11-20 | Aceitas pelo dono as recomendações do arquiteto em b, c, d, g, i, k, l, m, n, o, p, q, r, u e v, movidas para as resolvidas; critérios ajustados (CA-18 amostra, CA-19 origem do comentário, CA-29 e CA-48 `court_only`, CA-30 e CA-48 janela de 5 anos, CA-31 sorteio ponderado, CA-32 filtro padrão, CA-33 sem cartão, CA-34 branco só em C/E, CA-41 meta 30). Novas decisões do dono: banco próprio só com A e B, sem importar de plataformas como a Tec Concursos (riscos e alternativas registrados, sem afirmar o conteúdo dos termos, não lidos); entra o **registro de resultados externos** (tabela pessoal `external_results` com RLS de dono, somada em `v_topic_performance` recriada com as mesmas colunas; domínio `validateExternalResult`, `externalFirmCorrect`, `summarizeVolume`; tela `/questions/external`; CA-54 a CA-60); assuntos gerais fora, para spec própria futura (prompt manda questões gerais para `skipped` com `general_topic`; prática, cobertura e lançamento só em assuntos técnicos; CA-7, CA-13, CA-39, CA-40). Mudanças de regra do doc 04 a aprovar com a spec em § 2.3 (domínio com externos, prática por assunto, volume). Dado de notas de corte citado como motivação (`docs/referencias/notas-de-corte.md`), sem mudar regras. `rls.test.sql` passa a 23 tabelas. Sem perguntas bloqueantes; abertas não bloqueantes w, x e y. |
 | 2026-11-23 | Mockup da prática em `docs/specs/assets/SPEC-006-pratica.html`. Spec aprovada pelo dono, incluindo as mudanças de regra do doc 04 da § 2.3; ADR-014 e ADR-015 aceitos. Perguntas não bloqueantes w, x e y seguem a recomendação. |
 | 2026-11-23 | Início da implementação pela etapa de banco (migração, RLS, função e pgTAP). Status: em-implementacao. |
+| 2026-11-30 | Acrescentada a **Emenda 1 (proposta)**, § 10: questão desatualizada por mudança de norma, estado do gabarito por prova (preliminar/definitivo), detalhe da prova, marcação depois da importação e script de auditoria. Não altera o conteúdo aprovado acima nem o status da spec; aguarda aprovação do dono. |
+| 2026-11-30 | Perguntas E1 a E5 respondidas e Emenda 1 aprovada pelo dono. |
+
+---
+
+## 10. Emenda 1 — Questões desatualizadas e estado do gabarito
+
+> **Status da emenda:** aprovada pelo dono em 2026-11-30 (redigida pelo `arquiteto`). Seções 1 a 9 acima continuam valendo como aprovadas. Ela prevalece sobre a decisão **P2 j** (só gabarito definitivo), a lacuna **(e)** de § 2.2, o item "Gabarito preliminar e histórico de alterações após recurso" de § 3 (Fora) e, só na parte da marcação de desatualizada, sobre a decisão **p** (edição de questão importada continua fora). Os números novos de critério começam em CA-61.
+
+### 10.1 Motivo e por que é emenda (e não spec nova)
+Questões antigas podem ter o gabarito oficial errado hoje porque a norma cobrada mudou (Lei 8.666/1993 → Lei 14.133/2021, ITIL v3 → ITIL 4, COBIT 5 → COBIT 2019, PMBOK 6 → 7, ISO/IEC 27002:2013 → 2022). Há prova de 2015 no banco (`trt4-2015-analista-ti`). E a prova do concurso-alvo principal (`trt3-2022-analista-ti`) só tem gabarito **preliminar**, o que a P2 j hoje impede de importar.
+
+É emenda porque mexe nos mesmos contratos ainda não codificados desta spec (`paperExtractionSchema`, `isPracticeEligible`, `buildCoverage`, `import_question_batch`, a correção da prática) e no mesmo módulo; uma spec separada repetiria esses contratos e dividiria a revisão. A ida dos arquivos de prova (`data/question-bank`) para o banco é outra frente e fica na [SPEC-007](SPEC-007-extracao-e-importacao-de-arquivos-de-prova.md), que reaproveita o que esta emenda define.
+
+### 10.2 Regras de origem
+| Regra | Origem | Interpretação |
+|---|---|---|
+| "Normas mudam de versão entre editais" | `docs/01-visao-e-escopo.md` § Riscos conhecidos | A mitigação de hoje (subtópicos com versão) cobre a taxonomia, não as questões antigas. Esta emenda cobre as questões. |
+| Elegibilidade da prática, camadas, cobertura | § 4.4, § 4.5 desta spec | Acrescenta "não desatualizada" à elegibilidade (CA-63). |
+| Criação automática de cartões; simulados | `docs/04-regras-de-estudo.md` § Criação automática de cartões, § Simulados | Regras novas propostas em § 10.9 (aplicadas pelos módulos 3 e 5). |
+| Anulada sem gabarito | CA-5, CA-45 | Desatualizada **não** é anulada: a anulação é ato da banca e tira o gabarito; a desatualização é uma marca do dono e mantém o gabarito oficial para consulta. |
+| Toda entrada validada com Zod; regra no domínio; escrita atômica por função | doc 06; ADR-015 | Marcação e importação seguem o mesmo padrão. |
+
+### 10.3 Escopo da emenda
+**Dentro:**
+- Estado do gabarito por prova: `preliminary` ou `final`, no JSON de extração e em `papers` (o arquivo de prova já tem `answer_key.status`).
+- Marca de desatualizada por questão, separada de `annulled`: motivo, norma que substitui, data da marcação; no JSON de extração (`outdated`, anulável) e em `questions`.
+- Efeitos: fora da prática e da cobertura; aviso na correção e no detalhe da prova; respostas a questões desatualizadas fora da taxa de acerto firme.
+- **Detalhe da prova** (`/questions/papers/[paperId]`): lista das questões com as marcas (anulada, desatualizada com motivo, gabarito preliminar) e as ações "Marcar como desatualizada" e "Desmarcar".
+- Marcação **depois** da importação, pela tela do detalhe da prova (CA-68). A atualização por reimportação do arquivo de prova é da SPEC-007.
+- **Script de auditoria** (`npm run bank:audit-outdated -- --bank <dir>`): varre os arquivos de prova, gera relatório de candidatas e **não marca nada**.
+- Rótulo "Gabarito preliminar" na correção da prática.
+
+**Fora:**
+- Troca de gabarito preliminar por definitivo e regravação de `answers.correct` (SPEC-007, atualização por reimportação).
+- Suspensão efetiva de cartões e exclusão em simulados (módulos 3 e 5; a regra entra no doc 04 agora).
+- Edição de enunciado, alternativas ou assuntos de questão importada (continua fora, p).
+- Marcar desatualizada a partir do tutor de erros (SPEC-009 só sugere e leva a esta tela).
+
+### 10.4 Critérios de aceite
+Fixtures com questões fictícias, como no resto da spec. **Lote L2**: igual a L1, com `paper.answer_key_status = 'preliminary'` e a questão 42 com `outdated = {reason: "Cobra a versão 2013 da norma fictícia NF-1", replaced_by: "NF-1:2022", marked_on: "2026-11-30"}`.
+
+| # | Dado / Quando / Então | Teste |
+|---|---|---|
+| CA-61 | Validação: `paper.answer_key_status` é obrigatório (`preliminary` ou `final`); `outdated` é obrigatório em cada questão, `null` ou objeto estrito com `reason` (1 a 500 caracteres), `replaced_by` (1 a 200) e `marked_on` (data ISO, não futura em `America/Sao_Paulo`, desde 2000-01-01). Falta, chave extra ou data futura são rejeitadas com mensagem em português ("Questão 42: falta o motivo da desatualização"). Questão anulada **e** desatualizada é aceita (as duas marcas são independentes). | unitário |
+| CA-62 | Importar L2 grava `papers.answer_key_status = 'preliminary'` e, na questão 42, `outdated_reason`, `outdated_replaced_by` e `outdated_at` (meia-noite de `marked_on` em Brasília); as demais ficam com as três colunas nulas. A prévia mostra "Gabarito preliminar" nos dados da prova e "1 desatualizada" nas contagens. | integração · pgTAP |
+| CA-63 | `isPracticeEligible`: questão com `outdatedAt` preenchido fica fora da prática em qualquer camada, banca e ano; desmarcada, volta. Questão de prova com gabarito preliminar continua elegível. | unitário |
+| CA-64 | `buildCoverage` não conta desatualizadas; a página `/questions` mostra "N desatualizadas" ao lado das anuladas, por prova. | unitário · componente |
+| CA-65 | Correção da prática de questão de prova com gabarito preliminar: além do de sempre, a faixa "Gabarito preliminar: pode mudar após os recursos" (texto, com ícone; nunca só cor). | componente · E2E |
+| CA-66 | `v_topic_performance`: resposta gravada a uma questão desatualizada não conta em `answered` nem em `firm_correct`; desmarcar a questão faz a resposta voltar a contar. Colunas e tipos da visão não mudam. As linhas de `answers` não são apagadas nem alteradas. | pgTAP · integração |
+| CA-67 | Detalhe da prova `/questions/papers/[paperId]`: cabeçalho com banca, órgão, ano, cargo, estado do gabarito ("Definitivo"/"Preliminar"), totais (questões, anuladas, desatualizadas, puladas não aparecem porque não foram gravadas); lista numerada com início do enunciado e as marcas: "Anulada"; "Desatualizada: <motivo> · substituída por <norma> · marcada em <data>". Prova inexistente: 404 em português. Funciona sem JavaScript; 360 px sem rolagem lateral. | componente · E2E |
+| CA-68 | "Marcar como desatualizada" abre o formulário na própria página (`?mark=<questionId>`), com motivo e norma substituta obrigatórios; grava `outdated_reason`, `outdated_replaced_by` e `outdated_at = now`; volta com "Questão 42 marcada como desatualizada". "Desmarcar" pede confirmação (`?confirm=unmark&id=`) e zera as três colunas. Valores inválidos voltam preenchidos com erros em `role="alert"`; questão inexistente devolve "Questão não encontrada". | integração · E2E |
+| CA-69 | Banco: `check` `questions_outdated_complete` falha com `23514` quando só parte das três colunas está preenchida; `papers.answer_key_status` é `not null default 'final'`; `import_question_batch` grava os campos novos quando presentes e continua aceitando o lote sem eles (compatível com a SPEC-006 já testada). | pgTAP |
+| CA-70 | `findOutdatedCandidates` (domínio puro): dado o catálogo de padrões e questões fictícias, devolve uma candidata por questão com cada padrão casado, a norma antiga, a substituta e o ano de substituição; a relevância é "alta" quando o ano da prova é anterior ao ano de substituição e "baixa" quando é igual ou posterior (a questão pode já cobrar a versão nova). Sem casamento, nada. A comparação ignora caixa e acento. | unitário |
+| CA-71 | Script de auditoria: com `--bank` apontando para uma pasta de fixtures fictícias, grava `<bank>/reports/outdated-candidates.md` (tabela por prova: questão, padrão, norma antiga → substituta, relevância, trecho de até 160 caracteres) e um resumo no terminal; **não altera nenhum arquivo de `papers/`** (o teste compara o hash dos arquivos antes e depois). Sem `--bank`, sai com erro e instrução; nunca grava dentro do repositório público. | unitário (executor injetado) |
+
+### 10.5 Design técnico
+
+**Arquivos por camada**
+| Camada | Arquivo | Criar/Alterar | Responsabilidade |
+|---|---|---|---|
+| domain | `src/modules/questions/domain/question-types.ts` | Alterar | `AnswerKeyStatus`, `OutdatedMark`; campos novos em `BatchPaper`, `BatchQuestion`, `PracticeCandidate` |
+| domain | `import-validation.ts`, `import-messages.ts` (+ testes) | Alterar | CA-61 |
+| domain | `practice.ts`, `coverage.ts` (+ testes) | Alterar | CA-63, CA-64 |
+| domain | `src/modules/questions/domain/outdated.ts` (+ teste) | Criar | `validateOutdatedMark`, `findOutdatedCandidates`, `OUTDATED_PATTERNS` (CA-61, CA-68, CA-70) |
+| data | `questions-repository.ts`, `import-batch.ts` (+ `.int.test.ts`) | Alterar | `readPaperDetail`, `markOutdated`, `clearOutdated`; campos novos no lote |
+| actions | `import-payload-schema.ts` (+ teste) | Alterar | `answer_key_status`, `outdated` (CA-61) |
+| actions | `get-paper-detail.ts`, `mark-outdated.ts` (+ `.int.test.ts`), `outdated-mark-schema.ts` (+ teste) | Criar | Leitor do detalhe; `'use server'` de marcar/desmarcar (CA-67, CA-68) |
+| components | `PaperDetailView.tsx`, `OutdatedMarkForm.tsx`, `QuestionStatusBadges.tsx` (+ testes); `AnswerFeedback.tsx`, `PaperList.tsx` | Criar/Alterar | Detalhe, formulário, marcas; faixa de preliminar; link para o detalhe (CA-64, CA-65, CA-67) |
+| app | `src/app/(app)/questions/papers/[paperId]/page.tsx` | Criar | Rota fina |
+| scripts | `scripts/audit-outdated.ts` (+ `.test.ts`), `package.json` (`bank:audit-outdated`) | Criar/Alterar | CA-71; usa `findOutdatedCandidates` |
+| banco | `supabase/migrations/<timestamp>_outdated_questions_and_answer_key_status.sql`, `supabase/tests/question_status.test.sql` | Criar | § 10.6 (CA-62, CA-66, CA-69) |
+| docs | glossário, docs 03, 04, 07, `CHANGELOG.md` | Alterar | § 10.9 |
+
+**Contratos**
+```ts
+// question-types.ts
+export type AnswerKeyStatus = 'preliminary' | 'final';
+export type OutdatedMark = { reason: string; replacedBy: string; markedAt: Date };
+// BatchPaper ganha answerKeyStatus; BatchQuestion ganha outdated: { reason; replacedBy; markedOn: string } | null;
+// PracticeCandidate ganha outdatedAt: Date | null e paper.answerKeyStatus.
+
+// outdated.ts
+export type OutdatedPattern = {
+  id: string;                 // e.g. 'iso27002_2013'
+  match: RegExp;              // tested against accent-folded, lower-cased text
+  oldNorm: string;            // 'ISO/IEC 27002:2013'
+  replacedBy: string;         // 'ISO/IEC 27002:2022'
+  replacedInYear: number;     // 2022
+};
+export const OUTDATED_PATTERNS: ReadonlyArray<OutdatedPattern>;
+export type OutdatedCandidate = {
+  paperId: string; questionNumber: number; patternId: string;
+  oldNorm: string; replacedBy: string; relevance: 'high' | 'low'; excerpt: string;
+};
+export function findOutdatedCandidates(
+  papers: ReadonlyArray<{ id: string; year: number; questions: ReadonlyArray<{ number: number; text: string }> }>,
+  patterns: ReadonlyArray<OutdatedPattern>,
+): ReadonlyArray<OutdatedCandidate>;
+export function validateOutdatedMark(
+  input: { reason: string; replacedBy: string; markedOn: string }, now: Date,
+): { ok: true; value: { reason: string; replacedBy: string; markedOn: string } }
+ | { ok: false; issues: ReadonlyArray<'reason_length' | 'replaced_by_length' | 'future_date' | 'date_too_old'> };
+```
+Zod (acréscimos ao `paperExtractionSchema`, ainda não codificado; `schema_version` continua `1`):
+```ts
+const outdatedSchema = z.strictObject({
+  reason: text(500), replaced_by: text(200), marked_on: z.iso.date(),
+}).nullable();
+// paper: { ..., answer_key_status: z.enum(['preliminary', 'final']) }
+// questions[i]: { ..., outdated: outdatedSchema }
+export const outdatedMarkFormSchema = z.object({
+  questionId: z.uuid(), intent: z.enum(['mark', 'unmark']),
+  reason: z.string().trim().max(500).optional(), replacedBy: z.string().trim().max(200).optional(),
+});
+```
+O texto analisado pelo script é a concatenação de texto-base, comando, enunciado e alternativas do arquivo de prova.
+
+**Padrões iniciais** (`OUTDATED_PATTERNS`; a lista é dado, ajustável sem mudar a função). Montada com as normas citadas na taxonomia v0.3 (`governanca_ti`, `projetos`, `seg_gestao`, `contratacoes_ti`, `licitacoes`, `cnj_normativos`, `seg_aplicacoes`, `frontend`):
+| Padrão | Norma antiga | Substituta (ano) |
+|---|---|---|
+| `lei_8666` | Lei 8.666/1993; também Lei 10.520/2002 (pregão) e RDC (Lei 12.462/2011) | Lei 14.133/2021 (2021) |
+| `itil_v3` | ITIL v3 / ITIL 2011 (ciclo de vida de serviço, "estratégia/desenho/transição/operação de serviço") | ITIL 4 (2019) |
+| `cobit_5` | COBIT 5 (e COBIT 4.1) | COBIT 2019 (2018) |
+| `pmbok_6` | PMBOK 6ª edição e anteriores (áreas de conhecimento, grupos de processos) | PMBOK 7ª edição (2021) |
+| `iso27002_2013` | ISO/IEC 27002:2013 (14 seções, 114 controles) | ISO/IEC 27002:2022 (2022) |
+| `iso27001_2013` | ISO/IEC 27001:2013 (Anexo A com 114 controles) | ISO/IEC 27001:2022 (2022) |
+| `cnj_182` | Resolução CNJ 182/2013 (contratações de TI) | Resolução CNJ 468/2022 (2022) |
+| `cnj_211` | Resolução CNJ 211/2015 (ENTIC-JUD) | Resolução CNJ 370/2021 (2021) |
+| `cnj_91` | Resolução CNJ 91/2009 (MoReq-Jus) | Resolução CNJ 522/2023 e 574/2024 (2023) |
+| `in_sgd_01_2019` | IN SGD/ME 1/2019 (contratações de TIC no Executivo) | IN SGD/ME 94/2022 (2022) |
+| `owasp_2017` | OWASP Top 10 2017 (e 2013) | OWASP Top 10 2021 (2021) |
+| `wcag_20` | WCAG 2.0 / eMAG 3.0 | WCAG 2.2 / eMAG 3.1 (2023) |
+
+Palavras genéricas ("ITIL", "COBIT", "PMBOK", "ISO 27002") sem versão também casam, com a relevância decidida pelo ano da prova (CA-70); o falso positivo é aceito, porque o dono confirma caso a caso.
+
+### 10.6 Banco
+Migração **nova** (a de `20261123000000_question_bank.sql` não é editada; ver pergunta E1): `supabase/migrations/<timestamp>_outdated_questions_and_answer_key_status.sql`, aditiva.
+```sql
+-- Outdated questions (norm replaced) and answer key status per paper (SPEC-006, Amendment 1).
+create type answer_key_status as enum ('preliminary', 'final');
+alter table papers add column answer_key_status answer_key_status not null default 'final';
+comment on column papers.answer_key_status is
+  'preliminary = keys may still change after appeals; questions stay in practice with a warning (SPEC-006 § 10).';
+
+alter table questions add column outdated_reason      text check (char_length(outdated_reason) between 1 and 500);
+alter table questions add column outdated_replaced_by text check (char_length(outdated_replaced_by) between 1 and 200);
+alter table questions add column outdated_at          timestamptz;
+alter table questions add constraint questions_outdated_complete check (
+  (outdated_reason is null and outdated_replaced_by is null and outdated_at is null) or
+  (outdated_reason is not null and outdated_replaced_by is not null and outdated_at is not null)
+);
+comment on column questions.outdated_at is
+  'Set by the owner when the norm the question relies on was replaced; independent from annulled (SPEC-006 § 10).';
+
+-- create or replace function import_question_batch(...): same signature; also reads
+-- p_paper ->> 'answer_key_status' and, per question, outdated_reason / outdated_replaced_by / outdated_at,
+-- all optional (absent = default / null), so batches shaped as in § 5.3 keep working.
+
+-- v_question_coverage: same columns plus "outdated" appended at the end (create or replace allows it).
+-- v_topic_performance: same columns and types; the answers branch joins questions and skips outdated ones.
+```
+`v_topic_performance` passa a ter `join questions q on q.id = a.question_id ... and q.outdated_at is null` no ramo das respostas; o ramo dos resultados externos não muda. RLS: nenhuma tabela nova; `questions` e `papers` seguem `authenticated_*` (ADR-005), e a marca é global, como `reviewed_at` (§ 7). Índice: nenhum (a prática filtra no domínio; o volume é pequeno).
+
+**Implantação:** aplicar depois da `20261123000000` e antes do merge do código que lê as colunas; aditiva (enum novo, colunas anuláveis ou com padrão, visões com as mesmas colunas e uma coluna acrescentada no fim de `v_question_coverage`, função com a mesma assinatura).
+
+### 10.7 Interface
+- **`/questions/papers/[paperId]`** (CA-67): `h1` "<Banca> · <Órgão> · <Ano>", linha com cargo e estado do gabarito; `Notice` informativo quando preliminar ("O gabarito desta prova é preliminar: pode mudar após os recursos"). Lista em `<ol>` com número, início do enunciado (até 160 caracteres) e `QuestionStatusBadges` (etiquetas com ícone e texto). Cada item tem "Marcar como desatualizada" ou "Desmarcar". O formulário (`OutdatedMarkForm`) abre sob a questão, com `Field` "Motivo" (`TextareaField`) e `Field` "Norma que substitui" (ex.: "ISO/IEC 27002:2022").
+- **`/questions`**: a tabela "Provas importadas" ganha a coluna "Desatualizadas" e cada linha leva ao detalhe.
+- **Correção da prática** (CA-65): faixa extra quando a prova tem gabarito preliminar. Questão desatualizada nunca aparece na prática.
+- Sem componente novo de design system: etiquetas e avisos usam `Notice` e a etiqueta já usada no mapa (`gb-tag`); se o `especialista-frontend` precisar de variante nova, ela entra em `design/` antes do código.
+
+### 10.8 Plano de testes
+| Nível | O que cobre | Critérios |
+|---|---|---|
+| Unitário | Zod e validação (`answer_key_status`, `outdated`), `isPracticeEligible`, `buildCoverage`, `validateOutdatedMark` (data futura na virada de Brasília), `findOutdatedCandidates` (relevância pelo ano, acento e caixa), script com sistema de arquivos e saída injetados | CA-61, CA-63, CA-64, CA-70, CA-71 |
+| Componente | `PaperDetailView`, `OutdatedMarkForm`, `QuestionStatusBadges`, faixa de preliminar em `AnswerFeedback` | CA-64, CA-65, CA-67 |
+| Integração | Importar L2; marcar, desmarcar, inválido, inexistente; efeito em `v_topic_performance` | CA-62, CA-66, CA-68 |
+| pgTAP | `question_status.test.sql`: enum, colunas, `check`, padrão, função com e sem os campos novos, visões (mesmas colunas; coluna nova no fim; resposta a desatualizada fora da taxa) | CA-62, CA-66, CA-69 |
+| E2E | Jornada 10 ganha: abrir o detalhe da prova, marcar e desmarcar, a questão some e volta na prática; jornada 2 ganha a faixa de preliminar | CA-65, CA-67, CA-68 |
+
+### 10.9 Mudanças propostas nos docs (aplicadas só após aprovação)
+**Doc 04 — seção nova "Questões desatualizadas e gabarito preliminar"** (texto proposto):
+> - Uma questão é **desatualizada** quando o gabarito oficial deixou de valer porque a norma ou a versão cobrada foi substituída. É uma marca do dono, com motivo, norma que substitui e data; não se confunde com **anulada** (ato da banca). As duas marcas são independentes.
+> - Questão desatualizada fica **fora** da prática, dos simulados, da cobertura e da criação automática de cartões. Cartões já ligados a ela saem da fila de revisão enquanto a marca existir (ver pergunta E3). Ela continua visível no detalhe da prova, com o aviso e o motivo.
+> - Respostas já gravadas a uma questão desatualizada são preservadas, mas não contam na taxa de acerto firme do domínio. Desmarcar a questão devolve tudo ao normal.
+> - O **estado do gabarito** é da prova: preliminar ou definitivo. Questão de prova com gabarito preliminar entra na prática e no domínio, com o aviso "Gabarito preliminar" na correção. [Cartão automático: conforme a resposta da pergunta E2.]
+> - A auditoria de candidatas a desatualizada é feita por script, que só sugere; o dono confirma caso a caso.
+
+**Doc 04 — § Criação automática de cartões**: acrescentar a linha "Questão desatualizada ou anulada → nenhum cartão".
+**Doc 04 — § Simulados**: acrescentar "Questões anuladas ou desatualizadas não entram no sorteio".
+**Doc 03**: `papers.answer_key_status` (enum `answer_key_status`: `preliminary`, `final`; padrão `final`); `questions.outdated_reason`, `outdated_replaced_by`, `outdated_at` com o `check` `questions_outdated_complete`; `v_question_coverage` com a coluna `outdated`; `v_topic_performance` sem as respostas a questões desatualizadas; a função `import_question_batch` aceitando os campos novos; a migração nova na lista.
+**Doc 08 (glossário)**: questão desatualizada → outdated question (`outdated_at`, `outdated_reason`, `outdated_replaced_by`); norma que substitui → replaced by; estado do gabarito → answer key status (`preliminary`, `final`); gabarito preliminar / definitivo → preliminary / final answer key; detalhe da prova → paper detail; auditoria de desatualizadas → outdated audit; candidata → outdated candidate; padrão de norma → outdated pattern.
+**Doc 07**: casos obrigatórios "questão desatualizada fora da prática e da taxa firme; desmarcar devolve"; jornada 10 ampliada.
+
+### 10.10 Riscos e alternativas descartadas
+- **Status único (`valida`/`anulada`/`desatualizada`)**, como sugere o campo `status` do arquivo de prova: misturaria ato da banca com marca do dono e impediria as duas ao mesmo tempo; o pedido do dono separa explicitamente.
+- **Apagar ou alterar as respostas antigas** de uma questão desatualizada: perde histórico; a visão ignora em vez de apagar.
+- **Marca por usuário** (tabela pessoal de sobreposição, ADR-011): correta para multiusuário, mas a desatualização é fato sobre a questão, não preferência; fica global como `reviewed_at`, e um futuro multiusuário trata como papel de curador (ADR-005).
+- **Script que já marca as questões**: o dono pediu confirmação caso a caso; a heurística por palavra-chave tem falso positivo (questão de 2015 sobre um conceito que não mudou).
+- **Risco:** a lista de padrões nunca está completa; mitigação: a marcação manual no detalhe da prova (CA-68) e a sugestão do tutor de erros (SPEC-009).
+- **Risco:** com o gabarito preliminar, o dono pode memorizar uma resposta que a banca vai mudar; mitigação: aviso na correção e a regra de cartões (E2); a troca para o definitivo regrava `answers.correct` (SPEC-007).
+
+### 10.11 Perguntas em aberto da emenda
+
+> **Respondidas pelo dono em 2026-11-30:** vale a recomendação em E1 a E5. Pela E2, questão de prova com gabarito preliminar não gera cartão enquanto for preliminar.
+| # | Pergunta | Opções | Recomendação | Bloqueia? |
+|---|---|---|---|---|
+| E1 | A migração `20261123000000_question_bank.sql` (não commitada; aplicação no remoto **não verificada**) pode ser editada para incluir as colunas novas, ou entra migração nova? | (a) editar, se `supabase migration list --linked` mostrar que não foi aplicada no remoto; (b) migração nova sempre | **(b)**, como o dono pediu: o doc 06 não abre exceção e (b) não depende de verificar o remoto; custo de um arquivo a mais. Se (a), o pgTAP de `question_bank.test.sql` absorve os critérios. | Não |
+| E2 | Questões de prova com gabarito preliminar (`trt3-2022-analista-ti`) **geram cartão automático**? | (a) sim, como qualquer questão; (b) não enquanto preliminar; o módulo 3 cria os cartões pendentes quando a prova passar a definitiva (mesmo mecanismo da decisão n); (c) não importar provas com gabarito preliminar (mantém P2 j) | **(b)**: prática e domínio já valem (o preliminar raramente muda), mas cartão fixa a resposta por meses; com (b), nada se perde quando o definitivo chegar. | **Sim** (reverte P2 j) |
+| E3 | "Cartões existentes ligados são suspensos": gravar `cards.suspended = true` ou excluí-los da fila por regra do domínio enquanto a questão estiver desatualizada? | (a) gravar `suspended` (precisa lembrar o motivo para reativar ao desmarcar; `cards` não tem coluna de motivo); (b) suspensão derivada: a fila do módulo 3 ignora cartões de questões desatualizadas | **(b)**: mesmo efeito para o dono, desmarcar reativa sozinho, sem coluna nova, e já funciona para multiusuário. Hoje não existe nenhum cartão (módulo 3 não implementado). | Não |
+| E4 | Respostas antigas a questões desatualizadas saem da taxa de acerto firme (CA-66)? | (a) saem; (b) continuam contando | **(a)**: o `correct` gravado foi medido contra um gabarito que não vale mais. | Não |
+| E5 | Qual data guardar na marca: a da marcação, a da norma nova, ou as duas? | (a) só a da marcação (`outdated_at`); (b) também o ano da norma substituta | **(a)**; o ano da norma vai no texto de `outdated_replaced_by`. | Não |
