@@ -24,7 +24,7 @@ Deixar o banco do Gabarita pronto para mais de uma conta sem abrir o cadastro. H
 
 ## 3. Escopo
 **Dentro:**
-- **Migração de segurança** (§ 5.3): troca das políticas de escrita das 10 tabelas de referência por `read_<t>` só de `select`; revogação de `insert`/`update`/`delete`/`truncate` para `anon` e `authenticated`; FKs `user_id → auth.users on delete cascade` nas 10 tabelas pessoais, com checagem de órfãos e `not valid` + `validate`; índices de `user_id` que faltam; tabela interna `account_deletions`; função `delete_my_account()`.
+- **Migração de segurança** (§ 5.3): troca das políticas de escrita das 10 tabelas de referência por `read_<t>` só de `select`; revogação de `insert`/`update`/`delete`/`truncate` para `anon` e `authenticated`; FKs `user_id → auth.users on delete cascade` nas 10 tabelas pessoais, com checagem de órfãos e `not valid` + `validate`; revogação de `truncate` para `anon` e `authenticated` nas tabelas pessoais e filhas; índices de `user_id` que faltam; tabela interna `account_deletions`; função `delete_my_account()`.
 - **pgTAP:** `rls.test.sql` reescrito (escrita negada em referência, isolamento A/B em todas as pessoais e filhas, teste de catálogo, FKs); `account.test.sql` novo (função e `account_deletions`); os pgTAP existentes passam a criar os usuários fictícios em `auth.users`.
 - **Classificação das tabelas** em `scripts/public-tables.ts` (pessoal, filha, referência, interna), com teste que obriga toda tabela nova a entrar em exatamente uma lista.
 - **`check:prod`:** mantém cadastro desligado e leitura anônima negada; ganha escrita anônima negada nas tabelas de referência.
@@ -52,7 +52,7 @@ Esta spec não cria regra de negócio em `domain/`: tudo é banco, script de ver
 |---|---|---|
 | CA-1 | Dado um banco com uma linha em `answers` cujo `user_id` não existe em `auth.users`, quando a migração roda, então ela falha com a mensagem `orphan rows in answers` e nada é aplicado; dado um banco sem órfãos, então as 10 FKs são criadas `not valid`, validadas, e cada uma é `on delete cascade` para `auth.users(id)`. | pgTAP (estrutura) + ensaio manual no passo 2 de § 5.5 |
 | CA-2 | Dado o usuário A autenticado, quando tenta `insert`, `update` e `delete` em cada uma das 10 tabelas de referência e conteúdo, então o `insert` falha com `42501` e `update`/`delete` não alteram nenhuma linha (conferido como dono depois); `select` continua devolvendo as linhas do seed; o anônimo não lê nem grava nada. | pgTAP (`rls.test.sql`) |
-| CA-3 | Dado o catálogo do banco, quando o teste percorre `pg_tables` e `pg_policies`, então falha se: alguma tabela de `public` estiver sem RLS; alguma tabela com coluna `user_id` não tiver política de dono (uma ou mais políticas para `authenticated` cujo `using` e `with check` exigem `user_id = auth.uid()`, sem nenhuma outra política na tabela) **e** FK para `auth.users` com `on delete cascade`; alguma tabela de referência tiver política que não seja só `select` para `authenticated`; `anon` ou `authenticated` tiverem privilégio de `insert`, `update`, `delete` ou `truncate` numa tabela de referência; alguma tabela não estiver em exatamente uma das listas (pessoal, filha, referência, interna). | pgTAP (`rls.test.sql`) |
+| CA-3 | Dado o catálogo do banco, quando o teste percorre `pg_tables` e `pg_policies`, então falha se: alguma tabela de `public` estiver sem RLS; alguma tabela com coluna `user_id` não tiver política de dono (uma ou mais políticas para `authenticated` cujo `using` e `with check` exigem `user_id = auth.uid()`, sem nenhuma outra política na tabela) **e** FK para `auth.users` com `on delete cascade`; alguma tabela de referência tiver política que não seja só `select` para `authenticated`; `anon` ou `authenticated` tiverem privilégio de `insert`, `update`, `delete` ou `truncate` numa tabela de referência; `anon` ou `authenticated` tiverem `truncate` em qualquer tabela de `public` (o `truncate` ignora a RLS); alguma tabela não estiver em exatamente uma das listas (pessoal, filha, referência, interna). | pgTAP (`rls.test.sql`) |
 | CA-4 | Dado os usuários A e B com linhas em **todas** as tabelas pessoais e filhas, quando A consulta, insere, atualiza e apaga, então A só enxerga e altera as próprias linhas, não grava linha com `user_id` de B nem filha de pai de B. | pgTAP (`rls.test.sql`) |
 | CA-5 | Dado A com linhas em todas as tabelas pessoais e filhas e B com as mesmas, quando A chama `delete_my_account()`, então: a linha de A em `auth.users` some; nenhuma linha de A sobra em nenhuma tabela pessoal ou filha; as linhas de B e as de referência continuam iguais; `account_deletions` ganha uma linha com o `uuid` de A e a data. | pgTAP (`account.test.sql`) |
 | CA-6 | Dado `delete_my_account()`, então: o anônimo não tem `execute` (`42501`); `public` não tem `execute`; chamada com `auth.uid()` nulo como `authenticated` falha com `42501`; a função é `security definer` com `search_path` vazio; `account_deletions` tem RLS ativa, nenhuma política e nenhum privilégio para `anon` e `authenticated`. | pgTAP (`account.test.sql`) |
@@ -86,7 +86,8 @@ Esta spec não cria regra de negócio em `domain/`: tudo é banco, script de ver
 | scripts | `scripts/public-tables.ts` (+ teste) | Alterar | Listas de classificação (CA-7) |
 | scripts | `scripts/check-production.ts` (+ teste) | Alterar | `checkAnonymousWriteDenied` (CA-8) |
 | auth (domain) | `src/modules/auth/domain/decide-access.ts` (+ teste) | Alterar | `OPEN_ROUTES = ['/api/keepalive']`: segue sem redirecionar, com ou sem sessão (CA-14) |
-| app | `src/app/api/keepalive/route.ts` (+ teste e `.int.test.ts`) | Criar | Ping diário (CA-14) |
+| shared | `src/shared/supabase/public.ts` (`createSupabasePublicClient`: chave publicável, sem cookies nem sessão persistida), `src/shared/supabase/keepalive.ts` (`pingDatabase(client)`: chama `rpc('keepalive')`), `index.ts` | Criar / Alterar | Cliente e consulta fora da rota, conforme o doc 06 (CA-14) |
+| app | `src/app/api/keepalive/route.ts` (+ teste e `.int.test.ts`) | Criar | Só compõe: autoriza pelo `CRON_SECRET`, usa `createSupabasePublicClient()` e `pingDatabase()` (CA-14) |
 | config | `vercel.json` | Alterar | `crons`: `/api/keepalive`, uma vez por dia (CA-14) |
 | testes | `supabase/tests/keepalive.test.sql` | Criar | `keepalive()` para `anon` e `authenticated` (CA-14) |
 | docs | ver § 3 | Alterar | Runbooks e documentos |
@@ -182,6 +183,17 @@ begin
     execute format('alter table %I add constraint %I foreign key (user_id) references auth.users(id) on delete cascade not valid',
                    t, t || '_user_id_fkey');
     execute format('alter table %I validate constraint %I', t, t || '_user_id_fkey');
+  end loop;
+end $$;
+
+-- truncate ignores RLS: one user could wipe every user's rows in a personal or child table.
+do $$
+declare t text;
+begin
+  foreach t in array array['materials','settings','study_sessions','schedule_items','mock_exams',
+                           'answers','cards','essays','ai_requests','exam_weights',
+                           'review_logs','mock_exam_questions'] loop
+    execute format('revoke truncate on %I from anon, authenticated', t);
   end loop;
 end $$;
 
@@ -312,3 +324,5 @@ Nenhuma pergunta bloqueante em aberto.
 | 2026-12-03 | Criação, a partir da análise da nova visão e do ADR-014 (proposto), como "Conta multiusuário e LGPD". |
 | 2026-12-03 | Revisão com as respostas Q-2 a Q-4 e a nota da Q-1: a spec passa a ser só a estrutura multiusuário ("Estrutura multiusuário e isolamento de dados"; arquivo renomeado de `SPEC-007-conta-multiusuario-e-lgpd.md`). Cadastro, confirmação, SMTP, Turnstile, termos, privacidade, consentimento, exportação e exclusão pela interface, ping diário e `check:prod` invertido foram para a SPEC-015 (adiada). Cadastro desligado continua verificado; `check:prod` ganha escrita anônima negada; tabela `consents` sai desta migração. Restrição de não mudar a estrutura de `questions`, `papers`, `question_topics`, `exams` e `subtopics` (CA-13) e ponto de atenção sobre importação pela aplicação no merge do módulo de questões. CAs renumerados de CA-1 a CA-13. § 8: Q-2, Q-3, Q-4 e P-3 respondidas; P-1 e P-5 obsoletas; Q-5, P-2, P-4 e P-6 movidas; P-7 e P-8 novas. |
 | 2026-12-03 | Aprovada pelo dono com a P-8 respondida (o ping diário fica nesta spec); ADR-014 aceito. Status `em-implementacao`. Entra o ping vindo da SPEC-015 (CA-26 de lá vira CA-14 aqui): rota `/api/keepalive`, `vercel.json`, `CRON_SECRET`, item de runbook. Mudanças em relação ao texto da SPEC-015: a rota chama a função `keepalive()` do banco (consulta real ao Postgres, chave publicável, sem dado devolvido) em vez de `/auth/v1/health`, que só testa o Auth; `decideAccess` ganha `OPEN_ROUTES` com `/api/keepalive`, porque o proxy redirecionaria o cron ao login; a migração ganha o bloco 5. |
+| 2026-12-03 | Revogação de `truncate` aprovada pelo dono: a migração revoga `truncate` de `anon` e `authenticated` também nas tabelas pessoais e filhas (o `truncate` ignora a RLS), e o teste de catálogo do CA-3 passa a exigir que nenhuma tabela de `public` tenha `truncate` para esses papéis. |
+| 2026-12-03 | Revisão de código: a consulta do ping saiu da rota para `shared/supabase` (`createSupabasePublicClient`, `pingDatabase`); `rls.test.sql` passa a exigir `auth.uid()` nas políticas das filhas, `security_invoker` nas visões e `search_path` fixo nas funções `security definer`; `account.test.sql` compara as tabelas com linhas à lista do catálogo. Sem mudança de comportamento. |

@@ -40,11 +40,11 @@ Derivados de `docs/04-regras-de-estudo.md`; cada um vira teste com nome descriti
 | `npm run test:e2e` | E2E (reseta o banco antes) | Sim | Não |
 | `npm run backup:verify -- <diretório>` | Ensaio de restauração de um backup no Supabase local (compara contagens com o manifesto) | Sim | Não |
 | `npm run db:test:remote` | pgTAP contra o projeto remoto ligado, depois de cada `db:push` | Sim | Não |
-| `npm run check:prod` | Checagem sem credenciais contra produção (redirecionamento, cabeçalhos, cadastro desligado, acesso anônimo às 22 tabelas) | Não | Não |
+| `npm run check:prod` | Checagem sem credenciais contra produção (redirecionamento, cabeçalhos, cadastro desligado, leitura anônima negada nas 23 tabelas e escrita anônima negada nas 10 de referência) | Não | Não |
 
 Os scripts de implantação e backup (`scripts/push-migrations.ts`, `backup-db.ts`, `verify-backup.ts`, `check-production.ts`) têm testes unitários no `npm test` (executor de comandos e `fetch` injetados: nenhum toca rede, Docker ou o remoto) e, portanto, rodam no CI. A restauração de `backup:verify` tem teste de integração (`scripts/verify-backup.int.test.ts`) no `npm run test:int`.
 
-**O que roda contra produção:** somente `db:test:remote` (pgTAP em transação com `rollback`, sem deixar dados) e `check:prod` (só leitura, sem credenciais), ambos manuais, depois de cada migração ou implantação. Não há E2E com login real contra produção; o checklist manual de implantação cobre o login real (SPEC-002, `docs/operacao/implantacao.md`).
+**O que roda contra produção:** somente `db:test:remote` (pgTAP em transação com `rollback`, sem deixar dados) e `check:prod` (sem credenciais; lê as 23 tabelas e faz `POST` anônimo com corpo `{}` nas 10 de referência, esperando 401 ou 403, sem gravar nada), ambos manuais, depois de cada migração ou implantação. Não há E2E com login real contra produção; o checklist manual de implantação cobre o login real (SPEC-002, `docs/operacao/implantacao.md`).
 
 O que mudou com a SPEC-004: o projeto de testes unitários do Vitest passou a incluir `tests/design/**/*.test.ts` (em `vitest.config.ts`), então `tests/design/contrast.test.ts` roda no `npm test` e no CI, sem Docker. Os demais comandos não mudaram; `npm run db:test` passa a executar também `supabase/tests/topic_views.test.sql`, e `npm run test:e2e` passa a incluir a jornada 8.
 
@@ -53,6 +53,15 @@ Arquivos de teste introduzidos pela SPEC-004:
 - `tests/design/contrast.test.ts`: lê `design/tokens.json` e confere, nos temas claro e escuro, que `rule` é igual a `graphite` e que cada par de cor da direção "Folha de prova" atinge 4,5:1 (texto) ou 3:1 (elementos gráficos): item atual da barra lateral, sobretítulo e números, régua, bolhas cheia, meia e vazia, anel de foco, filtro atual, aviso informativo, etiqueta de fase, "Sem respostas", barra de prioridade e o painel do login sobre a textura.
 - `supabase/tests/topic_views.test.sql`: pgTAP de `v_topic_priority` (38 linhas, prioridades entre 0 e 1, valores conhecidos do seed, concurso inativo, assunto sem incidência) e de `v_topic_performance` (janela de 60 dias com o limite exato, chute que não conta como firme, em branco, isolamento entre usuários e acesso anônimo vazio).
 - `supabase/tests/exam_weights.test.sql` (SPEC-005): pgTAP de `exam_weights` (estrutura, faixa 0 a 1, cascata, gatilho de `updated_at`, RLS e isolamento entre usuários, anônimo), da coluna `settings.target_notice_published` com seu `check`, de `v_topic_priority` com pesos padrão e de que o seed não toca nas linhas do usuário; `rls.test.sql` passa a cobrir 22 tabelas.
+
+Arquivos de teste introduzidos pela SPEC-007 (estrutura multiusuário):
+
+- `supabase/tests/rls.test.sql`: reescrito. Teste de catálogo que obriga cada tabela de `public` a estar em exatamente uma das listas pessoal, filha, referência e interna (as mesmas de `scripts/public-tables.ts`) e confere, por classe, RLS ativa, política, FK `on delete cascade` para `auth.users`, ausência de escrita em referência e de `truncate` para `anon` e `authenticated`; escrita negada em referência (`42501`); isolamento entre os usuários A e B em todas as tabelas pessoais e filhas. Cobre 23 tabelas. Os pgTAP que gravam linha pessoal criam antes os usuários fictícios em `auth.users`.
+- `supabase/tests/account.test.sql`: `delete_my_account()` (cascata, registro em `account_deletions`, recusa sem `auth.uid()`, privilégios) e a tabela interna. Roda também no `db:test:remote`, em transação com `rollback`.
+- `supabase/tests/keepalive.test.sql`: `keepalive()` para `anon` e `authenticated`, `security invoker`, `search_path` vazio e sem `execute` para `public`.
+- `tests/integration/user-cascade.int.test.ts`: apagar o usuário pelo Auth (o mesmo caminho do painel) não deixa linha pessoal em nenhuma das 12 tabelas pessoais e filhas, e os dados de outro usuário ficam intactos.
+- `scripts/public-tables.test.ts` e `scripts/check-production.test.ts`: classificação das tabelas (CA-7) e escrita anônima negada em referência, com `fetch` injetado.
+- Rota `/api/keepalive`: `src/app/api/keepalive/route.test.ts` (unitário: sem cabeçalho, segredo errado e `CRON_SECRET` indefinido dão 401; segredo certo chama a função e responde 200 ou 503) e `src/app/api/keepalive/route.int.test.ts` (integração contra o Supabase local no `npm run test:int`). `decide-access.test.ts` cobre a rota aberta.
 - `src/modules/topics/**/*.int.test.ts`: integração do repositório e de `getTopicMap` contra o Supabase local (`npm run test:int`).
 
 O CI (`.github/workflows/ci.yml`) roda `lint`, `typecheck`, `format:check`, `test` e `build` em todo push e pull request. pgTAP, integração e E2E rodam localmente e são exigidos pela Definição de pronto (doc 06) antes de fechar uma tarefa.
