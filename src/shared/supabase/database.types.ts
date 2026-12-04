@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "ai_requests": {
+            "account_deletions": {
+                  Row: {
+                    "deleted_at": string,"deleted_user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "deleted_at"?: string,"deleted_user_id": string
+                  }
+                  Update: {
+                    "deleted_at"?: string,"deleted_user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"ai_requests": {
                   Row: {
                     "created_at": string,"id": string,"imported_at": string | null,"mode": Database["public"]['Enums']["ai_mode"],"prompt": string,"raw_response": string | null,"reference": Json | null,"status": Database["public"]['Enums']["ai_request_status"],"type": Database["public"]['Enums']["ai_request_type"],"user_id": string
                   }
@@ -593,7 +607,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            [_ in never]: never
+            "delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"keepalive":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           }
           }
           Enums: {
             "ai_mode": "off"|"manual"|"api","ai_request_status": "awaiting_response"|"imported"|"discarded","ai_request_type": "summary"|"questions"|"essay_grading"|"classification"|"cards","card_type": "question"|"concept","confidence_level": "guess"|"doubt"|"certain","content_source": "past_paper"|"ai_manual"|"ai_api"|"user"|"official","cycle_stage": "reading"|"questions"|"review","essay_type": "general_essay"|"technical_case_study"|"technical_question"|"technical_questions_and_case_study","item_status": "pending"|"done"|"skipped","material_type": "summary"|"link"|"note","question_format": "multiple_choice"|"true_false","session_type": "cycle"|"review"|"mock_exam"|"essay","study_phase": "pre_notice"|"post_notice","theme_preference": "system"|"light"|"dark","topic_category": "specific"|"general","topic_profile": "systems"|"infra"|"common"
