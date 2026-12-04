@@ -1,6 +1,6 @@
 # ADR-008 — Implantação e backup manuais a partir da máquina local
 
-**Status:** aceito · **Data:** 2026-11-18 · **Origem:** [SPEC-002](../specs/SPEC-002-implantacao.md)
+**Status:** aceito, substituído em parte pelo [ADR-014](ADR-014-multiusuario-e-lgpd.md) em 2026-12-03 (premissa de usuário único) · **Data:** 2026-11-18 · **Origem:** [SPEC-002](../specs/SPEC-002-implantacao.md)
 
 > **Nota de status (2026-11-18):** o item **Backup**, nos pontos de criptografia (`--symmetric`) e envio ao Google Drive, é substituído em parte pelo [ADR-009](ADR-009-backup-chave-publica-e-pasta-sincronizada.md) (proposto, passa a valer com a aprovação da SPEC-003). O restante deste ADR continua aceito.
 
