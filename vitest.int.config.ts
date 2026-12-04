@@ -7,7 +7,11 @@ export default defineConfig({
     name: 'integration',
     globals: true,
     environment: 'node',
-    include: ['src/**/*.int.test.ts', 'scripts/**/*.int.test.ts', 'tests/integration/**/*.int.test.ts'],
+    include: [
+      'src/**/*.int.test.ts',
+      'scripts/**/*.int.test.ts',
+      'tests/integration/**/*.int.test.ts',
+    ],
     globalSetup: ['./tests/integration/setup.ts'],
     fileParallelism: false,
   },
