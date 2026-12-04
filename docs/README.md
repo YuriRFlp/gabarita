@@ -10,6 +10,7 @@
 | [06 — Padrões de código](06-padroes-de-codigo.md) | Estrutura de pastas, camadas, nomenclatura, definição de pronto |
 | [07 — Estratégia de testes](07-estrategia-de-testes.md) | Pirâmide de testes, casos obrigatórios, jornadas E2E |
 | [Operação](operacao/) | Runbooks: [implantação](operacao/implantacao.md) e [backup e restauração](operacao/backup-e-restauracao.md) |
+| [Estudos](estudos/) | Análises que antecedem decisões: [nova visão multiusuário](estudos/nova-visao-analise.md) e [viabilidade da TEC Concursos](estudos/viabilidade-tec-concursos.md) |
 | [Specs por funcionalidade](specs/) | Plano técnico e critérios de aceite de cada funcionalidade, antes do código |
 | [Decisões (ADRs)](adr/) | Registro das decisões de arquitetura e o porquê de cada uma |
 
