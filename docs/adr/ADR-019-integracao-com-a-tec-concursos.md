@@ -1,6 +1,6 @@
 # ADR-019 — Integração com a TEC Concursos por importação manual de agregados
 
-**Status:** proposto — **aguarda decisão do dono (Q-19)** · **Data:** 2026-12-03 · **Origem:** [viabilidade-tec-concursos.md](../estudos/viabilidade-tec-concursos.md) e [análise da nova visão](../estudos/nova-visao-analise.md) (C-15, Q-19, Q-20) · **Spec da opção recomendada:** SPEC-014 (rascunho)
+**Status:** aceito — decisão do dono em 2026-12-03 (Q-19) · **Data:** 2026-12-03 · **Origem:** [viabilidade-tec-concursos.md](../estudos/viabilidade-tec-concursos.md) e [análise da nova visão](../estudos/nova-visao-analise.md) (C-15, Q-19, Q-20) · **Spec da opção recomendada:** SPEC-014 (rascunho)
 
 ## Contexto
 O dono assina a TEC Concursos e quer: (1) trazer o próprio histórico e desempenho de lá; (2) juntá-lo ao histórico do Gabarita num painel único que ajuste o plano; (3) ter o Claude montando cadernos por assunto na conta da TEC, com o link salvo no assunto.

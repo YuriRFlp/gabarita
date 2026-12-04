@@ -29,7 +29,7 @@ Situações: **serve** (como está), **ajuste** (serve com ajuste), **refazer** 
 | RLS de uso pessoal | **refazer** | ADR-005, `supabase/migrations/20261116000000_initial_schema.sql` § 8, `supabase/tests/rls.test.sql` | A escrita autenticada nas tabelas de referência (A-4) e o cadastro desligado são incompatíveis com multiusuário. A parte pessoal (`owner_*`, `user_id = auth.uid()`) e o teste de isolamento entre A e B **servem**. Substituído pelo ADR-014. |
 | Qualidade e testes | **serve** | ADR-006, docs 06 e 07 | Ferramentas e pirâmide continuam. Entram casos obrigatórios novos (planejador, replanejamento, isolamento multiusuário, exclusão de conta). |
 | Código em inglês | **serve** | ADR-007, doc 08 | Os termos novos entram no glossário antes do código (seção 4 deste documento). |
-| Implantação e backup locais | **ajuste** | ADR-008, ADR-009 (proposto), SPEC-003 (adiada), `docs/operacao/` | Migração aplicada pela máquina do dono continua. O backup passa a conter dados pessoais de terceiros (e-mail, histórico): a política de privacidade precisa declarar a retenção de 8 cópias semanais, e a conta excluída some dos backups só quando a última cópia sai da retenção. O backup semanal manual vira um risco maior (R-3). O `check:prod` e o teste `public-signup.int.test.ts` verificam "cadastro desligado" e passam a verificar o contrário (cadastro ligado, com CAPTCHA e confirmação). |
+| Implantação e backup locais | **ajuste** | ADR-008, ADR-009 (proposto), SPEC-003 (adiada), `docs/operacao/` | Migração aplicada pela máquina do dono continua. O backup passa a conter dados pessoais de terceiros (e-mail, histórico): a política de privacidade precisa declarar a retenção de 8 cópias semanais, e a conta excluída some dos backups só quando a última cópia sai da retenção. O backup semanal manual vira um risco maior (R-3). O `check:prod` e o teste `public-signup.int.test.ts` verificam "cadastro desligado" e continuam assim enquanto o cadastro estiver fechado (SPEC-007, que só acrescenta a escrita anônima negada); passam a verificar o contrário (cadastro ligado, com CAPTCHA e confirmação) só na abertura do cadastro (SPEC-015, adiada). |
 | Direção visual e casca | **serve** | ADR-010, ADR-012, ADR-013, `design/`, `src/shared/ui/` | Os componentes servem para as telas novas. **Ajuste pontual:** a linha de marca do login ("Analista Judiciário · Tecnologia da Informação", ADR-013) passa a incluir o técnico. Telas novas (onboarding, calendário, painel) precisam de componentes novos registrados antes em `design/`. |
 | Valores do usuário sobre referência | **ajuste** | ADR-011, `exam_weights` | O padrão "sobreposição pessoal com RLS de dono e regra no `domain/`" continua certo. O que muda: (1) não existe mais peso padrão de produto (padrão = 0); (2) a sobreposição passa a apontar para o **cargo no concurso**, não para o concurso; (3) "restaurar padrão" perde o sentido. Revisto pelo ADR-015. |
 | Spec do banco de questões | **refazer** | SPEC-006 | Ela parte de uso pessoal ("com uso pessoal, o banco não é redistribuído; se virar multiusuário, rever"), dos 14 concursos e de inéditas por IA. Precisa esperar a decisão de licença (ADR-018) e ser reescrita. |
@@ -73,7 +73,7 @@ Situações: **serve** (como está), **ajuste** (serve com ajuste), **refazer** 
 | Pesos | **ajuste** | `src/modules/topics/domain/exam-weights.ts` | Reaproveita o método do maior resto (`rebalanceWeights`) para mostrar as fatias em % que somam exatamente 100,0%, e o `weightsFingerprint`. Saem `validateWeightSet` (soma 100% na gravação) e `isDefaultWeightSet`, porque o peso passa a ser relativo. |
 | Mapa do edital | **ajuste** | `src/modules/topics/` (domain, data, components), rotas `/topics` | Serve como base do "mapa do programa". A matriz passa de assunto × concurso para assunto × cargo-alvo do usuário, mostrando só os alvos dele (não os ~100 concursos do catálogo). |
 | Configurações | **ajuste** | `src/modules/settings/`, `src/modules/topics/components/ExamWeights*`, `RestoreDefaultWeights.tsx`, `/settings` | A página em seções (`PageSection`) é o lugar certo para o perfil editável. `ExamWeightsForm` vira o editor de alvos com peso relativo. `RestoreDefaultWeights` sai. `StudyTargetForm` sai (alvo único e edital publicado pelo usuário). |
-| Autenticação | **ajuste** | `src/modules/auth/`, `src/proxy.ts`, `src/app/(public)/login` | Login, proteção de rotas, `?next=` e logout servem. Entram cadastro, confirmação de e-mail, recuperação de senha, CAPTCHA (Turnstile, nativo no Supabase), aceite dos termos e exclusão de conta. `PUBLIC_ROUTES` ganha `/cadastro`, `/privacidade`, `/termos` e a recuperação de senha. |
+| Autenticação | **ajuste** | `src/modules/auth/`, `src/proxy.ts`, `src/app/(public)/login` | Login, proteção de rotas, `?next=` e logout servem. Com a abertura do cadastro (SPEC-015, adiada), entram cadastro, confirmação de e-mail, recuperação de senha, CAPTCHA (Turnstile, nativo no Supabase), aceite dos termos e exclusão de conta pela interface, e `PUBLIC_ROUTES` ganha as páginas de cadastro, privacidade, termos e recuperação de senha. Até lá, nada muda na autenticação. |
 | `ensureSettings` no primeiro login | **ajuste** | `src/modules/settings/data/settings-repository.ts` | Serve. O primeiro login passa a levar ao onboarding enquanto ele não estiver concluído. |
 | Design system | **serve** | `src/shared/ui/`, `design/` | `PageSection`, `Field`, `SelectField`, `CheckboxField`, `Notice`, `EmptyState`, `MasteryMeter` e `Tag` servem. Entram: assistente em etapas, calendário semanal, cartão de dia, linha do tempo de mudanças do plano e gráficos do painel. |
 | Scripts | **ajuste** | `scripts/check-production.ts` (+ teste), `scripts/backup-db.ts`, `scripts/generate_seed.py` | `check:prod` inverte a checagem do cadastro. O gerador muda (catálogo, cargos, materiais). Entram `materials:check` (links quebrados) e `catalog:check` (link do edital, data de conferência vencida). |
@@ -106,7 +106,7 @@ Nenhuma foi resolvida em silêncio. Cada uma tem um ADR ou uma pergunta.
 | C-1 | `docs/01` § Usuário; § Fora do MVP; `README.md`; `CLAUDE.md` ("Plataforma pessoal") | "Uso pessoal, um único usuário"; "Multiusuário" fora do MVP | Qualquer pessoa que se cadastrar | ADR-014; docs 01, README e CLAUDE.md revistos (§ 3) |
 | C-2 | `docs/01` § Objetivo; `README.md`; linha de marca do login (ADR-013) | Só "Analista Judiciário — TI", foco em MG | Técnico e analista, todos os tribunais | ADR-016; texto do login (ajuste pontual) |
 | C-3 | ADR-005 | Referência com escrita para autenticados; cadastro desligado | Só o administrador edita referência; cadastro aberto | ADR-014 substitui o ADR-005 |
-| C-4 | ADR-008 e SPEC-002 (CA-7, `check:prod`) | Um único usuário; "cadastro desligado" verificado em produção; "se virar multiusuário, reavaliar" | Cadastro aberto, dados de terceiros nos backups | ADR-014 substitui o ADR-008 em parte (cadastro, conteúdo do backup); a SPEC-007 muda os testes |
+| C-4 | ADR-008 e SPEC-002 (CA-7, `check:prod`) | Um único usuário; "cadastro desligado" verificado em produção; "se virar multiusuário, reavaliar" | Cadastro aberto, dados de terceiros nos backups | ADR-014 substitui o ADR-008 em parte: agora só a premissa de usuário único (SPEC-007; cadastro continua desligado e verificado); o cadastro verificado e o conteúdo do backup mudam só com a SPEC-015 |
 | C-5 | ADR-011; SPEC-005 (CA-1, CA-24, CA-28); doc 01 (tabela de pesos); JSON `meta.target_weights` | O peso do seed é o padrão; "Restaurar padrão" volta a ele | Padrão zero para todos; plano só com algum peso > 0 | ADR-015 revê o ADR-011 em parte e a SPEC-005 |
 | C-6 | SPEC-005 (P-1, CA-4, CA-22) e SPEC-004 (P-10) | Pesos absolutos que somam 100% na gravação; prioridade sem normalização | "Defina se os pesos são normalizados ou relativos" | Pesos **relativos**, normalizados no cálculo (ADR-015, Q-6) |
 | C-7 | SPEC-005; `settings.target_exam_id`, `settings.target_notice_published` | Um concurso-alvo; o **usuário** marca o edital como publicado | Vários alvos; a publicação vem do catálogo | ADR-015; contração das duas colunas |
@@ -226,7 +226,7 @@ Uma spec, uma branch e um PR por vez, no fluxo do `CLAUDE.md`. As fases 3 e 4 po
 
 ```mermaid
 flowchart TD
-  F0[Fase 0: decisões sobre ADRs 014–019 e perguntas] --> F1[Fase 1: SPEC-007 conta multiusuário, RLS, LGPD]
+  F0[Fase 0: decisões sobre ADRs 014–019 e perguntas] --> F1[Fase 1: SPEC-007 estrutura multiusuário e isolamento — cadastro desligado]
   F1 --> F2a[Fase 2a: SPEC-008 catálogo, cargos e incidência — modelo e lote 0]
   F2a --> F2b[Fase 2b: SPEC-009 perfil e onboarding]
   F2a --> F2c[Lotes 1–4 do catálogo, dado sem código novo]
@@ -237,12 +237,13 @@ flowchart TD
   F4 --> F6
   F6 --> F7[Fase 7: SPEC-014 importação TEC, conforme a decisão]
   F0 -.-> Q[ADR-018 licença → reescrever SPEC-006]
+  F2b -.-> FC[Fase futura: SPEC-015 abertura do cadastro — quando o dono decidir]
 ```
 
 | Fase | Spec | Agentes e modelo | Entregas | Depende de | Abre o cadastro? |
 |---|---|---|---|---|---|
 | 0 | — | dono | Responder as perguntas da § 5; aceitar ou recusar os ADRs 014 a 019 | — | — |
-| 1 | SPEC-007 | `especialista-banco` (opus): migração que remove a escrita em referência, FKs para `auth.users`, `consents`, função `delete_my_account`; `especialista-frontend` (sonnet): cadastro, termos, privacidade, exportação, exclusão; `engenheiro-testes` e `engenheiro-e2e` (sonnet) em paralelo; `revisor-codigo` (opus) | Cadastro com confirmação, CAPTCHA, SMTP próprio, aceite versionado, exportação em JSON, exclusão de conta; `check:prod` invertido | Fase 0; conta no Resend ou similar (Q-3); texto da política (Q-4) | **Só no fim da fase 1**, depois de a RLS ser corrigida em produção |
+| 1 | SPEC-007 | `especialista-banco` (opus): migração que remove a escrita em referência (sem mudar a estrutura das tabelas do módulo de questões, Q-1), FKs para `auth.users`, `account_deletions`, função `delete_my_account`, pgTAP de catálogo e isolamento; `engenheiro-testes` (sonnet) para `check:prod` e fábricas; `revisor-codigo` (opus) | RLS de referência só leitura, FKs com cascata, isolamento A/B provado, exclusão de conta como estrutura, escrita anônima negada no `check:prod` | Fase 0 | **Não.** O cadastro continua desligado; o dono pode criar uma conta de teste pelo painel |
 | 2a | SPEC-008 | `especialista-banco` (opus); pesquisa e lote 0 com `sonnet` mais conferência minha | Tabelas `courts`, `exams` novo, `exam_positions`, `position_incidences`; JSON dividido; gerador; lote 0 (os 14 editais já lidos, remodelados, mais o técnico de TI dos mesmos editais quando existir); script do perfil de pesos do dono | 1 | — |
 | 2c | (dado) | `sonnet` com pesquisa web, conferência por amostragem minha | Lotes 1 a 4 do catálogo (ADR-015 § Lotes) | 2a | — |
 | 2b | SPEC-009 | `especialista-frontend` (opus no assistente); `especialista-banco` (sonnet) | Onboarding em 4 etapas; perfil editável em Configurações; `user_targets` com peso relativo; contração de `exam_weights` e das colunas de alvo de `settings` | 2a | — |
@@ -252,20 +253,36 @@ flowchart TD
 | 6 | SPEC-013 | `opus` nas regras que alimentam o replanejamento; `sonnet` nas telas | Painel com as duas origens | 3, 4 (e 7 para o dado externo) | — |
 | 7 | SPEC-014 | conforme a decisão | Importação manual de agregados | 6 e a decisão sobre a TEC | — |
 | — | SPEC-006 (reescrita) | `arquiteto` (opus) | Banco de questões conforme o ADR-018 | ADR-018 e Q-1 | — |
+| futura | SPEC-015 (adiada) | `especialista-frontend` (sonnet) para cadastro, termos, privacidade, exportação e exclusão; `especialista-banco` (sonnet) para `consents`; `engenheiro-testes` e `engenheiro-e2e` (sonnet) em paralelo; `revisor-codigo` (opus) | Cadastro com confirmação, CAPTCHA, SMTP próprio, aceite versionado, exportação em JSON, exclusão de conta pela interface, ping diário; `check:prod` invertido | 1, 2b e a decisão do dono de abrir; provedor de SMTP (Q-3); política com conferência jurídica (Q-4) | **Sim**, no fim, depois dos gatilhos do ADR-014 § B.1 |
 
-**O que fica no ar enquanto isso:** até a fase 1 terminar, o Gabarita continua com o cadastro desligado. As fases que mudam o mapa e as Configurações (2a e 2b) usam expansão e contração (doc 06 § Banco), para o dono continuar usando a versão atual em produção entre os PRs.
+**O que fica no ar enquanto isso:** o Gabarita continua com o cadastro desligado em todas as fases numeradas; só a SPEC-015, quando o dono decidir, abre o cadastro. Depois da fase 1, o dono pode criar uma conta de teste pelo painel para avaliação do portfólio. As fases que mudam o mapa e as Configurações (2a e 2b) usam expansão e contração (doc 06 § Banco), para o dono continuar usando a versão atual em produção entre os PRs.
 
 ## 5. Perguntas em aberto
 
 As marcadas **B** bloqueiam a aprovação da spec indicada.
 
+**Respostas do dono (2026-12-03):**
+- **Q-1:** o banco de questões e o módulo de questões inteiro estão no computador pessoal do dono, ainda não enviados. O código entra no repositório quando o computador voltar; as questões em si continuam fora do repositório público (ADR-018). Até o merge, nada mexe em `questions`, `papers`, `question_topics`, `exams` e `subtopics`.
+- **Q-2:** só e-mail e senha. Senha mínima de 12 caracteres, como em produção. A administração do catálogo, dos editais e do banco de questões é feita pelo dono, pelo Claude Code no repositório, sem tela de administração.
+- **Q-3:** o cadastro **continua desligado** por enquanto. Contas novas só criadas pelo dono (no máximo uma conta de teste para avaliação do portfólio). A plataforma fica estruturada para receber cadastros no futuro; SMTP próprio, Turnstile e a escolha do provedor ficam para a spec que abrir o cadastro.
+- **Q-4:** o dono, pessoa física, é o controlador por enquanto, com o e-mail pessoal dele como contato.
+- **Q-6:** (a) pesos relativos, inteiros de 0 a 10, com a fatia em % ao lado; a aproximação do perfil atual do dono para 0 a 10 está aceita.
+- **Q-7:** (a) "Restaurar padrão" sai; entram "Distribuir igualmente" e "Remover alvo".
+- **Q-8:** interpretação C-16 confirmada: a publicação do edital vem do catálogo; a inscrição é do usuário e só aparece depois da publicação; antes disso o alvo é "pretendido".
+- **Q-9:** (a) + (b): programa do último edital de TI do mesmo tribunal e cargo, marcado como "programa do edital anterior"; sem edital anterior, o alvo fica sem incidência, com aviso, e fora do denominador das fatias.
+- **Q-14:** reta final mínima aceita (últimos 14 dias, sem abrir assunto novo, teto de revisão de 60%, só para alvo com fatia ≥ 25%).
+- **Q-16:** parâmetros do método reverso aceitos como propostos na SPEC-010.
+- **Q-17:** (a) o plano propõe a mudança de peso e o usuário confirma.
+- **Q-18:** opção (A) do ADR-018, texto integral de provas oficiais com atribuição. ADR-018 aceito.
+- **Q-19:** recomendação do relatório da TEC aceita. ADR-019 aceito.
+
 | # | Pergunta | Opções | Recomendação | Bloqueia |
 |---|---|---|---|---|
 | Q-1 | Onde está o banco de 900 questões? | (a) na máquina Windows/WSL; (b) numa conversa do Claude; (c) não existe | Me diga onde está. Ele **não volta** para o repositório público em nenhum caso. Se for importado, fica fora do Git (ADR-018) | SPEC-006 **B** |
-| Q-2 | Aceita o modelo multiusuário do ADR-014: e-mail e senha com confirmação, Turnstile, administrador = repositório + `db:push` (sem tela de admin por enquanto)? | (a) só e-mail e senha; (b) e-mail e senha + login com Google; (c) link mágico | (a) agora; (b) numa spec futura | SPEC-007 **B** |
-| Q-3 | Provedor de SMTP gratuito | Resend (3.000/mês, 100/dia, domínio próprio exigido); Brevo; Gmail SMTP com senha de app | Resend, com um domínio seu (custo do domínio fica fora do custo zero; um subdomínio gratuito não serve para verificar o envio) | SPEC-007 **B** |
-| Q-4 | Quem é o controlador dos dados na política de privacidade? | (a) você, pessoa física, com e-mail de contato; (b) uma entidade | (a). A LGPD se aplica, porque o serviço é oferecido a terceiros, mesmo sem fim econômico | SPEC-007 **B** |
-| Q-5 | Conta inativa: apagar depois de quanto tempo? | nunca; 12 meses com aviso; 24 meses | 12 meses sem login, com aviso por e-mail 30 dias antes (protege os 500 MB e reduz dado guardado) | SPEC-007 |
+| Q-2 | Aceita o modelo multiusuário do ADR-014: e-mail e senha com confirmação, Turnstile, administrador = repositório + `db:push` (sem tela de admin por enquanto)? | (a) só e-mail e senha; (b) e-mail e senha + login com Google; (c) link mágico | (a) agora; (b) numa spec futura | SPEC-007 (respondida) |
+| Q-3 | Provedor de SMTP gratuito | Resend (3.000/mês, 100/dia, domínio próprio exigido); Brevo; Gmail SMTP com senha de app | Resend, com um domínio seu (custo do domínio fica fora do custo zero; um subdomínio gratuito não serve para verificar o envio) | SPEC-015 **B** (adiada) |
+| Q-4 | Quem é o controlador dos dados na política de privacidade? | (a) você, pessoa física, com e-mail de contato; (b) uma entidade | (a). A LGPD se aplica, porque o serviço é oferecido a terceiros, mesmo sem fim econômico | SPEC-015 **B** (respondida em parte; falta a conferência jurídica) |
+| Q-5 | Conta inativa: apagar depois de quanto tempo? | nunca; 12 meses com aviso; 24 meses | 12 meses sem login, com aviso por e-mail 30 dias antes (protege os 500 MB e reduz dado guardado) | SPEC-015 |
 | Q-6 | Pesos relativos ou absolutos? | (a) relativos de 0 a 10, com a fatia em % mostrada ao lado e normalização no cálculo; (b) absolutos somando 100% (como hoje) | (a): somar 100% a cada alvo novo é atrito, e o maior resto já garante fatias exatas na tela. Ressalva: o perfil atual do dono (0,015 a 0,28) perde parte da ordem entre faixas ao ser arredondado para 0 a 10; se isso importar, a alternativa é a escala de 0 a 100 (ADR-015) | SPEC-009 **B** |
 | Q-7 | O que acontece com "Restaurar padrão"? | (a) sai; (b) vira "Zerar pesos"; (c) vira "Distribuir igualmente" | (a) sai e entram "Distribuir igualmente entre os alvos" e "Remover alvo". Não há padrão de produto para restaurar | SPEC-009 **B** |
 | Q-8 | "Inscrito": confirma a interpretação C-16? | — | A publicação vem do catálogo. A inscrição é sua e só aparece depois da publicação. Antes disso o alvo é "pretendido" | SPEC-009 **B** |
@@ -289,7 +306,7 @@ As marcadas **B** bloqueiam a aprovação da spec indicada.
 
 | # | Risco | Impacto | Mitigação |
 |---|---|---|---|
-| R-1 | **Escrita aberta nas tabelas de referência** (A-4) | Qualquer cadastro poderia apagar a taxonomia | Fase 1 corrige a RLS antes de abrir o cadastro; pgTAP de escrita negada; `check:prod` tenta escrever como anônimo e falha |
+| R-1 | **Escrita aberta nas tabelas de referência** (A-4) | Qualquer conta autenticada (já a de teste) poderia apagar a taxonomia | Fase 1 corrige a RLS antes de qualquer conta nova e muito antes de abrir o cadastro (SPEC-015); pgTAP de escrita negada; `check:prod` tenta escrever como anônimo e falha |
 | R-2 | **Repositório público** com dados de catálogo, materiais e perfil de pesos do dono | O perfil de pesos e o histórico de decisões pessoais ficam públicos; o banco de questões não pode entrar | Perfil de pesos fora do seed (script local, não versionado com valores); o banco de questões fica fora do Git (ADR-018) |
 | R-3 | **Sem backup automático** no Supabase Free, com dados de terceiros | Perder dados de usuários por esquecer o backup semanal | Prioridade à SPEC-003; aviso no runbook; a política de privacidade não promete o que não há |
 | R-4 | **Cota de 500 MB** para todos os usuários; estouro devolve HTTP 402 (não fica só leitura) | O serviço para para todos | Estimativa: ~5 MB por usuário ativo por ano (respostas, cartões, logs). O calendário guarda só 14 dias materializados; o resto é calculado. Consulta de tamanho no `check:prod`; exclusão de contas inativas (Q-5); limite de cadastros abertos se passar de 70% |
@@ -297,7 +314,7 @@ As marcadas **B** bloqueiam a aprovação da spec indicada.
 | R-6 | **Pausa após 7 dias sem uso** | Com mais usuários, quase não acontece, mas um período parado derruba todos | Ping diário por cron da Vercel (1 por dia no Hobby) |
 | R-7 | **Vercel Hobby só para uso não comercial** | Qualquer monetização (anúncio, doação com contrapartida, curso) quebra os termos | Registrado no ADR-014; mudar exige ADR novo (plano pago) |
 | R-8 | **Conteúdo do catálogo envelhece** (editais novos, retificações, remunerações) | Plano montado sobre programa velho | `verified_at` em cada concurso; `catalog:check` lista o que não é conferido há mais de 90 dias; radar mensal no runbook |
-| R-9 | **Proteção de senha vazada só no plano pago** | Contas com senha fraca ou vazada | Senha mínima de 10 caracteres; aviso de boas práticas; login com Google numa fase futura (Q-2) |
+| R-9 | **Proteção de senha vazada só no plano pago** | Contas com senha fraca ou vazada | Senha mínima de 12 caracteres (Q-2); aviso de boas práticas; login com Google numa fase futura (Q-2) |
 | R-10 | **Responsabilidade legal pessoal** do dono como controlador de dados e por conteúdo exibido (questões, links) | Notificação da ANPD ou de banca | Política e termos claros; canal de contato; retirada de conteúdo mediante pedido (ADR-018); só links, nunca cópia de material de terceiros |
 | R-11 | **Tamanho do trabalho de pesquisa** (~100 tribunais e ~218 subtópicos de material) | O produto fica meses "quase pronto" | Lotes com critério de pronto por lote; o produto funciona com o catálogo parcial ("sem edital de TI conhecido" é um estado válido) |
 | R-12 | **Determinismo do planejador com dados mutáveis** (catálogo e histórico mudam) | O plano "pula" sem o usuário entender | Toda geração grava uma `plan_revision` com o evento e o diff; os dias travados nunca mudam; testes de propriedade (mesma entrada → mesmo plano) |
@@ -310,5 +327,5 @@ As marcadas **B** bloqueiam a aprovação da spec indicada.
 | Entrega | Arquivo |
 |---|---|
 | ADRs propostos | [ADR-014](../adr/ADR-014-multiusuario-e-lgpd.md) (multiusuário e LGPD; substitui o ADR-005 e parte do ADR-008), [ADR-015](../adr/ADR-015-catalogo-de-tribunais-e-pesos-zerados.md) (catálogo e pesos zerados; revê a SPEC-005 e parte do ADR-011), [ADR-016](../adr/ADR-016-tecnico-e-analista-na-taxonomia.md) (técnico e analista), [ADR-017](../adr/ADR-017-politica-de-materiais-e-resumos.md) (materiais e resumos), [ADR-018](../adr/ADR-018-licenca-do-banco-de-questoes.md) (licença das questões), [ADR-019](../adr/ADR-019-integracao-com-a-tec-concursos.md) (TEC) |
-| Specs em rascunho | SPEC-007 (conta multiusuário e LGPD), SPEC-008 (catálogo, cargos e incidência), SPEC-009 (perfil e onboarding), SPEC-010 (planejador e calendário), SPEC-011 (replanejamento), SPEC-012 (materiais), SPEC-013 (painel unificado), SPEC-014 (importação de prática externa) |
+| Specs em rascunho | SPEC-007 (estrutura multiusuário e isolamento de dados), SPEC-015 (abertura do cadastro, adiada), SPEC-008 (catálogo, cargos e incidência), SPEC-009 (perfil e onboarding), SPEC-010 (planejador e calendário), SPEC-011 (replanejamento), SPEC-012 (materiais), SPEC-013 (painel unificado), SPEC-014 (importação de prática externa) |
 | Relatório da TEC | [viabilidade-tec-concursos.md](viabilidade-tec-concursos.md) |

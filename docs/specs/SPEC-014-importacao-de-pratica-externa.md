@@ -395,7 +395,7 @@ Casos-limite do doc 07 aplicáveis: entrada externa inválida, incompleta ou com
 ## 8. Perguntas em aberto
 | # | Pergunta | Opções | Recomendação | Bloqueia |
 |---|---|---|---|---|
-| Q-19 | TEC: aceita a recomendação do relatório (opção (a) como digitação assistida e CSV; (b) e (c) descartadas pelos termos; cadernos criados por você com a receita)? | ver o relatório e o ADR-019 | (a) | **Sim** (sem "sim", esta spec fica em rascunho ou é cancelada) |
+| Q-19 | TEC: aceita a recomendação do relatório (opção (a) como digitação assistida e CSV; (b) e (c) descartadas pelos termos; cadernos criados por você com a receita)? | ver o relatório e o ADR-019 | (a) | **Sim** (sem "sim", esta spec fica em rascunho ou é cancelada) — **Respondida (dono, 2026-12-03): sim** |
 | Q-20 | Peso do dado externo no domínio | λ = 0; 0,5; 1 | 0,5 | Não (o valor é uma constante) |
 | Q-E1 | Limites | CSV com [200] linhas e [64 KB]; [50] linhas por formulário; [5.000] linhas por usuário; período de até [366] dias; receita com [5] anos | Os valores entre colchetes | Não |
 | Q-E2 | Quando o mapa oficial difere do seu, qual vale? | (a) o seu (ADR-011), com aviso e "Usar o oficial"; (b) o oficial substitui o seu | (a) | Não |
