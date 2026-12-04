@@ -46,7 +46,7 @@ Entregar o módulo 7 da nova visão: um painel que mostra o desempenho real do u
 **Fora (fica para depois):**
 - Desempenho em simulados e discursivas (dependem dos módulos 5 e 6 e do banco de questões, análise A-1).
 - Comparação com outros usuários ou ranking (dado de terceiros; fora da visão).
-- Exportar o painel (a exportação de dados da conta é da SPEC-007).
+- Exportar o painel (a exportação de dados da conta é da SPEC-015).
 - Notificação por e-mail dos sinais (cota de e-mail, análise R-5).
 - Otimização dos parâmetros do FSRS com o histórico (ADR-003, futuro).
 
@@ -348,3 +348,4 @@ Casos-limite do doc 07 aplicáveis: janela de 60 dias com o limite exato do dia 
 | Data | Mudança |
 |---|---|
 | 2026-12-03 | Criação (rascunho), a partir de `docs/estudos/nova-visao-analise.md` e de `docs/estudos/viabilidade-tec-concursos.md` |
+| 2026-12-03 | Referência ajustada: a exportação de dados da conta saiu da SPEC-007 para a SPEC-015. |

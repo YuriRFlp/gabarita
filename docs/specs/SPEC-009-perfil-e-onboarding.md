@@ -22,15 +22,15 @@ Cada usuário diz ao Gabarita **para que** estuda, **quanto tempo** tem e **de o
 | Área de experiência ajusta o domínio inicial do perfil correspondente; nunca inventa conteúdo | análise § 1.2 (`topics.profile`), § 3.3 | Só muda números do ponto de partida dos assuntos já existentes, pelo `profile` de cada um (P-2). |
 | Diagnóstico com questões reais fica fora | Q-21; ADR-018 | Depende do banco de questões. |
 | Exceção 1 do doc 04 lê "algum cargo-alvo com edital publicado e inscrição" | ADR-015 § 5; análise § 3.3 | Esta spec expõe `hasEnrolledPublishedTarget`; quem aplica a exceção é a SPEC-010. |
-| Sobreposição pessoal com RLS de dono e regra no `domain/` | ADR-011 (continua); ADR-014 § 2 | Tabelas novas com `owner_<t>` e FK para `auth.users`; o teste de catálogo da SPEC-007 cobre. |
-| Página de Configurações em seções; cada módulo traz a sua | SPEC-005; doc 06 § Regras de dependência | Reaproveita `PageSection`. Seções: Objetivos, Disponibilidade, Ponto de partida, Preferências, Conta (SPEC-007), Aparência. |
+| Sobreposição pessoal com RLS de dono e regra no `domain/` | ADR-011 (continua); ADR-014 § A.2 | Tabelas novas com `owner_<t>` e FK para `auth.users`; o teste de catálogo da SPEC-007 cobre. |
+| Página de Configurações em seções; cada módulo traz a sua | SPEC-005; doc 06 § Regras de dependência | Reaproveita `PageSection`. Seções: Objetivos, Disponibilidade, Ponto de partida, Preferências, Conta (SPEC-015, quando existir), Aparência. |
 | Expandir e contrair | doc 06 § Banco | Contração de `exam_weights`, `settings.target_exam_id`, `settings.target_notice_published`, `settings.hours_per_day` e `exams.target_weight` depois do código em produção, na mesma migração da fase C da SPEC-008 (a visão `v_topic_priority` depende de `target_weight`). |
 | Domínio puro; data e fuso injetados | doc 06 § Regras de dependência | O domínio recebe `today` (data local no fuso do usuário), nunca `Date.now()`. |
 | AA, teclado, 360 px, componente novo em `design/` antes | doc 05; doc 06 § Interface | § 5.4. O assistente em etapas é componente novo do design system (análise § 1.3). |
 
 ## 3. Escopo
 **Dentro:**
-- **Onboarding em 4 etapas** no primeiro acesso depois do consentimento (SPEC-007), em `/onboarding/<etapa>`: **Objetivos**, **Disponibilidade**, **Ponto de partida**, **Preferências**. Cada etapa salva ao avançar; cada uma pode ser pulada; "Pular configuração" conclui o onboarding de uma vez; ao voltar, o assistente retoma da primeira etapa não vista.
+- **Onboarding em 4 etapas** no primeiro acesso (depois do portão de consentimento da SPEC-015, quando ela existir), em `/onboarding/<etapa>`: **Objetivos**, **Disponibilidade**, **Ponto de partida**, **Preferências**. Cada etapa salva ao avançar; cada uma pode ser pulada; "Pular configuração" conclui o onboarding de uma vez; ao voltar, o assistente retoma da primeira etapa não vista.
 - **Objetivos:** escolher cargos no catálogo (busca por tribunal, filtros de nível, UF e situação; até 20 alvos), peso relativo de 0 a 10 por alvo (todos começam em 0), fatia em % ao vivo pelo maior resto, "Inscrito" só com edital publicado, data estimada da prova opcional antes do edital, aviso de conflito de dia e turno, "Distribuir igualmente" e "Remover alvo".
 - **Disponibilidade:** minutos por dia da semana (0 = sem estudo), total semanal calculado, janela preferida, duração típica da sessão, períodos de folga (`unavailability_periods`) e fuso horário.
 - **Ponto de partida:** autoavaliação de 0 a 4 por área (`self_assessments`: desenvolvimento e sistemas, infraestrutura, específicas comuns, conhecimentos gerais) e área de experiência.
@@ -39,7 +39,7 @@ Cada usuário diz ao Gabarita **para que** estuda, **quanto tempo** tem e **de o
 - **Prioridade por cargos-alvo** (domínio) e **mapa do programa**: o mapa do edital passa a calcular com os alvos do usuário e a mostrar só os alvos dele como colunas da matriz; sem alvo elegível, orientação no lugar da prioridade.
 - **Domínio inicial** (domínio puro): autoavaliação e área de experiência → domínio inicial por assunto, diluído pelas respostas reais (k = 10); o mapa mostra a origem ("Autoavaliação").
 - **Prontidão do plano** (`planReadiness`) com orientação no Início e no mapa; a SPEC-010 usa a mesma função na tela do plano.
-- **Portão de onboarding** no *layout* do aplicativo, depois do portão de consentimento, pelo mesmo leitor `getAccountGate` (SPEC-007).
+- **Portão de onboarding** no *layout* do aplicativo, depois do portão de consentimento, pelo mesmo leitor `getAccountGate` (SPEC-015). **Pendente de revisão:** a SPEC-015 está adiada; se esta spec for implementada antes, ela cria o leitor só com o estado do onboarding e a SPEC-015 acrescenta o consentimento.
 - **Banco:** migração de expansão (colunas novas em `settings`, `unavailability_periods`, `self_assessments`) e migração de contração (com a fase C da SPEC-008).
 - **Saem** (código e testes): `validateWeightSet`, `isDefaultWeightSet`, `applyExamWeights`, `buildExamWeightsSettings`, `rebalanceWeights` (a repartição vira `largestRemainder`), `RestoreDefaultWeights`, `StudyTargetForm`, `WeightsNotice`, `dismissWeightsNotice` e o cookie `gb-weights-notice`, `exam_weights.test.sql`, a parte de `v_topic_priority` em `topic_views.test.sql`.
 - **Documentação** (na implementação): doc 01 (usuário, alvos e pesos, módulo 0), doc 03 (tabelas e colunas, saídas), doc 04 (Prioridade, Domínio, exceção 1, Sessão diária lendo o perfil), doc 05 (assistente, editor de alvos), doc 06 (módulo `targets`; seções de Configurações), doc 07 (jornadas 9 reescrita e 13, casos obrigatórios novos), glossário, notas de histórico na SPEC-004 e na SPEC-005, `CHANGELOG.md`.
@@ -157,7 +157,7 @@ Exemplos usados em vários critérios (fixtures de catálogo, ADR-016 § 3): **c
 | banco | `supabase/migrations/<timestamp>_contract_legacy_targets.sql` | Criar (PR de fechamento) | Contração com a fase C da SPEC-008 (CA-18) |
 | banco | `src/shared/supabase/database.types.ts` | Regenerar | |
 | scripts | `scripts/generate-seed.ts`, `data/catalog/legacy/` | Alterar; Remover (contração) | O gerador deixa de gravar `target_weight` e as linhas antigas |
-| scripts | `scripts/create-test-user.ts` (+ testes) | Alterar | Usuário de teste com aceites (SPEC-007), onboarding concluído e alvos de fixture, para as jornadas 1 e 8 |
+| scripts | `scripts/create-test-user.ts` (+ testes) | Alterar | Usuário de teste com aceites (SPEC-015, se já implementada), onboarding concluído e alvos de fixture, para as jornadas 1 e 8 |
 | testes | `supabase/tests/profile.test.sql` | Criar | CA-15, CA-16 |
 | testes | `supabase/tests/exam_weights.test.sql`, parte de `topic_views.test.sql` | Remover (contração) | CA-18 |
 | testes | `supabase/tests/rls.test.sql`, `scripts/public-tables.ts` | Alterar | Tabelas novas e saídas |
@@ -524,7 +524,7 @@ Casos-limite: todos os pesos 0 (CA-3); um único alvo com peso (CA-2); alvo com 
 **Riscos**
 - **Mudança grande no mapa** (colunas por alvo, estados sem prioridade): as jornadas 8 e 9 mudam bastante. Mitigação: fixtures de catálogo próprias (concursos X, Y, Z) e o usuário de teste criado com alvos.
 - **Autoavaliação otimista** distorce a urgência no começo: teto de 0,75 e diluição com k = 10 (depois de 10 respostas, a autoavaliação vale metade; depois de 30, um quarto).
-- **Usuários entre a SPEC-007 e esta spec perdem pesos personalizados** (se existirem): P-4; poucos ou nenhum, se o cadastro não for divulgado antes (SPEC-007, P-5).
+- **Usuários entre a SPEC-007 e esta spec perdem pesos personalizados** (se existirem): P-4; poucos ou nenhum, porque o cadastro continua desligado até a SPEC-015 (análise § 5, Q-3).
 - **Alvos do dono todos com prova realizada** se a P-1 da SPEC-008 for recusada: o mapa do dono mostraria `all_exams_over`. A implantação (§ 5.6, passo 2) confere antes.
 - **Dois portões no *layout*** (consentimento e onboarding) a cada renderização: um único leitor (`getAccountGate`) com uma consulta a `settings` e uma a `consents`, ambas por chave.
 - **`Intl.supportedValuesOf` no servidor:** disponível no Node atual; o teste do esquema cobre.
@@ -544,9 +544,9 @@ Casos-limite: todos os pesos 0 (CA-3); um único alvo com peso (CA-2); alvo com 
 ## 8. Perguntas em aberto
 | # | Pergunta | Recomendação | Resposta |
 |---|---|---|---|
-| **Q-6** (bloqueante; análise § 5) | Pesos relativos ou absolutos? E aceita a escala inteira de 0 a 10 com a aproximação do seu perfil (ADR-015 § 6)? | (a) relativos de 0 a 10, inteiros, com a fatia em % ao lado e normalização no cálculo. | |
-| **Q-7** (bloqueante; análise § 5) | O que acontece com "Restaurar padrão"? | (a) sai; entram "Distribuir igualmente" e "Remover alvo". | |
-| **Q-8** (bloqueante; análise § 5) | "Inscrito": confirma a interpretação C-16 (publicação vem do catálogo; inscrição é do usuário e só aparece depois da publicação)? | Sim; antes disso o alvo é "pretendido" e aceita data estimada. | |
+| **Q-6** (bloqueante; análise § 5) | Pesos relativos ou absolutos? E aceita a escala inteira de 0 a 10 com a aproximação do seu perfil (ADR-015 § 6)? | (a) relativos de 0 a 10, inteiros, com a fatia em % ao lado e normalização no cálculo. || (a), escala inteira de 0 a 10; aproximação do perfil aceita (dono, 2026-12-03) |
+| **Q-7** (bloqueante; análise § 5) | O que acontece com "Restaurar padrão"? | (a) sai; entram "Distribuir igualmente" e "Remover alvo". || (a) (dono, 2026-12-03) |
+| **Q-8** (bloqueante; análise § 5) | "Inscrito": confirma a interpretação C-16 (publicação vem do catálogo; inscrição é do usuário e só aparece depois da publicação)? | Sim; antes disso o alvo é "pretendido" e aceita data estimada. || Confirmada (dono, 2026-12-03) |
 | Q-21 (análise § 5) | Ponto de partida com diagnóstico de questões reais? | (a) só autoavaliação agora; diagnóstico depois do ADR-018. | |
 | **P-1** (bloqueante) | Tabela da autoavaliação → domínio inicial: 0 → 0; 1 → 0,15; 2 → 0,35; 3 → 0,55; 4 → 0,75, diluída como 10 respostas virtuais. | **Aceitar.** O teto de 0,75 impede que uma autoavaliação tire um assunto da frente sem nenhuma resposta. | |
 | **P-2** (bloqueante) | Regra da área de experiência: piso no nível 2 para os assuntos do perfil correspondente (`systems`, `infra` ou ambos), sem tocar `common` nem conhecimentos gerais. | **Aceitar.** Experiência profissional indica noção do assunto, não domínio de prova; o piso é modesto e a autoavaliação maior prevalece. | |
@@ -558,3 +558,4 @@ Casos-limite: todos os pesos 0 (CA-3); um único alvo com peso (CA-2); alvo com 
 | Data | Mudança |
 |---|---|
 | 2026-12-03 | Criação, a partir da análise da nova visão e dos ADRs 015 e 016 (propostos). |
+| 2026-12-03 | Referências ajustadas depois da divisão da SPEC-007: consentimento, seção Conta e `getAccountGate` passam para a SPEC-015 (adiada); registrada a dependência pendente do portão de onboarding. |

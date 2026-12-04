@@ -685,9 +685,9 @@ Do documento-mestre (nova visão § 5):
 | # | Pergunta | Recomendação | Bloqueia |
 |---|---|---|---|
 | Q-13 | Cartões de conceito por IA: (a) só a partir de resumo aprovado na curadoria, com a referência da página; (b) saem | (a). Nesta spec só muda o texto do doc 04 | não |
-| Q-14 | Aceita a reta final mínima da § 5.2.7 (14 dias, sem abrir assunto novo, teto de revisão 60%, tempo livre em manutenção dos de maior prioridade)? Não há regra "B2" anterior | Sim, com o limite de fatia da P-2 | **sim** |
+| Q-14 | Aceita a reta final mínima da § 5.2.7 (14 dias, sem abrir assunto novo, teto de revisão 60%, tempo livre em manutenção dos de maior prioridade)? Não há regra "B2" anterior | Sim, com o limite de fatia da P-2 | **sim** — **Respondida (dono, 2026-12-03): sim** |
 | Q-15 | Cota de infra: (a) sai; (b) vira cota opcional do perfil mais fraco | (b), desligada por padrão. Para o dono, `infra` com 180 min, como hoje | não |
-| Q-16 | Parâmetros do método reverso: abertura [20]; teoria completa com erro ou dúvida ≥ [40%]; teoria dirigida de [20%] a [40%]; lote de continuação [10]; coberto com ≥ [30] respostas em 60 dias e firme ≥ [70%] nas últimas [20]; manutenção com lote de [10] e intervalo de 7 a 28 dias pela fórmula da § 5.2.3 | Como estão | **sim** |
+| Q-16 | Parâmetros do método reverso: abertura [20]; teoria completa com erro ou dúvida ≥ [40%]; teoria dirigida de [20%] a [40%]; lote de continuação [10]; coberto com ≥ [30] respostas em 60 dias e firme ≥ [70%] nas últimas [20]; manutenção com lote de [10] e intervalo de 7 a 28 dias pela fórmula da § 5.2.3 | Como estão | **sim** — **Respondida (dono, 2026-12-03): sim, com os números propostos** |
 
 Próprias desta spec:
 

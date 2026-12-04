@@ -21,9 +21,9 @@ Trocar a lista de 14 editais de analista escolhidos pelo dono por um **catálogo
 | Lotes 1 a 4 e critério de pronto por lote | ADR-015 § 2; Q-11 | § 5.5. Lote é dado, sem código novo; cada lote é um PR de dado com a checagem de pronto. |
 | `catalog:check` local (links e `verified_at` acima de 90 dias), fora do CI | ADR-015 § 3; R-8 | A validação do JSON (sem rede) roda no CI; o `catalog:check` (com rede) é local. |
 | Versão do catálogo por concurso, para avisar quem tem o cargo como alvo | ADR-015 § 3 | Coluna `exams.revision`, subida pelo administrador a cada retificação ou edital novo. Quem lê é a SPEC-011; aqui só se guarda. |
-| Perfil de pesos do dono gravado como `user_targets` dele por script local único, fora do seed, sem `service_role` | ADR-015 § 6; R-2 | Como o login no Auth passa a exigir CAPTCHA (SPEC-007), o script não entra com senha: ele usa a conexão do banco do administrador (ADR-008, senha só na sessão) e grava **como o papel `authenticated` com o `sub` do dono**, de modo que a RLS se aplica (§ 5.2). |
+| Perfil de pesos do dono gravado como `user_targets` dele por script local único, fora do seed, sem `service_role` | ADR-015 § 6; R-2 | Como o login no Auth pode passar a exigir CAPTCHA (SPEC-015, adiada) e o script não deve depender disso, ele não entra com senha: ele usa a conexão do banco do administrador (ADR-008, senha só na sessão) e grava **como o papel `authenticated` com o `sub` do dono**, de modo que a RLS se aplica (§ 5.2). |
 | `user_targets (user_id, exam_position_id, weight smallint 0..10, enrolled, estimated_exam_date)` | ADR-015 § 4 | **A tabela nasce nesta spec**, sem consumidor no aplicativo, porque o script do dono precisa dela. Regras, telas e a troca do mapa são da SPEC-009 (§ 7, "Alternativas"). |
-| Expandir e contrair; RLS só leitura em referência; FK de pessoal para `auth.users` | doc 06 § Banco; ADR-014 § 2 | As tabelas novas de catálogo entram com `read_<t>`; `user_targets` com `owner_user_targets` e FK. O teste de catálogo da SPEC-007 cobre as duas regras. A contração de `incidences`, `v_topic_priority` e das colunas antigas de `exams` fica para depois da SPEC-009 (fase C). |
+| Expandir e contrair; RLS só leitura em referência; FK de pessoal para `auth.users` | doc 06 § Banco; ADR-014 § A.2 | As tabelas novas de catálogo entram com `read_<t>`; `user_targets` com `owner_user_targets` e FK. O teste de catálogo da SPEC-007 cobre as duas regras. A contração de `incidences`, `v_topic_priority` e das colunas antigas de `exams` fica para depois da SPEC-009 (fase C). |
 | Nada de prioridade nova aqui | ADR-015 § 4; ADR-016 § 3 | A fórmula com cargos-alvo é da SPEC-009. O mapa atual continua com os 14 concursos e os pesos da SPEC-005 até lá (CA-14). |
 | Domínio puro, Zod, camadas | doc 06 | § 5.2. |
 | Interface AA, teclado, 360 px, componente novo em `design/` antes | doc 05; doc 06 § Interface | § 5.4. |
@@ -49,7 +49,7 @@ Trocar a lista de 14 editais de analista escolhidos pelo dono por um **catálogo
 - Conselhos (CNJ, CJF, CSJT), se a Q-10 for (b).
 - Remuneração atualizada por lei de reajuste (Q-22, opção b).
 - Incidência média de outros tribunais (Q-9, opção c).
-- Tela de administração do catálogo (ADR-014 § 3).
+- Tela de administração do catálogo (ADR-014 § A.5).
 - Matriz assunto × cargo na página de catálogo (o detalhe mostra o resumo do programa; a matriz por alvo é do mapa, SPEC-009).
 
 ## 4. Critérios de aceite
@@ -75,7 +75,7 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 ### 4.3 Banco
 | # | Dado / Quando / Então | Teste |
 |---|---|---|
-| CA-10 | Dado a migração aplicada, então `courts`, `positions`, `exam_courts`, `exam_positions` e `position_incidences` existem com as colunas, chaves, FKs e `check` de § 5.3, comentário em cada tabela, RLS ativa e só a política `read_<t>` (`select` para `authenticated`); o teste de catálogo da SPEC-007 (CA-8 de lá) passa com elas na lista de referência; o anônimo não lê nada. | pgTAP (`catalog.test.sql`, `rls.test.sql`) |
+| CA-10 | Dado a migração aplicada, então `courts`, `positions`, `exam_courts`, `exam_positions` e `position_incidences` existem com as colunas, chaves, FKs e `check` de § 5.3, comentário em cada tabela, RLS ativa e só a política `read_<t>` (`select` para `authenticated`); o teste de catálogo da SPEC-007 (CA-3 de lá) passa com elas na lista de referência; o anônimo não lê nada. | pgTAP (`catalog.test.sql`, `rls.test.sql`) |
 | CA-11 | Dado `exams` depois da migração, então: inserir (como dono) `status = 'board_defined'` sem banca falha com `23514`; `notice_url` com `status = 'authorized'` falha; `year` nulo com `status = 'authorized'` falha e com `expected` passa; as 14 linhas existentes continuam válidas com `status` nulo antes do seed; `revision` tem padrão 1 e `check (revision >= 1)`. | pgTAP |
 | CA-12 | Dado `position_incidences`, então: `value` fora de 0, 0,5 e 1 falha; `basis = 'previous_notice'` sem `basis_exam_position_id` falha; `own_notice` com `basis_exam_position_id` falha; `basis_exam_position_id` igual ao próprio cargo falha. Dado `exam_positions`, remuneração sem ano falha, e `exam_shift` aceita só `morning`, `afternoon`, `evening` e `full_day`. | pgTAP |
 | CA-13 | Dado `user_targets`, então tem chave `(user_id, exam_position_id)`, `user_id` com FK para `auth.users` e `on delete cascade`, `exam_position_id` com FK e `on delete cascade` (ADR-011), `weight smallint not null default 0 check (weight between 0 and 10)`, `enrolled boolean not null default false`, `estimated_exam_date date`, `created_at` e `updated_at` (gatilho); política `owner_user_targets`; A não lê nem grava alvo de B; peso 11 ou −1 falha com `23514`. | pgTAP (`catalog.test.sql`, `rls.test.sql`) |
@@ -525,12 +525,12 @@ Casos-limite: prova no próprio dia (`isExamOver` falso) e no dia anterior; `ver
 ## 8. Perguntas em aberto
 | # | Pergunta | Recomendação | Resposta |
 |---|---|---|---|
-| **Q-9** (bloqueante; análise § 5) | Concurso previsto sem edital novo: qual incidência usar? | (a) a do último edital de TI do mesmo tribunal e cargo, marcada "programa do edital anterior"; senão (b), sem incidência e com aviso (ADR-016 § 2). | |
+| **Q-9** (bloqueante; análise § 5) | Concurso previsto sem edital novo: qual incidência usar? | (a) a do último edital de TI do mesmo tribunal e cargo, marcada "programa do edital anterior"; senão (b), sem incidência e com aviso (ADR-016 § 2). || (a) + (b) (dono, 2026-12-03) |
 | Q-10 (análise § 5) | Abrangência além dos tribunais. | (a) só tribunais, inclusive STF e os TJMs de MG, SP e RS. | |
 | Q-11 (análise § 5) | Ordem dos lotes. | 0 → 1 (autorizados ou com banca em 2026–2027) → 2 (TRTs e TRFs) → 3 (Eleitoral) → 4 (superiores, TJDFT, TJs, TJMs). | |
 | Q-22 (análise § 5) | Remuneração: do edital ou atualizada? | (a) só a do edital, com o ano. | |
 | **P-1** (bloqueante) | Registrar no lote 0 a **próxima edição** de cada um dos 14 tribunais (`expected`, sem banca, ano anulável, programa do edital anterior) para servir de alvo? Os 14 editais atuais já tiveram prova e, pela regra do ADR-015 § 5, sairiam da prioridade. | **Sim.** A fonte é a página de concursos do tribunal (ou notícia); a incidência é a do edital anterior, declarada. Sem isso, o perfil do dono não gera prioridade. O ADR-015 § 6 fala em mapear para "o cargo correspondente do lote 0"; com a resposta "sim", o mapeamento é para o cargo da próxima edição. | |
-| P-2 | Na escala 0 a 10 do ADR-015, aceita a aproximação do seu perfil (10, 6, 5, 2 e 1)? | Responder na Q-6 (SPEC-009). Esta spec só grava o que o arquivo local disser. | |
+| P-2 | Na escala 0 a 10 do ADR-015, aceita a aproximação do seu perfil (10, 6, 5, 2 e 1)? | Responder na Q-6 (SPEC-009). Esta spec só grava o que o arquivo local disser. || Sim, respondida na Q-6 (dono, 2026-12-03) |
 | P-3 | Gerador em TypeScript no lugar do `generate_seed.py`? | **Sim**, um esquema Zod para validar, gerar e testar no CI. Requer uma nota no ADR-004 (ou no ADR-015) trocando o nome do script. | |
 | P-4 | Linha de marca do login com "Técnico e Analista" já nesta spec (se o lote 0 tiver algum técnico relido) ou só quando houver técnico no catálogo? | **Quando houver técnico no catálogo**, para não anunciar o que ainda não existe. | |
 
@@ -538,3 +538,4 @@ Casos-limite: prova no próprio dia (`isExamOver` falso) e no dia anterior; `ver
 | Data | Mudança |
 |---|---|
 | 2026-12-03 | Criação, a partir da análise da nova visão e dos ADRs 015 e 016 (propostos). |
+| 2026-12-03 | Referências à SPEC-007 ajustadas depois da divisão dela (estrutura na SPEC-007, cadastro na SPEC-015): teste de catálogo agora é o CA-3 de lá; o CAPTCHA no login passa a ser da SPEC-015. |

@@ -578,7 +578,7 @@ Migração `supabase/migrations/<timestamp>_replanning.sql`, aditiva, depois da 
 
 | # | Pergunta | Opções | Recomendação | Bloqueia |
 |---|---|---|---|---|
-| Q-17 | Edital publicado para alvo inscrito: o peso muda sozinho? | (a) o plano propõe e o usuário confirma com um clique; (b) automático | (a). Mudança silenciosa fere o "previsível" | **sim** |
+| Q-17 | Edital publicado para alvo inscrito: o peso muda sozinho? | (a) o plano propõe e o usuário confirma com um clique; (b) automático | (a). Mudança silenciosa fere o "previsível" | **sim** — **Respondida (dono, 2026-12-03): (a)** |
 | Q-23 | Gatilho do modo recuperação | (a) só 3 dias seguidos acima do teto, com fotografia; (b) (a) ou excesso de hoje ≥ 3 × teto | (a), igual à SPEC-013 | não |
 | Q-24 | Fonte da fotografia da fila | (a) `schedule_items.due_cards` do item de revisão do próprio dia (SPEC-010); (b) tabela `review_queue_snapshots` (SPEC-013) | (a): sem tabela nova, mesma semântica | sim, junto com a SPEC-013 Q-D3 |
 | Q-25 | Peso proposto no edital publicado | (a) sempre 10; (b) 10 só se a prova estiver a ≤ 120 dias, senão +3; (c) o que leva a fatia a ≥ 60% | (a), com a fatia resultante na frase | não |
