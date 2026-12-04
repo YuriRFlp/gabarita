@@ -4,7 +4,7 @@
 
 **Plataforma de estudos para concursos de TI em tribunais.**
 
-O Gabarita é uma plataforma web de uso pessoal para preparação para concursos de **Analista Judiciário — Tecnologia da Informação**, com foco nos tribunais de Minas Gerais (TRT-3, TRF-6, TJMG) e depois do Sudeste.
+O Gabarita é uma plataforma web para preparação para concursos de **Analista Judiciário — Tecnologia da Informação**, com foco nos tribunais de Minas Gerais (TRT-3, TRF-6, TJMG) e depois do Sudeste. A estrutura já é multiusuário (cada conta isolada pela RLS, com exclusão em cascata), mas o cadastro continua fechado: as contas são criadas só pelo dono (ADR-014).
 
 O princípio central: em concurso, o que conta é **o quanto você lembra na hora da prova**. Por isso a plataforma combina questões, revisão espaçada (FSRS) e um cronograma que se ajusta ao seu desempenho.
 
@@ -51,7 +51,7 @@ npm run e2e:user          # cria o usuário local test@gabarita.local
 npm run dev               # http://localhost:3000
 ```
 
-Variáveis de ambiente: só `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, ambas públicas e sujeitas à RLS. Nenhuma chave secreta entra no código ou no `.env`.
+Variáveis de ambiente: `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, ambas públicas e sujeitas à RLS, e `CRON_SECRET`, só no servidor (na Vercel; localmente só se for testar `/api/keepalive`), que protege a rota do ping diário. Nenhuma chave do Supabase com poder de administrador entra no código ou no `.env`.
 
 ## Comandos
 

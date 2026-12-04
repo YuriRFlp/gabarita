@@ -42,6 +42,13 @@ Tradução fixa dos termos usados no código, no banco e no design system (ADR-0
 | preferência de tema (sistema, claro, escuro) | theme preference (`system`, `light`, `dark`) | |
 | modo de IA (desligado, manual, api) | AI mode (`off`, `manual`, `api`) | |
 | solicitação de IA | AI request / `ai_requests` | |
+| exclusão de conta | account deletion / `account_deletions` | Tabela interna com o `uuid` e a hora de cada conta que a própria pessoa apagou com `delete_my_account()`; serve para reaplicar exclusões depois de restaurar um backup (SPEC-007, ADR-014) |
+| manter ativo (ping diário) | keepalive / `keepalive()` | Função do banco e rota `/api/keepalive`, chamada uma vez por dia pelo cron da Vercel para o Supabase Free não pausar o projeto por 7 dias sem uso (SPEC-007) |
+| rota aberta | open route / `OPEN_ROUTES` | Rota acessível com ou sem sessão, sem redirecionamento; hoje só `/api/keepalive` (`decide-access.ts`, SPEC-007) |
+| tabela pessoal | personal table | Tem `user_id`, política `owner_<table>` e FK para `auth.users` com `on delete cascade`; lista `PERSONAL_TABLES` em `scripts/public-tables.ts` |
+| tabela filha | child table | Sem `user_id`; chega ao usuário por uma tabela pessoal pai (`review_logs`, `mock_exam_questions`); lista `CHILD_TABLES` |
+| tabela de referência | reference table | Taxonomia, concursos e banco de questões: só `select` para `authenticated`, gravada só pelo seed (política `read_<table>`); lista `REFERENCE_TABLES` |
+| tabela interna | internal table | Sem política e sem privilégio para `anon` e `authenticated` (`account_deletions`); lista `INTERNAL_TABLES` |
 | cota de infraestrutura | infra quota | |
 | retenção desejada | desired retention | |
 | peso do concurso (do usuário) | exam weight / `exam_weights` | Quanto o concurso pesa na prioridade; uma linha por usuário e concurso (SPEC-005, ADR-011) |
@@ -88,7 +95,7 @@ Tradução fixa dos termos usados no código, no banco e no design system (ADR-0
 | `v_prioridade_assunto` | `v_topic_priority` |
 | `v_desempenho_assunto` | `v_topic_performance` |
 
-Políticas: `dono_<tabela>` → `owner_<table>`; `autenticado_<tabela>` → `authenticated_<table>`. Índices e gatilhos seguem o nome novo da tabela.
+Políticas: `dono_<tabela>` → `owner_<table>` (tabelas pessoais e filhas); `autenticado_<tabela>` → `read_<table>` (tabelas de referência, só `select`; era `authenticated_<table>`, com escrita, até a SPEC-007). Índices e gatilhos seguem o nome novo da tabela.
 
 ### Enums
 | Antes | Depois | Valores |

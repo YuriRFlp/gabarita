@@ -23,7 +23,7 @@ npm run backup
 
 O script:
 1. Roda `supabase db dump` três vezes: papéis (`roles.sql`), schema (`schema.sql`) e dados (`data.sql`, com `--data-only --use-copy`, que inclui `auth.users`).
-2. Valida que o `data.sql` tem o bloco `COPY` das 21 tabelas de `public` e de `auth.users`, e que `auth.users` tem pelo menos 1 linha.
+2. Valida que o `data.sql` tem o bloco `COPY` de todas as tabelas de `public` (23 hoje, lidas de `database.types.ts`) e de `auth.users`, e que `auth.users` tem pelo menos 1 linha.
 3. Grava o `manifest.json` (data, commit do repositório, última migração local, versão da CLI, tamanho e SHA-256 de cada arquivo e contagem de linhas por tabela).
 4. Cria `<nome>.tar.gz.gpg` com `gpg --symmetric --cipher-algo AES256`. **O próprio `gpg` pede a senha** no terminal; ela nunca passa por argumento ou variável do script. Use uma senha guardada no gerenciador de senhas (sem ela a cópia na nuvem não abre).
 5. Só então aplica a retenção.
@@ -57,6 +57,8 @@ npm run backup:verify -- ~/gabarita-backups/<AAAA-MM-DDTHHmmssZ>
 
 Passos do script: recria o banco local sem seed (schema pelas migrações), copia o `data.sql` para o contêiner do banco local e o restaura com `session_replication_role = replica` em uma única transação, e conta as linhas de cada tabela do manifesto. Termina com código 0 se tudo bateu; senão lista as diferenças por tabela.
 
+Desde a SPEC-007 as tabelas pessoais têm FK para `auth.users` com `on delete cascade`. O `backup:verify` restaura o `data.sql` com `session_replication_role = replica`, que não checa FK, mas o ensaio precisa ser **refeito na implantação da SPEC-007** (e registrado na seção 8) para provar que o backup novo, com as FKs entre `public` e `auth`, restaura e que as contagens e o login ainda conferem.
+
 Ensaio completo (CA-25), além do script:
 1. [ ] As contagens conferem (código 0).
 2. [ ] Descriptografe uma vez a cópia `.tar.gz.gpg` que está no Drive para provar que a senha funciona (ver nota de GPG): `gpg --pinentry-mode loopback --decrypt <nome>.tar.gz.gpg > /caminho/fora/do/repo/teste.tar.gz`.
@@ -66,7 +68,7 @@ Ensaio completo (CA-25), além do script:
 
 ## 5. Restauração em projeto Supabase novo (desastre)
 
-Manual e só por este runbook, nunca por script. Os usuários não têm chave estrangeira para `auth.users`, por isso o `data.sql` precisa trazer `auth.users` com os mesmos `id`.
+Manual e só por este runbook, nunca por script. Desde a SPEC-007 as tabelas pessoais têm chave estrangeira para `auth.users` com `on delete cascade`, e o `data.sql` precisa trazer `auth.users` com os mesmos `id` (o `schema.sql` já cria as FKs; a restauração com `session_replication_role = replica` não as checa, então confira o resultado no passo 9).
 
 1. Escolha o backup (o mais recente completo; o `manifest.json` diz a migração e o commit de onde ele veio, para usar o código compatível). Se vier do Drive, descriptografe (nota de GPG) e extraia o `.tar.gz`.
 2. Crie um projeto Supabase novo (região `sa-east-1`, Postgres 17), com senha do banco nova guardada no gerenciador. Aplique os ajustes de Auth de [implantação 2.2](implantacao.md).
@@ -82,6 +84,9 @@ Manual e só por este runbook, nunca por script. Os usuários não têm chave es
 6. No Supabase novo, ajuste Site URL e URLs de redirecionamento para a URL de produção.
 7. Religue o projeto: `npm run db:link -- <novo ref>`, defina a nova `SUPABASE_DB_PASSWORD`, rode `npm run db:test:remote` e `npm run check:prod`, e entre com o usuário real.
 8. Compare as contagens do banco restaurado com o `rowCounts` do manifesto.
+9. **Reaplique as exclusões de conta feitas depois do backup**, para não ressuscitar dados de quem pediu para sair (LGPD). Se o banco antigo ainda estiver acessível, leia nele `select deleted_user_id from account_deletions where deleted_at > '<createdAt do manifesto>'` e, no banco restaurado, rode `delete from auth.users where id in ('<uuid>', ...)`; a cascata apaga os dados pessoais. Se o banco antigo se perdeu, não há como saber quem foi apagado: use o registro que você tenha do pedido (e-mail, chamado).
+10. **Conta apagada pelo painel não está em `account_deletions`**, porque só `delete_my_account()` grava ali. Se o backup restaurado for anterior à exclusão da conta de teste (ou de qualquer conta apagada pelo painel), apague essa conta de novo pelo painel e confira no SQL Editor que nada sobrou ([implantacao.md](implantacao.md), "Conta de teste").
+11. **Purga mensal de `account_deletions`:** uma vez por mês, no SQL Editor, `delete from account_deletions where deleted_at < now() - interval '8 weeks'`. O prazo é a retenção dos backups (8 cópias semanais); depois dele, nenhum backup anterior à exclusão existe, e o `uuid` guardado deixa de ter utilidade.
 
 ## 6. Se o backup falhar
 

@@ -1,6 +1,6 @@
 # Gabarita — instruções para o Claude
 
-Plataforma pessoal de estudos para concursos de TI em tribunais. Next.js (Vercel) + Supabase (Postgres, Auth, RLS) + ts-fsrs. Custo zero. Leia `README.md` e `docs/README.md` para o contexto.
+Plataforma de estudos para concursos de TI em tribunais, com estrutura multiusuário e cadastro fechado por enquanto (ADR-014). Next.js (Vercel) + Supabase (Postgres, Auth, RLS) + ts-fsrs. Custo zero. Leia `README.md` e `docs/README.md` para o contexto.
 
 ## Documentos que mandam
 | Assunto | Documento |

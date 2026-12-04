@@ -37,4 +37,17 @@ describe('decideAccess', () => {
   it('lets a logged-in user continue to a protected route', () => {
     expect(decideAccess({ path: '/review', authenticated: true })).toEqual({ type: 'continue' });
   });
+
+  it('lets /api/keepalive through for a visitor and for a logged-in user', () => {
+    expect(decideAccess({ path: '/api/keepalive', authenticated: false })).toEqual({
+      type: 'continue',
+    });
+    expect(decideAccess({ path: '/api/keepalive?x=1', authenticated: true })).toEqual({
+      type: 'continue',
+    });
+  });
+
+  it('keeps /api/keepaliveX protected', () => {
+    expect(decideAccess({ path: '/api/keepaliveX', authenticated: false }).type).toBe('redirect');
+  });
 });

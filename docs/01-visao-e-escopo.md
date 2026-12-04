@@ -14,7 +14,7 @@ O Gabarita apoia a preparação para o cargo de **Analista Judiciário — Tecno
 
 ## Usuário
 
-Uso pessoal, um único usuário. Perfil: desenvolvimento/sistemas, com lacuna em infraestrutura. Disponibilidade: 3 horas por dia, 21 horas por semana.
+Estrutura multiusuário com cadastro fechado (ADR-014): cada conta é isolada pela RLS e as contas são criadas só pelo dono do projeto, que usa a plataforma para si. Perfil do dono: desenvolvimento/sistemas, com lacuna em infraestrutura. Disponibilidade: 3 horas por dia, 21 horas por semana.
 
 ## Concursos-alvo e pesos
 

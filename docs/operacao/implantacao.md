@@ -53,19 +53,19 @@ O `db:push` só aplica se, nesta ordem: a árvore de trabalho estiver limpa; o `
 
 Checklist de CA-8 e CA-9:
 - [ ] No painel (Database, Migrations) ou no SQL Editor, o histórico remoto tem exatamente as 4 migrações do repositório (a última é `20261119000000_exam_weights_and_target_notice.sql`, SPEC-005).
-- [ ] `npm run db:test:remote` passa todos os testes pgTAP (RLS das 22 tabelas, `security_invoker` das visões, tema, `exam_weights` e `target_notice_published`, restrições e contagens do seed: 7 bancas, 9 rubricas, 14 concursos, 38 assuntos, 218 subtópicos, 532 incidências).
+- [ ] `npm run db:test:remote` passa todos os testes pgTAP (RLS das 23 tabelas, `security_invoker` das visões, tema, `exam_weights` e `target_notice_published`, restrições e contagens do seed: 7 bancas, 9 rubricas, 14 concursos, 38 assuntos, 218 subtópicos, 532 incidências).
 - [ ] CA-9: as tabelas pessoais têm as mesmas contagens de antes do teste (os testes rodam em transação com `rollback` e não deixam dados nem a extensão `pgtap`). Confira no SQL Editor.
 
 Se `db:test:remote` falhar nos testes de leitura e gravação de `authenticated`, o projeto remoto pode ter vindo sem o padrão de grants do Supabase; a correção seria uma migração nova com `grant`, em spec própria.
 
 ### 2.4 Vercel (CA-14)
 1. Importar o repositório pela integração Vercel–GitHub.
-2. Variáveis no ambiente **Production**: somente `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, com os valores do projeto remoto (Project Settings, API). Nenhuma outra, e a chave secreta do Supabase não entra em lugar nenhum.
+2. Variáveis no ambiente **Production**: `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, com os valores do projeto remoto (Project Settings, API), e `CRON_SECRET` (valor gerado pelo gerenciador de senhas; ver a seção 6). Nenhuma outra, e a chave secreta do Supabase não entra em lugar nenhum.
 3. Build com Node 26 (o `engines` do `package.json` exige `>=26 <27`). Se a Vercel não oferecer Node 26, pare e decida (P-14); não afrouxe o `engines` em silêncio.
 4. A região das funções (`gru1`) e a implantação só da `main` vêm do `vercel.json` versionado.
 
 Checklist de CA-14:
-- [ ] Só as duas variáveis existem, em Production, com os valores do projeto remoto.
+- [ ] Só as três variáveis existem, em Production: as duas do Supabase com os valores do projeto remoto, e `CRON_SECRET`.
 - [ ] O build usa Node 26.
 - [ ] A proteção de implantação da Vercel não bloqueia a produção.
 - [ ] Push na `main` gera implantação de produção; push em outra branch não gera implantação.
@@ -86,11 +86,12 @@ Defina `PRODUCTION_URL`, `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBL
 npm run check:prod
 ```
 
-Ele roda sem credenciais, só com leitura, e imprime `OK`/`FALHA` por checagem (sai com código 1 se alguma falhar):
+Ele roda sem credenciais e imprime `OK`/`FALHA` por checagem (sai com código 1 se alguma falhar):
 - `/` sem sessão redireciona (307) para `/login?next=%2F`; `/login` responde 200;
 - cabeçalhos de segurança, `Strict-Transport-Security` presente e sem `X-Powered-By` em `/login`;
 - `GET /auth/v1/settings` com `disable_signup` igual a `true`;
-- leitura anônima de cada uma das 22 tabelas de `public` devolve lista vazia ou erro de permissão (401/403), nunca linha.
+- leitura anônima de cada uma das 23 tabelas de `public` devolve lista vazia ou erro de permissão (401/403), nunca linha;
+- escrita anônima negada nas 10 tabelas de referência: um `POST` com corpo `{}` e a chave publicável deve dar 401 ou 403 (o corpo vazio não grava nada, mesmo que os privilégios estivessem errados; 200 ou 201 é falha).
 
 Checklist de CA-15 (login real, no computador e no celular a 360 px):
 - [ ] O login leva à casca do app e a linha de `settings` é criada.
@@ -114,10 +115,24 @@ Registre no PR da implementação cada CA do checklist marcado e com a data (SPE
 1. Testes locais verdes: `npm run db:test`, `npm run test:int`, `npm run test:e2e`.
 2. Branch do PR publicada (`git push`) e árvore limpa.
 3. `npm run backup` (cópia antes de alterar o banco; ver o runbook de backup).
-4. `npm run db:push`: leia o dry-run, confira o alvo e digite o identificador do projeto.
-5. `npm run db:test:remote`.
-6. Merge do PR (dispara a implantação da Vercel).
-7. `npm run check:prod`.
+4. Só para migração que acrescenta FK em `user_id` (SPEC-007): no SQL Editor do remoto, conferir que não há linha órfã. O resultado precisa ser 0 em todas as linhas; se não for, a migração falha com `orphan rows in <tabela>` e não aplica nada.
+   ```sql
+   select 'materials' as tabela, count(*) as orfas from public.materials x where not exists (select 1 from auth.users u where u.id = x.user_id)
+   union all select 'settings', count(*) from public.settings x where not exists (select 1 from auth.users u where u.id = x.user_id)
+   union all select 'study_sessions', count(*) from public.study_sessions x where not exists (select 1 from auth.users u where u.id = x.user_id)
+   union all select 'schedule_items', count(*) from public.schedule_items x where not exists (select 1 from auth.users u where u.id = x.user_id)
+   union all select 'mock_exams', count(*) from public.mock_exams x where not exists (select 1 from auth.users u where u.id = x.user_id)
+   union all select 'answers', count(*) from public.answers x where not exists (select 1 from auth.users u where u.id = x.user_id)
+   union all select 'cards', count(*) from public.cards x where not exists (select 1 from auth.users u where u.id = x.user_id)
+   union all select 'essays', count(*) from public.essays x where not exists (select 1 from auth.users u where u.id = x.user_id)
+   union all select 'ai_requests', count(*) from public.ai_requests x where not exists (select 1 from auth.users u where u.id = x.user_id)
+   union all select 'exam_weights', count(*) from public.exam_weights x where not exists (select 1 from auth.users u where u.id = x.user_id);
+   ```
+5. `npm run db:push`: leia o dry-run, confira o alvo e digite o identificador do projeto.
+6. `npm run db:test:remote`.
+7. `npm run check:prod` **da branch**, antes do merge, quando a migração mudar o que o anônimo pode fazer (ele confere a escrita anônima nas tabelas de referência).
+8. Merge do PR (dispara a implantação da Vercel).
+9. `npm run check:prod`.
 
 Como a migração chega ao remoto **antes** do código novo, toda migração precisa ser compatível com o código que está em produção: aditiva (tabela, coluna anulável ou com padrão, valor novo de enum, índice). Mudança que quebra o código antigo (renomear, apagar, `not null` sem padrão) é feita em duas etapas (specs ou PRs): expandir e, depois, contrair.
 
@@ -140,13 +155,19 @@ O plano gratuito pausa o projeto após 7 dias sem uso (em férias, por exemplo).
 - **Prazo de restauração do plano gratuito:** 1 ano após a pausa. Depois disso o projeto não pode mais ser restaurado pelo painel; só resta recuperar os dados de um backup em um projeto novo (ver `backup-e-restauracao.md`). Fonte: documentação oficial do Supabase, "Project Pausing" (https://supabase.com/docs/guides/platform/free-project-pausing) e o guia de solução de problemas "How To Restore a Project Paused for More Than 1 Year" (https://supabase.com/docs/guides/troubleshooting/restore-project-after-90-days-pause), consultadas em 2026-11-18. Observação: uma versão antiga da documentação e o aviso do painel falam em 90 dias; confira o prazo exibido no painel do projeto. Faça um backup antes de qualquer período de ausência prolongada.
 - O backup semanal e o estudo diário contam como uso, mas o Supabase não garante que o backup conte como atividade (P-9).
 
+**Ping diário contra a pausa (SPEC-007, P-8).** O cron do `vercel.json` (`0 9 * * *`) chama `GET /api/keepalive` todo dia. A rota exige `Authorization: Bearer <CRON_SECRET>`, executa `keepalive()` no banco com a chave publicável e responde `200 {"ok":true}`; sem o cabeçalho certo responde 401. No plano Hobby o horário tem precisão de uma hora.
+- **Preparação, antes do merge que traz o `vercel.json`:** crie `CRON_SECRET` na Vercel (Settings, Environment Variables, Production), com valor gerado pelo gerenciador de senhas e sem `NEXT_PUBLIC_`. O cron só passa a existir no deploy de produção que contém o `vercel.json`; sem a variável, a primeira chamada recebe 401. Guarde o valor também no gerenciador.
+- **Conferência depois do merge:** no painel da Vercel, Cron Jobs, use o botão "Run" uma vez e confira que a chamada voltou `200`. Nos dias seguintes, o log do cron mostra a execução diária. Se vier 401, a variável não existe em Production ou o deploy é anterior a ela: crie a variável e reimplante.
+- **Se vier 503:** o banco não respondeu; veja se o projeto está pausado (sintoma acima).
+- **Trocar o segredo:** gere um valor novo, atualize `CRON_SECRET` na Vercel e reimplante; a Vercel passa a enviar o novo valor.
+
 ## 7. Rotação da senha do banco
 
 Quando a senha vazar ou por higiene:
 1. Painel do Supabase, Project Settings, Database: redefinir a senha do banco (gere uma nova no gerenciador de senhas).
 2. Atualizar o gerenciador de senhas.
 3. Fechar os terminais antigos (a variável `SUPABASE_DB_PASSWORD` só existe na sessão) e definir a nova ao precisar (seção 1).
-4. A aplicação na Vercel não usa a senha do banco, então não há o que atualizar lá. A chave publicável é pública por natureza; a proteção é a RLS (ADR-005).
+4. A aplicação na Vercel não usa a senha do banco, então não há o que atualizar lá. A chave publicável é pública por natureza; a proteção é a RLS (ADR-014, que substitui o ADR-005).
 5. Conferir com `npm run db:test:remote` que a conexão funciona com a senha nova.
 
 ## 8. Conexão por IPv6 e pooler
@@ -155,9 +176,38 @@ A conexão direta ao banco do plano gratuito é só IPv6, e o WSL costuma não t
 - confira se o `link` foi feito sem `--skip-pooler`, refazendo `npm run db:link -- <ref>`;
 - a CLI 3.2.0 aceita `--remote=<url>` com a URL do *session pooler* (porta 5432, copiada do painel em Connect). Os scripts npm deste repositório não repassam essa opção; use a CLI diretamente e registre o resultado aqui se precisar disso.
 
+### Conta de teste (SPEC-007)
+
+O cadastro continua desligado; a única conta além da do dono é uma conta de teste, criada por ele para o avaliador do portfólio. Tudo pelo painel, sem chave secreta nem script.
+
+**Criar**
+1. Painel do Supabase, Authentication, Users, "Create new user".
+2. E-mail: um endereço que pertença ao próprio dono (por exemplo, um apelido da caixa dele), nunca o de terceiro, para nenhum e-mail alheio entrar no banco nem nos backups (SPEC-007, P-7). Senha de 12 ou mais caracteres gerada pelo gerenciador. Marque "Auto Confirm User".
+3. Entre com a conta no aplicativo e confira que o mapa do edital abre e que os pesos do dono não aparecem (a conta vê só os próprios dados e os pesos padrão do seed).
+4. Entregue a senha ao avaliador pelo meio que preferir; não a registre no repositório.
+
+**Apagar ao fim da avaliação**
+1. Painel do Supabase, Authentication, Users, "Delete user" na conta de teste. As FKs `on delete cascade` apagam todos os dados pessoais dela.
+2. No SQL Editor, confira que nada sobrou, trocando `<uuid>` pelo `id` da conta (copiado do painel antes de apagar). Todas as contagens devem ser 0:
+   ```sql
+   select 'users' as tabela, count(*) from auth.users where id = '<uuid>'
+   union all select 'materials', count(*) from public.materials where user_id = '<uuid>'
+   union all select 'settings', count(*) from public.settings where user_id = '<uuid>'
+   union all select 'study_sessions', count(*) from public.study_sessions where user_id = '<uuid>'
+   union all select 'schedule_items', count(*) from public.schedule_items where user_id = '<uuid>'
+   union all select 'mock_exams', count(*) from public.mock_exams where user_id = '<uuid>'
+   union all select 'answers', count(*) from public.answers where user_id = '<uuid>'
+   union all select 'cards', count(*) from public.cards where user_id = '<uuid>'
+   union all select 'essays', count(*) from public.essays where user_id = '<uuid>'
+   union all select 'ai_requests', count(*) from public.ai_requests where user_id = '<uuid>'
+   union all select 'exam_weights', count(*) from public.exam_weights where user_id = '<uuid>';
+   ```
+3. A exclusão pelo painel **não** grava em `account_deletions`. Se um backup anterior à exclusão for restaurado, apague a conta de teste de novo (ver [backup-e-restauracao.md](backup-e-restauracao.md)).
+
 ## 9. A confirmar na primeira implantação
 
 - **Alvo dos comandos na CLI 3.2.0.** Sem projeto ligado, `npx supabase db push --dry-run --include-seed` mostra `Target: local stack (127.0.0.1:54322)`: a CLI é "Local by default" e só usa o projeto ligado com `--remote` (`--linked` é obsoleto e some na v4). Os scripts `db:push`, `db:test:remote` e `backup` já passam `--remote`. Na primeira implantação, confirme que a linha `Target:` do dry-run aponta o projeto remoto.
 - **O seed é reaplicado a cada push?** A saída do dry-run lista `supabase/seed.sql` como arquivo que seria aplicado ("Would seed these files"), mas não foi possível verificar sem um remoto se a CLI 3.2.0 reaplica o seed a cada `db push --include-seed` ou só quando o arquivo muda. **A confirmar na primeira implantação.** Em qualquer caso, o seed é idempotente (ADR-004), então reaplicar é seguro; a consequência aceita é que ele sobrescreve `exams.target_weight` e `rubrics.definition` no remoto (o JSON é a fonte da verdade).
 - **Migração da SPEC-005 (`exam_weights`).** Ao aplicá-la, o `db:push` deve listar só `20261119000000_exam_weights_and_target_notice.sql` (e o seed); depois, `db:test:remote` com 22 tabelas e `check:prod` (o anônimo não lê `exam_weights`). Registrar aqui se a CLI 3.2.0 reaplicou o seed sem migração pendente. A SPEC-005 ainda não foi implantada.
+- **Migração da SPEC-007 (estrutura multiusuário).** Ao aplicá-la, o `db:push` deve listar só `20261203000000_reference_read_only_and_user_fks.sql`. Conferir: a consulta de órfãos deu 0 antes; `db:test:remote` passou com 23 tabelas, incluindo `account.test.sql` (que prova o `delete` em `auth.users` com `rollback`; se faltar privilégio no remoto, parar e decidir a alternativa sem `service_role` no Next.js, ADR-014 § A.3) e `keepalive.test.sql`; `check:prod` da branch passou com a escrita anônima negada; `CRON_SECRET` criado na Vercel antes do merge; "Run" do cron deu `200` depois; o ensaio de restauração foi refeito com as FKs entre `public` e `auth` (backup-e-restauracao.md, seção 4). Registrar aqui o resultado.
 - **Região das funções no plano Hobby e Node 26 na Vercel** (seções 2.2 e 2.4): conferir no painel.
