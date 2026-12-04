@@ -4,11 +4,13 @@ import { checkProduction, EXPECTED_HEADERS } from './check-production.ts';
 
 const KEY = 'sb_publishable_SEGREDO_DE_TESTE';
 const TABLES = ['subjects', 'settings'] as const;
+const REFERENCE = ['exams', 'topics'] as const;
 const input = {
   appUrl: 'https://gabarita.example.app',
   supabaseUrl: 'https://abc.supabase.co',
   publishableKey: KEY,
   tables: TABLES,
+  referenceTables: REFERENCE,
 };
 
 type Overrides = {
@@ -16,6 +18,7 @@ type Overrides = {
   login?: Response;
   settings?: Response | Error;
   table?: (table: string) => Response | Error;
+  write?: (table: string) => Response | Error;
 };
 
 const goodHeaders = (): Record<string, string> => ({
@@ -26,7 +29,7 @@ const goodHeaders = (): Record<string, string> => ({
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
 function fakeFetch(overrides: Overrides = {}): FetchFn {
-  return async (url) => {
+  return async (url, init) => {
     const { pathname } = new URL(String(url));
     let result: Response | Error;
     if (pathname === '/') {
@@ -37,6 +40,9 @@ function fakeFetch(overrides: Overrides = {}): FetchFn {
       result = overrides.login ?? new Response('ok', { status: 200, headers: goodHeaders() });
     } else if (pathname === '/auth/v1/settings') {
       result = overrides.settings ?? Response.json({ disable_signup: true });
+    } else if (init?.method === 'POST') {
+      const table = pathname.split('/').pop() ?? '';
+      result = overrides.write?.(table) ?? new Response('', { status: 401 });
     } else {
       const table = pathname.split('/').pop() ?? '';
       result = overrides.table?.(table) ?? Response.json([]);
@@ -53,7 +59,7 @@ describe('CA-10 — redirect and login page', () => {
   it('passes everything when production is correct', async () => {
     const results = await checkProduction(input, fakeFetch());
     expect(results.every((check) => check.ok)).toBe(true);
-    expect(results).toHaveLength(1 + 4 + 1 + TABLES.length);
+    expect(results).toHaveLength(1 + 4 + 1 + TABLES.length + REFERENCE.length);
   });
 
   it('accepts an absolute Location', async () => {
@@ -156,11 +162,52 @@ describe('CA-12 — Supabase without a session', () => {
       return base(url, init);
     };
     await checkProduction(input, spy);
-    const rest = calls.filter((call) => call.url.includes('/rest/v1/'));
+    const rest = calls.filter((call) => call.url.includes('/rest/v1/') && call.url.includes('?'));
     expect(rest.map((call) => call.url)).toEqual(
       TABLES.map((table) => `https://abc.supabase.co/rest/v1/${table}?select=*&limit=1`),
     );
     expect(rest.every((call) => new Headers(call.headers).get('apikey') === KEY)).toBe(true);
+  });
+});
+
+describe('CA-8 — anonymous write denied on reference tables', () => {
+  it.each([401, 403])('accepts %i', async (status) => {
+    expect(await failing({ write: () => new Response('', { status }) })).toEqual([]);
+  });
+
+  it.each([200, 201])('fails with "escrita anônima aceita" on %i', async (status) => {
+    const result = await failing({
+      write: (table) => new Response('', { status: table === 'topics' ? status : 401 }),
+    });
+    expect(result).toHaveLength(1);
+    expect(result[0]?.detail).toBe('escrita anônima aceita em topics');
+  });
+
+  it('fails on an unexpected status', async () => {
+    expect(await failing({ write: () => new Response('', { status: 500 }) })).toHaveLength(
+      REFERENCE.length,
+    );
+  });
+
+  it('sends POST {} with the key in the apikey header only', async () => {
+    const calls: Array<{ url: string; init: RequestInit | undefined }> = [];
+    const base = fakeFetch();
+    const spy: FetchFn = (url, init) => {
+      if (init?.method === 'POST') calls.push({ url: String(url), init });
+      return base(url, init);
+    };
+    await checkProduction(input, spy);
+    expect(calls.map((call) => call.url)).toEqual(
+      REFERENCE.map((table) => `https://abc.supabase.co/rest/v1/${table}`),
+    );
+    expect(calls.every((call) => call.init?.body === '{}')).toBe(true);
+    expect(calls.every((call) => new Headers(call.init?.headers).get('apikey') === KEY)).toBe(true);
+  });
+
+  it('treats a network error as a failed check and never leaks the key', async () => {
+    const result = await failing({ write: () => new Error(`boom ${KEY}`) });
+    expect(result).toHaveLength(REFERENCE.length);
+    expect(JSON.stringify(result)).not.toContain(KEY);
   });
 });
 

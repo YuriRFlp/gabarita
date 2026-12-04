@@ -55,8 +55,8 @@ export async function setThemeInDb(
   if (error) throw error;
 }
 
+// Deleting the auth user is enough: every personal row goes away through on delete cascade.
 export async function deleteUser(admin: DbClient, userId: string): Promise<void> {
-  await deleteSettings(admin, userId);
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) throw error;
 }
