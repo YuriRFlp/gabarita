@@ -7,6 +7,7 @@ export {
   type Exam,
   type Incidence,
   type IncidenceValue,
+  type PriorityTopic,
   type StudyPhase,
   type Subtopic,
   type Topic,

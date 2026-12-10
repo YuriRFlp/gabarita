@@ -38,6 +38,14 @@ export type Incidence = { examId: string; topicId: string; value: IncidenceValue
 /** An exam with its board id, for per-board figures (SPEC-006 board priority). */
 export type BoardExam = Exam & { examBoardId: string };
 
+/** A topic with the practice filters that come from the taxonomy JSON (SPEC-006, ADR-004). */
+export type PriorityTopic = Topic & {
+  /** Practice layer 2 (other agencies) does not apply. */
+  courtOnly: boolean;
+  /** Default recency cut of practice in years; null = no cut. */
+  recencyWindowYears: number | null;
+};
+
 /** Priority inputs with the effective weights already applied by applyExamWeights (SPEC-006). */
 export type TopicPriorityInputs = {
   exams: ReadonlyArray<BoardExam>;
