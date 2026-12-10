@@ -1,6 +1,6 @@
 # ADR-005 — Política de RLS para uso pessoal
 
-**Status:** aceito · **Data:** 2026-11-16
+**Status:** substituído pelo [ADR-014](ADR-014-multiusuario-e-lgpd.md) em 2026-12-03 · **Data:** 2026-11-16
 
 ## Contexto
 O Supabase expõe o banco diretamente ao navegador; sem RLS, qualquer pessoa com a chave pública leria os dados.
