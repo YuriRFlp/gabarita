@@ -16,7 +16,10 @@ O `peso_alvo` é o **peso efetivo** do concurso: o peso padrão (`exams.target_w
 domínio = 0,5 × taxa_de_acerto_firme + 0,5 × retenção_média
 ```
 
-- **Taxa de acerto firme** (visão `v_topic_performance`, coluna `mastery_rate` = `firm_correct` / `answered`): acertos dos últimos 60 dias que **não** foram marcados como chute (`confidence = 'guess'`), divididos pelo total respondido.
+- **Taxa de acerto firme** (visão `v_topic_performance`, coluna `mastery_rate` = `firm_correct` / `answered`): acertos firmes divididos pelo total respondido nos últimos 60 dias, somando as respostas da aplicação **e** os resultados externos (SPEC-006):
+  - Resposta da aplicação: conta 1 respondida; é acerto firme quando está certa e **não** foi marcada como chute (`confidence = 'guess'`). Respostas a questões **desatualizadas** não contam enquanto a marca existir (ver "Questões desatualizadas e gabarito preliminar").
+  - Resultado externo (questões resolvidas em outras plataformas, lançadas por assunto, sem enunciado): respondidas = quantidade; acertos firmes = acertos − acertos no chute. Entra quando a data da resolução está nos últimos 60 dias do calendário de Brasília.
+  - Resultado externo não tem cartão e não afeta a retenção média.
 - **Retenção média**: média da probabilidade de lembrar (retrievability do FSRS) dos cartões do assunto, calculada na aplicação.
 - Assunto sem respostas tem domínio 0.
 - Assunto com respostas e **nenhum cartão** (a retenção média não existe) tem domínio igual à taxa de acerto firme. Com cartões, vale a fórmula acima, mesmo que a retenção média seja 0. Implementado em `src/modules/topics/domain/mastery.ts` (SPEC-004).
@@ -49,6 +52,32 @@ Exemplo com 3 h (180 min):
 
 A cota de infraestrutura [180 min/semana] equivale a cerca de 14% das 21 h semanais.
 
+## Prática por assunto
+
+Seleção de questões de um assunto técnico (prática avulsa; o encaixe no ciclo é do módulo 4). Implementada em `src/modules/questions/domain/practice.ts` (SPEC-006).
+
+- **Elegibilidade:** fica fora a questão anulada, a desatualizada e a gerada por IA ainda não revisada; questão de prova real, oficial ou do usuário entra sem revisão. Questão de prova com gabarito preliminar entra. A mesma regra vale para a cobertura do banco e para os simulados.
+- **Camadas:** a camada 1 (padrão) usa questões de provas de tribunais (órgãos do Poder Judiciário, inclusive conselhos) e as inéditas revisadas; a camada 2 acrescenta provas de TI de outros órgãos da mesma banca, só em assunto técnico que não seja próprio dos tribunais (`court_only`). Assuntos gerais ficam fora da prática.
+- **Recência:** o filtro "desde o ano" corta as questões de anos anteriores (limite exato: o ano informado entra). Sem ano no filtro, vale a janela do assunto (`recency_window_years`, ex.: 5 anos → em 2026, desde 2022); sem janela, não há corte. O ano da questão é o da prova ou, sem prova, o ano de criação no calendário de Brasília.
+- **Ordem das questões:** primeiro as nunca respondidas pelo usuário; se não houver, as respondidas há mais tempo. Dentro do grupo, sorteia-se a banca com probabilidade proporcional à prioridade por banca no assunto (uniforme se todas tiverem peso 0) e depois a questão, uniforme. Não há janela de bloqueio: com uma só questão elegível, ela volta.
+- **Filtro padrão:** com concurso-alvo e edital publicado, só a banca do concurso-alvo; sem isso, todas as bancas com prioridade por banca maior que 0 no assunto (ou todas, se nenhuma tiver). Sempre camada 1 e sem ano. O usuário pode trocar banca, camada e ano.
+- **Prioridade por banca** de um assunto: Σ peso efetivo × incidência nos concursos ativos daquela banca.
+- **Deixar em branco** só existe em Certo/Errado; a resposta em branco não tem `answer`, `correct` nem `confidence`.
+
+## Volume de questões
+
+- Volume = respostas gravadas na aplicação (inclusive em branco) + quantidade dos resultados externos.
+- Contado por dia do calendário de Brasília (`America/Sao_Paulo`), nas janelas de 7 dias (hoje e os 6 anteriores) e de 30 dias (hoje e os 29 anteriores).
+- Só exibição; não há meta de volume.
+
+## Questões desatualizadas e gabarito preliminar
+
+- Uma questão é **desatualizada** quando o gabarito oficial deixou de valer porque a norma ou a versão cobrada foi substituída. É uma marca do dono, com motivo, norma que substitui e data; não se confunde com **anulada** (ato da banca). As duas marcas são independentes.
+- Questão desatualizada fica **fora** da prática, dos simulados, da cobertura e da criação automática de cartões. Cartões já ligados a ela saem da fila de revisão enquanto a marca existir, por regra da fila (suspensão derivada, sem gravar `cards.suspended`). Ela continua visível no detalhe da prova, com o aviso e o motivo.
+- Respostas já gravadas a uma questão desatualizada são preservadas, mas não contam na taxa de acerto firme do domínio. Desmarcar a questão devolve tudo ao normal.
+- O **estado do gabarito** é da prova: preliminar ou definitivo. Questão de prova com gabarito preliminar entra na prática e no domínio, com o aviso "Gabarito preliminar" na correção. Ela **não gera cartão automático** enquanto o gabarito for preliminar; quando a prova passar a definitiva, o módulo 3 cria os cartões pendentes.
+- A auditoria de candidatas a desatualizada é feita por script (`npm run bank:audit-outdated`), que só sugere; o dono confirma caso a caso.
+
 ## Criação automática de cartões
 
 | Evento | Resultado |
@@ -56,6 +85,9 @@ A cota de infraestrutura [180 min/semana] equivale a cerca de 14% das 21 h seman
 | Questão errada | Cria cartão do tipo `question` (se ainda não existir) |
 | Questão certa com confiança "chute" (`guess`) ou "dúvida" (`doubt`) | Cria cartão do tipo `question` |
 | Questão certa com "certeza" (`certain`) | Nenhum cartão |
+| Questão desatualizada ou anulada | Nenhum cartão |
+| Questão de prova com gabarito preliminar | Nenhum cartão enquanto o gabarito for preliminar |
+| Resultado externo | Nenhum cartão (não há questão guardada) |
 | Botão "gerar cartões" no resumo | Cartões `concept` a partir dos pontos-chave (via IA manual) |
 
 O limite de cartões novos por dia [20] vale para a fila de revisão, não para a criação.
@@ -70,6 +102,7 @@ O limite de cartões novos por dia [20] vale para a fila de revisão, não para 
 
 - Montados com a distribuição do concurso escolhido (JSON `exams.objective`, chave `distribution`), sorteando questões não respondidas nos últimos 30 dias, quando houver.
 - Nota calculada pela regra da banca: Cebraspe com penalidade de erro e nota mínima por prova; FCC com pesos 1 e 2 e escala 0–10; Fumarc com 60% do total e nenhuma disciplina zerada.
+- Questões anuladas ou desatualizadas não entram no sorteio.
 - Respostas de simulado alimentam domínio e criação de cartões como qualquer outra resposta.
 
 ## Discursivas

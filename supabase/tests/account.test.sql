@@ -81,6 +81,8 @@ begin
       values (u, '00000000-0000-0000-0004-000000000001', 'fumarc_redacao', 'texto', 10);
     insert into ai_requests (user_id, type, mode, prompt) values (u, 'summary', 'manual', 'prompt');
     insert into exam_weights (user_id, exam_id, weight) values (u, 'trt2', 1);
+    insert into external_results (user_id, topic_id, question_count, correct_count, answered_on)
+      values (u, 'redes', 10, 7, current_date);
   end loop;
 end $$;
 
@@ -96,6 +98,7 @@ create temp view user_rows as
   union all select 'essays', user_id from essays
   union all select 'ai_requests', user_id from ai_requests
   union all select 'exam_weights', user_id from exam_weights
+  union all select 'external_results', user_id from external_results
   union all select 'review_logs', c.user_id from review_logs r join cards c on c.id = r.card_id
   union all select 'mock_exam_questions', m.user_id
             from mock_exam_questions q join mock_exams m on m.id = q.mock_exam_id;

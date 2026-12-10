@@ -53,7 +53,7 @@ O `db:push` só aplica se, nesta ordem: a árvore de trabalho estiver limpa; o `
 
 Checklist de CA-8 e CA-9:
 - [ ] No painel (Database, Migrations) ou no SQL Editor, o histórico remoto tem exatamente as 4 migrações do repositório (a última é `20261119000000_exam_weights_and_target_notice.sql`, SPEC-005).
-- [ ] `npm run db:test:remote` passa todos os testes pgTAP (RLS das 23 tabelas, `security_invoker` das visões, tema, `exam_weights` e `target_notice_published`, restrições e contagens do seed: 7 bancas, 9 rubricas, 14 concursos, 38 assuntos, 218 subtópicos, 532 incidências).
+- [ ] `npm run db:test:remote` passa todos os testes pgTAP (RLS das 24 tabelas, `security_invoker` das visões, tema, `exam_weights` e `target_notice_published`, restrições e contagens do seed: 7 bancas, 9 rubricas, 14 concursos, 38 assuntos, 218 subtópicos, 532 incidências).
 - [ ] CA-9: as tabelas pessoais têm as mesmas contagens de antes do teste (os testes rodam em transação com `rollback` e não deixam dados nem a extensão `pgtap`). Confira no SQL Editor.
 
 Se `db:test:remote` falhar nos testes de leitura e gravação de `authenticated`, o projeto remoto pode ter vindo sem o padrão de grants do Supabase; a correção seria uma migração nova com `grant`, em spec própria.
@@ -90,7 +90,7 @@ Ele roda sem credenciais e imprime `OK`/`FALHA` por checagem (sai com código 1 
 - `/` sem sessão redireciona (307) para `/login?next=%2F`; `/login` responde 200;
 - cabeçalhos de segurança, `Strict-Transport-Security` presente e sem `X-Powered-By` em `/login`;
 - `GET /auth/v1/settings` com `disable_signup` igual a `true`;
-- leitura anônima de cada uma das 23 tabelas de `public` devolve lista vazia ou erro de permissão (401/403), nunca linha;
+- leitura anônima de cada uma das 24 tabelas de `public` devolve lista vazia ou erro de permissão (401/403), nunca linha;
 - escrita anônima negada nas 10 tabelas de referência: um `POST` com corpo `{}` e a chave publicável deve dar 401 ou 403 (o corpo vazio não grava nada, mesmo que os privilégios estivessem errados; 200 ou 201 é falha).
 
 Checklist de CA-15 (login real, no computador e no celular a 360 px):
@@ -114,7 +114,7 @@ Registre no PR da implementação cada CA do checklist marcado e com a data (SPE
 **Com migração** (a migração é aplicada antes do merge, P-5)
 1. Testes locais verdes: `npm run db:test`, `npm run test:int`, `npm run test:e2e`.
 2. Branch do PR publicada (`git push`) e árvore limpa.
-3. `npm run backup` (cópia antes de alterar o banco; ver o runbook de backup).
+3. `npm run backup` (cópia antes de alterar o banco; ver o runbook de backup). Faça-o **com a `main` em checkout**, e volte à branch depois: o script exige no dump todas as tabelas do código local, e a tabela que a migração vai criar ainda não existe no remoto.
 4. Só para migração que acrescenta FK em `user_id` (SPEC-007): no SQL Editor do remoto, conferir que não há linha órfã. O resultado precisa ser 0 em todas as linhas; se não for, a migração falha com `orphan rows in <tabela>` e não aplica nada.
    ```sql
    select 'materials' as tabela, count(*) as orfas from public.materials x where not exists (select 1 from auth.users u where u.id = x.user_id)
@@ -126,7 +126,8 @@ Registre no PR da implementação cada CA do checklist marcado e com a data (SPE
    union all select 'cards', count(*) from public.cards x where not exists (select 1 from auth.users u where u.id = x.user_id)
    union all select 'essays', count(*) from public.essays x where not exists (select 1 from auth.users u where u.id = x.user_id)
    union all select 'ai_requests', count(*) from public.ai_requests x where not exists (select 1 from auth.users u where u.id = x.user_id)
-   union all select 'exam_weights', count(*) from public.exam_weights x where not exists (select 1 from auth.users u where u.id = x.user_id);
+   union all select 'exam_weights', count(*) from public.exam_weights x where not exists (select 1 from auth.users u where u.id = x.user_id)
+   union all select 'external_results', count(*) from public.external_results x where not exists (select 1 from auth.users u where u.id = x.user_id);
    ```
 5. `npm run db:push`: leia o dry-run, confira o alvo e digite o identificador do projeto.
 6. `npm run db:test:remote`.
@@ -200,7 +201,8 @@ O cadastro continua desligado; a única conta além da do dono é uma conta de t
    union all select 'cards', count(*) from public.cards where user_id = '<uuid>'
    union all select 'essays', count(*) from public.essays where user_id = '<uuid>'
    union all select 'ai_requests', count(*) from public.ai_requests where user_id = '<uuid>'
-   union all select 'exam_weights', count(*) from public.exam_weights where user_id = '<uuid>';
+   union all select 'exam_weights', count(*) from public.exam_weights where user_id = '<uuid>'
+   union all select 'external_results', count(*) from public.external_results where user_id = '<uuid>';
    ```
 3. A exclusão pelo painel **não** grava em `account_deletions`. Se um backup anterior à exclusão for restaurado, apague a conta de teste de novo (ver [backup-e-restauracao.md](backup-e-restauracao.md)).
 
@@ -209,5 +211,5 @@ O cadastro continua desligado; a única conta além da do dono é uma conta de t
 - **Alvo dos comandos na CLI 3.2.0.** Sem projeto ligado, `npx supabase db push --dry-run --include-seed` mostra `Target: local stack (127.0.0.1:54322)`: a CLI é "Local by default" e só usa o projeto ligado com `--remote` (`--linked` é obsoleto e some na v4). Os scripts `db:push`, `db:test:remote` e `backup` já passam `--remote`. Na primeira implantação, confirme que a linha `Target:` do dry-run aponta o projeto remoto.
 - **O seed é reaplicado a cada push?** A saída do dry-run lista `supabase/seed.sql` como arquivo que seria aplicado ("Would seed these files"), mas não foi possível verificar sem um remoto se a CLI 3.2.0 reaplica o seed a cada `db push --include-seed` ou só quando o arquivo muda. **A confirmar na primeira implantação.** Em qualquer caso, o seed é idempotente (ADR-004), então reaplicar é seguro; a consequência aceita é que ele sobrescreve `exams.target_weight` e `rubrics.definition` no remoto (o JSON é a fonte da verdade).
 - **Migração da SPEC-005 (`exam_weights`).** Ao aplicá-la, o `db:push` deve listar só `20261119000000_exam_weights_and_target_notice.sql` (e o seed); depois, `db:test:remote` com 22 tabelas e `check:prod` (o anônimo não lê `exam_weights`). Registrar aqui se a CLI 3.2.0 reaplicou o seed sem migração pendente. A SPEC-005 ainda não foi implantada.
-- **Migração da SPEC-007 (estrutura multiusuário).** Ao aplicá-la, o `db:push` deve listar só `20261203000000_reference_read_only_and_user_fks.sql`. Conferir: a consulta de órfãos deu 0 antes; `db:test:remote` passou com 23 tabelas, incluindo `account.test.sql` (que prova o `delete` em `auth.users` com `rollback`; se faltar privilégio no remoto, parar e decidir a alternativa sem `service_role` no Next.js, ADR-014 § A.3) e `keepalive.test.sql`; `check:prod` da branch passou com a escrita anônima negada; `CRON_SECRET` criado na Vercel antes do merge; "Run" do cron deu `200` depois; o ensaio de restauração foi refeito com as FKs entre `public` e `auth` (backup-e-restauracao.md, seção 4). Registrar aqui o resultado.
+- **Migração da SPEC-007 (estrutura multiusuário).** Ao aplicá-la, o `db:push` deve listar só `20261203000000_reference_read_only_and_user_fks.sql`. Conferir: a consulta de órfãos deu 0 antes; `db:test:remote` passou com 24 tabelas, incluindo `account.test.sql` (que prova o `delete` em `auth.users` com `rollback`; se faltar privilégio no remoto, parar e decidir a alternativa sem `service_role` no Next.js, ADR-014 § A.3) e `keepalive.test.sql`; `check:prod` da branch passou com a escrita anônima negada; `CRON_SECRET` criado na Vercel antes do merge; "Run" do cron deu `200` depois; o ensaio de restauração foi refeito com as FKs entre `public` e `auth` (backup-e-restauracao.md, seção 4). Registrar aqui o resultado.
 - **Região das funções no plano Hobby e Node 26 na Vercel** (seções 2.2 e 2.4): conferir no painel.

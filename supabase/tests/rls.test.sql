@@ -4,14 +4,14 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(445);
+select plan(464);
 
 -- Classification lists, the same as scripts/public-tables.ts (SPEC-007, CA-3 and CA-7).
 -- A new table in public that is not in exactly one list makes the catalog tests fail.
 create temp table personal_tables (name text primary key);
 insert into personal_tables values
   ('materials'), ('settings'), ('study_sessions'), ('schedule_items'), ('mock_exams'),
-  ('answers'), ('cards'), ('essays'), ('ai_requests'), ('exam_weights');
+  ('answers'), ('cards'), ('essays'), ('ai_requests'), ('exam_weights'), ('external_results');
 
 create temp table child_tables (name text primary key);
 insert into child_tables values ('review_logs'), ('mock_exam_questions');
@@ -232,7 +232,9 @@ insert into inserts values
   ('ai_requests', $$insert into ai_requests (user_id, type, mode, prompt)
      values (%L, 'summary', 'manual', 'prompt')$$),
   ('exam_weights', $$insert into exam_weights (user_id, exam_id, weight) values (%L, 'trt2', 0.05)
-     on conflict (user_id, exam_id) do update set weight = excluded.weight$$);
+     on conflict (user_id, exam_id) do update set weight = excluded.weight$$),
+  ('external_results', $$insert into external_results (user_id, topic_id, question_count, correct_count, answered_on)
+     values (%L, 'redes', 10, 7, current_date - 100)$$);
 grant select on inserts to anon, authenticated;
 
 select set_eq($$ select table_name from inserts $$, $$ select name from personal_tables $$,
@@ -479,7 +481,7 @@ select ok(
   (select 'security_invoker=true' = any(reloptions) from pg_class
    where oid = format('public.%I', v)::regclass),
   format('%s has security_invoker = true', v))
-from unnest(array['v_topic_performance', 'v_topic_priority']) v;
+from unnest(array['v_question_coverage', 'v_topic_performance', 'v_topic_priority']) v;
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';

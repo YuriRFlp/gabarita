@@ -196,6 +196,21 @@ export async function createPersonalRows(
     ).error,
     'exam_weights',
   );
+  const topic = await admin.from('topics').select('id').limit(1).single();
+  check(topic.error, 'select topic');
+  if (!topic.data) throw new Error('select topic: no row');
+  check(
+    (
+      await admin.from('external_results').insert({
+        user_id: userId,
+        topic_id: topic.data.id,
+        question_count: 10,
+        correct_count: 7,
+        answered_on: new Date().toISOString().slice(0, 10),
+      })
+    ).error,
+    'external_results',
+  );
   return { cardId, mockExamId };
 }
 

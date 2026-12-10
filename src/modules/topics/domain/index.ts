@@ -3,15 +3,18 @@ export {
   STUDY_PHASES,
   TOPIC_CATEGORIES,
   TOPIC_PROFILES,
+  type BoardExam,
   type Exam,
   type Incidence,
   type IncidenceValue,
+  type PriorityTopic,
   type StudyPhase,
   type Subtopic,
   type Topic,
   type TopicCategory,
   type TopicMapSource,
   type TopicPerformance,
+  type TopicPriorityInputs,
   type TopicProfile,
 } from './topic-map-types';
 export {

@@ -1,7 +1,7 @@
 import type { DbClient } from '@/shared/supabase';
-import type { Exam } from '../domain';
+import type { BoardExam, Exam } from '../domain';
 
-const EXAM_COLUMNS = 'id, court, year, target_weight, active, exam_boards(name)';
+const EXAM_COLUMNS = 'id, court, year, target_weight, active, exam_board_id, exam_boards(name)';
 
 /** Every exam with its board; `count` lets the caller detect a result cut by the row limit. */
 export function selectExams(client: DbClient) {
@@ -21,4 +21,9 @@ export function toExam(row: ExamRow): Exam | null {
     targetWeight: row.target_weight,
     active: row.active,
   };
+}
+
+export function toBoardExam(row: ExamRow): BoardExam | null {
+  const exam = toExam(row);
+  return exam && { ...exam, examBoardId: row.exam_board_id };
 }

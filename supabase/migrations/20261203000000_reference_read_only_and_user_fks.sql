@@ -1,5 +1,5 @@
 -- Multi-user structure: read-only reference tables, user_id foreign keys and account deletion (SPEC-007, ADR-014).
--- Policies and grants only on the question tables: their structure waits for the question module merge (Q-1).
+-- Policies and grants only on the question tables: no structural change to them here.
 
 -- 1. Reference and content: select only, no write policy, no write grant.
 do $$
@@ -13,13 +13,17 @@ begin
   end loop;
 end $$;
 
+-- The batch import only writes reference tables, so the application has no use for it (SPEC-006, amendment 2).
+revoke execute on function import_question_batch(uuid, jsonb, jsonb) from authenticated;
+
 -- 2. Every personal row belongs to an existing user and goes away with it.
 --    Fails loudly instead of deleting rows nobody can explain.
 do $$
 declare t text; orphans bigint;
 begin
   foreach t in array array['materials','settings','study_sessions','schedule_items','mock_exams',
-                           'answers','cards','essays','ai_requests','exam_weights'] loop
+                           'answers','cards','essays','ai_requests','exam_weights',
+                           'external_results'] loop
     execute format('select count(*) from %I x where not exists (select 1 from auth.users u where u.id = x.user_id)', t)
       into orphans;
     if orphans > 0 then
@@ -37,7 +41,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['materials','settings','study_sessions','schedule_items','mock_exams',
-                           'answers','cards','essays','ai_requests','exam_weights',
+                           'answers','cards','essays','ai_requests','exam_weights','external_results',
                            'review_logs','mock_exam_questions'] loop
     execute format('revoke truncate on %I from anon, authenticated', t);
   end loop;

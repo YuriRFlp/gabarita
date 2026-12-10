@@ -23,7 +23,7 @@ npm run backup
 
 O script:
 1. Roda `supabase db dump` três vezes: papéis (`roles.sql`), schema (`schema.sql`) e dados (`data.sql`, com `--data-only --use-copy`, que inclui `auth.users`).
-2. Valida que o `data.sql` tem o bloco `COPY` de todas as tabelas de `public` (23 hoje, lidas de `database.types.ts`) e de `auth.users`, e que `auth.users` tem pelo menos 1 linha.
+2. Valida que o `data.sql` tem o bloco `COPY` de todas as tabelas de `public` (24 depois da migração da SPEC-007, lidas de `database.types.ts`) e de `auth.users`, e que `auth.users` tem pelo menos 1 linha.
 3. Grava o `manifest.json` (data, commit do repositório, última migração local, versão da CLI, tamanho e SHA-256 de cada arquivo e contagem de linhas por tabela).
 4. Cria `<nome>.tar.gz.gpg` com `gpg --symmetric --cipher-algo AES256`. **O próprio `gpg` pede a senha** no terminal; ela nunca passa por argumento ou variável do script. Use uma senha guardada no gerenciador de senhas (sem ela a cópia na nuvem não abre).
 5. Só então aplica a retenção.

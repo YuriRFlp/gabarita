@@ -5,19 +5,21 @@ Migrações (em ordem):
 - `supabase/migrations/20261117000000_settings_theme.sql` — preferência de tema em `settings` (SPEC-001).
 - `supabase/migrations/20261117010000_essay_type_questions_and_case_study.sql` — valor `technical_questions_and_case_study` no enum `essay_type`, para a discursiva da Vunesp no TJSP (questões dissertativas e estudo de caso na mesma etapa).
 - `supabase/migrations/20261119000000_exam_weights_and_target_notice.sql` — tabela `exam_weights` (peso de cada concurso definido pelo usuário) e coluna `settings.target_notice_published` (SPEC-005, ADR-011).
-- `supabase/migrations/20261203000000_reference_read_only_and_user_fks.sql` — estrutura multiusuário (SPEC-007, ADR-014 § A.2 e A.3): referência e conteúdo só leitura (`read_<tabela>` e escrita revogada de `anon` e `authenticated`), FK `user_id → auth.users(id) on delete cascade` nas 10 tabelas pessoais (com checagem de órfãos), `truncate` revogado de `anon` e `authenticated` em todas as tabelas, índices de `user_id`, tabela interna `account_deletions` e funções `delete_my_account()` e `keepalive()`.
+- `supabase/migrations/20261123000000_question_bank.sql` — banco de questões (SPEC-006, ADR-014, ADR-015): `papers.agency_kind`, `questions.commentary_source` e `reviewed_at`, `answer_key` nulo só em anulada, `topics.court_only` e `recency_window_years`, índice `idx_questions_board`, valor `paper_extraction` em `ai_request_type`, tabela `external_results`, visão `v_question_coverage`, `v_topic_performance` somando resultados externos e a função `import_question_batch`.
+- `supabase/migrations/20261130000000_outdated_questions_and_answer_key_status.sql` — questões desatualizadas e estado do gabarito (SPEC-006, Emenda 1, § 10.6), aditiva: enum `answer_key_status` e `papers.answer_key_status`, `questions.outdated_reason`, `outdated_replaced_by` e `outdated_at` com o `check` `questions_outdated_complete`, coluna `outdated` no fim de `v_question_coverage`, `v_topic_performance` sem as respostas a questões desatualizadas e `import_question_batch` (mesma assinatura) aceitando os campos novos.
+- `supabase/migrations/20261203000000_reference_read_only_and_user_fks.sql` — estrutura multiusuário (SPEC-007, ADR-014 § A.2 e A.3): referência e conteúdo só leitura (`read_<tabela>` e escrita revogada de `anon` e `authenticated`), FK `user_id → auth.users(id) on delete cascade` nas 11 tabelas pessoais (com checagem de órfãos), `truncate` revogado de `anon` e `authenticated` em todas as tabelas, índices de `user_id`, tabela interna `account_deletions` e funções `delete_my_account()` e `keepalive()`.
 
-Validação: `npm run db:test` (pgTAP em `supabase/tests/`) após `supabase db reset`. `rls.test.sql` (SPEC-001, SPEC-005, SPEC-007) tem o teste de catálogo (toda tabela de `public` em exatamente uma das listas pessoal, filha, referência e interna, que são as mesmas de `scripts/public-tables.ts`; RLS em todas; tabela com `user_id` só com política de dono e FK validada para `auth.users` com `on delete cascade`; referência só com `select` para `authenticated` e sem privilégio de escrita para `anon` e `authenticated`; nenhuma tabela com `truncate` para esses papéis; interna sem política e sem privilégio), a escrita negada em referência (inserir, atualizar, apagar e truncar falham com `42501` e as tabelas ficam iguais, conferido como dono), o isolamento entre usuários em todas as pessoais e filhas, o anônimo sem acesso e o `security_invoker` das 2 visões; `account.test.sql` (SPEC-007) cobre `delete_my_account()` (cascata em todas as pessoais e filhas, outro usuário e referência intactos, registro em `account_deletions`, `security definer` com `search_path` vazio, sem `execute` para `public` e `anon`, recusa sem `auth.uid()`) e `account_deletions` (RLS sem política e sem privilégio); `keepalive.test.sql` (SPEC-007) cobre `keepalive()` para `anon` e `authenticated`; `settings_theme.test.sql` cobre o enum `theme_preference` e a coluna `settings.theme`; `schema_constraints.test.sql` cobre os valores dos enums, as restrições `check` e o formato do seed; `exam_weights.test.sql` (SPEC-005) cobre a estrutura de `exam_weights` (chave, `on delete cascade`, tipo `numeric(4,3)`), o `check` de faixa 0 a 1, o gatilho de `updated_at`, a RLS de dono (isolamento entre usuários e anônimo sem acesso) e a coluna `settings.target_notice_published` com o `check` que a exige com concurso-alvo; `topic_views.test.sql` (SPEC-004) cobre `v_topic_priority` (prioridade dos 38 assuntos do seed, como `pdpj_stack` = 1,000, efeito de desativar um concurso, assunto sem incidência) e `v_topic_performance` (janela de 60 dias com o limite exato, chute fora da taxa firme, resposta em branco, isolamento entre usuários e acesso anônimo vazio). Como as tabelas pessoais têm FK para `auth.users`, todo pgTAP que grava linha pessoal cria antes, dentro da transação, os usuários fictícios em `auth.users` (`id`, `email`, `aud`, `role`, `instance_id`).
+Validação: `npm run db:test` (pgTAP em `supabase/tests/`) após `supabase db reset`. `rls.test.sql` (SPEC-001, SPEC-005, SPEC-007) tem o teste de catálogo (toda tabela de `public` em exatamente uma das listas pessoal, filha, referência e interna, que são as mesmas de `scripts/public-tables.ts`; RLS em todas; tabela com `user_id` só com política de dono e FK validada para `auth.users` com `on delete cascade`; referência só com `select` para `authenticated` e sem privilégio de escrita para `anon` e `authenticated`; nenhuma tabela com `truncate` para esses papéis; interna sem política e sem privilégio), a escrita negada em referência (inserir, atualizar, apagar e truncar falham com `42501` e as tabelas ficam iguais, conferido como dono), o isolamento entre usuários em todas as pessoais e filhas, o anônimo sem acesso e o `security_invoker` das 3 visões; `account.test.sql` (SPEC-007) cobre `delete_my_account()` (cascata em todas as pessoais e filhas, outro usuário e referência intactos, registro em `account_deletions`, `security definer` com `search_path` vazio, sem `execute` para `public` e `anon`, recusa sem `auth.uid()`) e `account_deletions` (RLS sem política e sem privilégio); `keepalive.test.sql` (SPEC-007) cobre `keepalive()` para `anon` e `authenticated`; `settings_theme.test.sql` cobre o enum `theme_preference` e a coluna `settings.theme`; `schema_constraints.test.sql` cobre os valores dos enums, as restrições `check` e o formato do seed; `exam_weights.test.sql` (SPEC-005) cobre a estrutura de `exam_weights` (chave, `on delete cascade`, tipo `numeric(4,3)`), o `check` de faixa 0 a 1, o gatilho de `updated_at`, a RLS de dono (isolamento entre usuários e anônimo sem acesso) e a coluna `settings.target_notice_published` com o `check` que a exige com concurso-alvo; `topic_views.test.sql` (SPEC-004) cobre `v_topic_priority` (prioridade dos 38 assuntos do seed, como `pdpj_stack` = 1,000, efeito de desativar um concurso, assunto sem incidência) e `v_topic_performance` (janela de 60 dias com o limite exato, chute fora da taxa firme, resposta em branco, isolamento entre usuários e acesso anônimo vazio). `question_bank.test.sql` (SPEC-006) cobre as colunas, os `check` e o índice novos, o gabarito nulo só em anulada, os valores de `court_only` e `recency_window_years` do seed, a função `import_question_batch` (permissão, recusa da sessão autenticada, lote com e sem prova, desfazer tudo em falha, solicitação fechada ou inexistente), `v_question_coverage`, os `check`, chaves estrangeiras e RLS de `external_results` e `v_topic_performance` com resultados externos (mesmas colunas e tipos, borda de 60 dias); `question_status.test.sql` (SPEC-006, Emenda 1: CA-62, CA-66, CA-69) cobre o enum `answer_key_status`, o padrão `final`, as colunas de desatualizada com o `check` `questions_outdated_complete` (preenchimento parcial falha com `23514`) e os limites de tamanho, anulada e desatualizada ao mesmo tempo, `import_question_batch` com o lote L2 (preliminar e questão 42 desatualizada), sem os campos novos e com marca parcial (desfaz tudo), a coluna `outdated` no fim de `v_question_coverage` e `v_topic_performance` ignorando as respostas a questão desatualizada sem apagá-las e voltando a contá-las ao desmarcar. Como as tabelas pessoais têm FK para `auth.users`, todo pgTAP que grava linha pessoal cria antes, dentro da transação, os usuários fictícios em `auth.users` (`id`, `email`, `aud`, `role`, `instance_id`).
 
 ## Visão geral
 
-São 23 tabelas: 22 em 6 blocos, mais a tabela interna `account_deletions`; e 2 visões.
+São 24 tabelas: 23 em 6 blocos, mais a tabela interna `account_deletions`; e 3 visões e 3 funções.
 
 | Bloco | Tabelas | Natureza |
 |---|---|---|
 | Referência | `exam_boards`, `rubrics`, `exams`, `topics`, `subtopics`, `incidences` | Carregadas pelo seed; mudam a cada novo edital |
 | Conteúdo | `materials`, `papers`, `questions`, `question_topics` | Cresce com importações |
-| Estudo | `settings`, `exam_weights`, `study_sessions`, `schedule_items`, `mock_exams`, `mock_exam_questions`, `answers` | Atividade do usuário |
+| Estudo | `settings`, `exam_weights`, `study_sessions`, `schedule_items`, `mock_exams`, `mock_exam_questions`, `answers`, `external_results` | Atividade do usuário |
 | Memorização | `cards`, `review_logs` | Estado e histórico FSRS |
 | Discursivas | `essay_prompts`, `essays` | Temas e tentativas corrigidas |
 | IA | `ai_requests` | Registro de prompts e respostas |
@@ -48,6 +50,8 @@ erDiagram
   essay_prompts ||--o{ essays : tentativa
   rubrics ||--o{ essays : "nota por"
   topics ||--o{ schedule_items : agenda
+  topics ||--o{ external_results : "resultado externo de"
+  exam_boards ||--o{ external_results : "banca de"
   study_sessions ||--o| schedule_items : executa
 ```
 
@@ -70,9 +74,9 @@ erDiagram
 
 Concursos sem discursiva (TJRS, TJSC, TRT-12) têm `essay` e `rubric_id` nulos.
 
-**`exams`** — um registro por edital analisado (14 na v0.2). `objective` e `essay` em JSON porque o formato varia muito entre bancas (distribuição por disciplina, pesos, itens C/E, notas mínimas). `target_weight` define a importância do concurso na prioridade; os pesos são atribuídos por faixa (MG, federais do Sudeste, federais do Sul, estaduais do Sudeste, estaduais do Sul), conforme `docs/01-visao-e-escopo.md`.
+**`exams`** — um registro por edital analisado (14 na v0.3). `objective` e `essay` em JSON porque o formato varia muito entre bancas (distribuição por disciplina, pesos, itens C/E, notas mínimas). `target_weight` define a importância do concurso na prioridade; os pesos são atribuídos por faixa (MG, federais do Sudeste, federais do Sul, estaduais do Sudeste, estaduais do Sul), conforme `docs/01-visao-e-escopo.md`.
 
-**`topics`** — a taxonomia (chave textual estável, ex.: `pdpj_stack`). `profile` (`systems`, `infra`, `common`) separa a lacuna de infraestrutura; `phase` (`pre_notice`, `post_notice`) separa o que se estuda antes e depois do edital.
+**`topics`** — a taxonomia (chave textual estável, ex.: `pdpj_stack`). `profile` (`systems`, `infra`, `common`) separa a lacuna de infraestrutura; `phase` (`pre_notice`, `post_notice`) separa o que se estuda antes e depois do edital. `court_only` (padrão `false`) marca assunto cobrado só por tribunais, em que a camada 2 da prática não se aplica; `recency_window_years` (anulável, `check > 0`) é o corte padrão de recência da prática em anos. As duas vêm do JSON da taxonomia (SPEC-006).
 
 **`subtopics`** — divisão de cada assunto; é a unidade a que se prendem materiais e cartões de conceito.
 
@@ -82,9 +86,9 @@ Concursos sem discursiva (TJRS, TJSC, TRT-12) têm `essay` e `rubric_id` nulos.
 
 **`materials`** — resumo (Markdown), link ou anotação por subtópico. `verified` indica se foi conferido com a fonte oficial; `version` sobe a cada correção.
 
-**`papers`** — metadados da prova de origem. Uma prova pode não pertencer a um concurso-alvo (ex.: prova de TI de outro órgão usada para treino).
+**`papers`** — metadados da prova de origem. Uma prova pode não pertencer a um concurso-alvo (ex.: prova de TI de outro órgão usada para treino). `agency_kind` (`court` = órgão do Judiciário, inclusive CNJ, CJF e CSJT; `other` = demais; padrão `court`) define a camada da prática (ADR-014). `answer_key_status` (enum `answer_key_status`: `preliminary` = gabarito preliminar, pode mudar após os recursos; `final` = definitivo; padrão `final`) é o estado do gabarito da prova inteira; questão de prova com gabarito preliminar entra na prática com aviso (SPEC-006 § 10). Única em `(exam_board_id, agency, year, position)`.
 
-**`questions`** — enunciado (`statement`), alternativas (`options`, JSON), gabarito (`answer_key`) e comentário. Restrição garante coerência entre formato e gabarito. `content_hash` impede importação duplicada. `base_text` comporta itens Cebraspe que compartilham um mesmo cenário.
+**`questions`** — enunciado (`statement`), alternativas (`options`, JSON), gabarito definitivo (`answer_key`) e comentário. O `check` `questions_answer_key_matches_format` garante a coerência entre formato e gabarito e aceita gabarito nulo **só** em questão anulada. `commentary_source` diz quem escreveu o comentário (obrigatória quando há comentário, `check` `questions_commentary_has_source`); uma prova real fica com `source = 'past_paper'` e comentário `ai_manual`. `reviewed_at` marca a inédita revisada pelo dono (nula = não revisada; não confundir com `review_logs`). `content_hash` (`v1:` + SHA-256 do conteúdo canônico) impede importação duplicada. `base_text` comporta itens Cebraspe que compartilham um mesmo cenário. Índice parcial `idx_questions_board (exam_board_id) where not annulled` para prática e cobertura. **Desatualizada** (SPEC-006 § 10): `outdated_reason` (1 a 500 caracteres), `outdated_replaced_by` (norma que substitui, 1 a 200) e `outdated_at` (data da marcação) são preenchidas juntas ou ficam todas nulas (`check` `questions_outdated_complete`). É uma marca global do dono, independente de `annulled` (a anulação é ato da banca e tira o gabarito; a desatualização mantém o gabarito oficial para consulta); as duas podem coexistir. Questão desatualizada fica fora da prática e da cobertura (decidido no domínio) e suas respostas saem de `v_topic_performance`.
 
 **`question_topics`** — uma questão pode cobrir mais de um assunto.
 
@@ -102,6 +106,8 @@ Concursos sem discursiva (TJRS, TJSC, TRT-12) têm `essay` e `rubric_id` nulos.
 
 **`answers`** — cada resposta, com `confidence` (`guess`, `doubt`, `certain`) e tempo. Resposta em branco: `answer` e `correct` nulos (relevante no Cebraspe).
 
+**`external_results`** — resultado agregado, por assunto, de questões resolvidas em outras plataformas (SPEC-006): `question_count` (1 a 500), `correct_count` (≤ quantidade), `guessed_correct_count` (≤ acertos, padrão 0), `answered_on` (dia do calendário em Brasília, desde 2000-01-01; data futura é barrada no domínio), `exam_board_id` e `platform` (até 80 caracteres) opcionais. Não guarda enunciado. Chaves estrangeiras com `on delete restrict`; índice `(user_id, answered_on desc)`; RLS `owner_external_results`.
+
 ### Memorização
 
 **`cards`** — dois tipos: `question` (aponta para uma questão) e `concept` (frente e verso livres, ligados a um subtópico). As colunas de estado espelham o `Card` da `ts-fsrs` para gravação direta. Índice parcial acelera a fila diária (`due` dos cartões não suspensos). Há no máximo um cartão por questão por usuário.
@@ -116,7 +122,7 @@ Concursos sem discursiva (TJRS, TJSC, TRT-12) têm `essay` e `rubric_id` nulos.
 
 ### IA
 
-**`ai_requests`** — registra o prompt gerado, a resposta colada (modo manual) e o status da importação. Serve de trilha de auditoria para conteúdo gerado por IA.
+**`ai_requests`** — registra o prompt gerado, a resposta colada (modo manual) e o status da importação. Serve de trilha de auditoria para conteúdo gerado por IA. `type = 'paper_extraction'` é a extração de prova; `questions`, era a geração de inéditas, descartada.
 
 ### Interno
 
@@ -128,7 +134,7 @@ Regra por bloco (ADR-014 § A.2, que substitui o ADR-005; SPEC-007):
 
 | Classe | Tabelas | Política | Privilégio de `anon` e `authenticated` |
 |---|---|---|---|
-| Pessoal | `materials`, `settings`, `study_sessions`, `schedule_items`, `mock_exams`, `answers`, `cards`, `essays`, `ai_requests`, `exam_weights` | `owner_<tabela>`: `for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())` | Padrão do Supabase menos `truncate` (que ignora a RLS); a RLS recorta |
+| Pessoal | `materials`, `settings`, `study_sessions`, `schedule_items`, `mock_exams`, `answers`, `cards`, `essays`, `ai_requests`, `exam_weights`, `external_results` | `owner_<tabela>`: `for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())` | Padrão do Supabase menos `truncate` (que ignora a RLS); a RLS recorta |
 | Filha | `review_logs`, `mock_exam_questions` | `owner_<tabela>`: o pai (`cards`, `mock_exams`) precisa ser do usuário | Padrão do Supabase menos `truncate`; a RLS recorta |
 | Referência e conteúdo | `exam_boards`, `rubrics`, `exams`, `topics`, `subtopics`, `incidences`, `papers`, `questions`, `question_topics`, `essay_prompts` | `read_<tabela>`: só `select` para `authenticated` | Sem `insert`, `update`, `delete` e `truncate`; só o seed grava, como `postgres` |
 | Interna | `account_deletions` | Nenhuma | Nenhum |
@@ -147,17 +153,25 @@ Regra por bloco (ADR-014 § A.2, que substitui o ADR-005; SPEC-007):
 | Visão | O que calcula |
 |---|---|
 | `v_topic_priority` | Soma de `target_weight × incidence` nos concursos ativos, com o peso padrão do seed. Serve de conferência dos pesos padrão; a prioridade que o usuário vê usa o peso efetivo, calculado em `domain/` (`exam_weights` sobre o padrão) |
-| `v_topic_performance` | Taxa de domínio dos últimos 60 dias por assunto; acerto com confiança `guess` não conta |
+| `v_topic_performance` | Taxa de domínio dos últimos 60 dias por assunto: soma as respostas (`answered_at` nos últimos 60 dias; acerto com confiança `guess` não conta) e os resultados externos (`answered_on` desde hoje − 60 em Brasília; respondidas = `question_count`, firmes = `correct_count − guessed_correct_count`). Respostas a questões desatualizadas (`outdated_at` preenchido) não contam em `answered` nem em `firm_correct`; as linhas de `answers` são mantidas e voltam a contar quando a questão é desmarcada. Colunas `user_id`, `topic_id`, `answered`, `firm_correct`, `mastery_rate` |
+| `v_question_coverage` | Contagem de questões por assunto, banca, tipo do órgão (nulo sem prova), origem, anulada, revisada e desatualizada (coluna `outdated`, a última). Só agrupa; a elegibilidade é decidida no domínio |
 
-As duas usam `security_invoker = true`, para respeitar a RLS de quem consulta.
+As três usam `security_invoker = true`, para respeitar a RLS de quem consulta.
+
+## Funções
+
+**`import_question_batch(p_ai_request_id uuid, p_paper jsonb, p_questions jsonb)`** → `table (paper_id uuid, imported_count int)` (ADR-015). `security invoker`, `search_path` fixo, sem `execute` para `public`, `anon` e `authenticated` (SPEC-007): quem grava é o dono do banco ou o `service_role`. Numa transação: trava a `ai_requests` aberta (`awaiting_response`) visível a quem chama, insere a prova (se `p_paper` não for nulo), as questões e os `question_topics`, e marca a solicitação como `imported`. Não tem regra de negócio: recebe dados já validados. A carga virá de um script local (SPEC-006, Emenda 2).
+- `p_paper`: `{exam_board_id, agency, agency_kind, year, position, exam_id, source_url, answer_key_status?}`; sem `answer_key_status` (ou com `null`), a prova fica `final`.
+- `p_questions`: lista não vazia de `{number, exam_board_id, format, base_text, statement, options, answer_key, annulled, commentary_md, commentary_source, source, content_hash, outdated_reason?, outdated_replaced_by?, outdated_at?, topics: [{topic_id, subtopic_id}]}`; as chaves sem `?` sempre presentes, `null` onde anulável. As três de desatualizada são opcionais (ausentes = nulas), para que lotes no formato original continuem válidos; `outdated_at` chega já convertida (meia-noite de `marked_on` em Brasília) e marca parcial falha no `check` (`23514`).
+- Erros: `GB001` (solicitação inexistente, de outro usuário ou já concluída), `23505` (prova repetida, constraint `papers_exam_board_id_agency_year_position_key`, ou `content_hash` repetido, `questions_content_hash_key`), `23503`/`23514` (referência ou `check`), `22023` (`p_questions` não é lista não vazia). Qualquer erro desfaz tudo.
 
 A **retenção estimada** (retrievability do FSRS) não é calculada em SQL: depende da fórmula da `ts-fsrs` e é calculada na aplicação.
 
 ## Carga inicial
 
-1. A fonte da verdade é `data/seed/court_it_taxonomy_v0.2.json`.
-2. `python scripts/generate_seed.py` gera `supabase/seed.sql` (idempotente: pode rodar de novo sem duplicar). Para assuntos e subtópicos, o `on conflict` atualiza as colunas em vez de ignorar: `topics` regrava `category`, `name`, `profile`, `phase` e `sort_order`, e `subtopics` regrava `sort_order`, de modo que mudar a ordem ou o perfil no JSON chega a um banco já semeado.
-3. Resultado: 7 bancas, 9 rubricas, 14 concursos, 38 assuntos, 218 subtópicos, 532 incidências.
+1. A fonte da verdade é `data/seed/court_it_taxonomy_v0.3.json`.
+2. `python scripts/generate_seed.py` gera `supabase/seed.sql` (idempotente: pode rodar de novo sem duplicar). Para assuntos e subtópicos, o `on conflict` atualiza as colunas em vez de ignorar: `topics` regrava `category`, `name`, `profile`, `phase`, `sort_order`, `court_only` e `recency_window_years`, e `subtopics` regrava `sort_order`, de modo que mudar a ordem ou o perfil no JSON chega a um banco já semeado.
+3. Resultado: 7 bancas, 9 rubricas, 14 concursos, 38 assuntos, 218 subtópicos, 532 incidências. O seed não escreve em `papers`, `questions`, `question_topics` nem `external_results` (o banco de questões vive só no banco, SPEC-006 P3).
 
 Para alterar a taxonomia, edite o JSON e gere o seed de novo; não edite o `seed.sql` à mão.
 
@@ -170,3 +184,4 @@ Para alterar a taxonomia, edite o JSON e gere o seed de novo; não edite o `seed
 | JSON para formato de prova e rubricas | Formatos muito diferentes entre bancas; evita dezenas de colunas opcionais |
 | `user_id` com padrão `auth.uid()` e FK para `auth.users` com `on delete cascade` | RLS simples e estrutura multiusuário com cadastro fechado (SPEC-007): apagar a conta apaga todos os dados pessoais, sem linha órfã |
 | Estado FSRS como colunas, não JSON | Permite índice na data de vencimento e consultas de fila eficientes |
+| Desatualizada em três colunas de `questions`, separada de `annulled` e global | A anulação é ato da banca e a desatualização é marca do dono; as duas coexistem. A marca é fato sobre a questão (como `reviewed_at`), não preferência pessoal; as respostas antigas são ignoradas pela visão, não apagadas (SPEC-006 § 10.10) |

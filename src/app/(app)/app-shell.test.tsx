@@ -37,7 +37,7 @@ describe('AppShell', () => {
     );
   });
 
-  it('gives Início, Mapa do edital and Configurações an icon each and no number', () => {
+  it('gives every item an icon and no number', () => {
     pathname.mockReturnValue('/');
     renderShell();
     for (const name of ['Início', 'Mapa do edital', 'Configurações']) {

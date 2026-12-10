@@ -45,8 +45,8 @@ describe('parsePublicTables', () => {
 });
 
 describe('readPublicTables', () => {
-  it('finds the 23 tables of public', () => {
-    expect(readPublicTables()).toHaveLength(23);
+  it('finds the 24 tables of public', () => {
+    expect(readPublicTables()).toHaveLength(24);
   });
 
   it('matches the lists of supabase/tests/rls.test.sql, list by list', () => {

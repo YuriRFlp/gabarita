@@ -227,6 +227,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"external_results": {
+                  Row: {
+                    "answered_on": string,"correct_count": number,"created_at": string,"exam_board_id": string | null,"guessed_correct_count": number,"id": string,"platform": string | null,"question_count": number,"topic_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_on": string,"correct_count": number,"created_at"?: string,"exam_board_id"?: string | null,"guessed_correct_count"?: number,"id"?: string,"platform"?: string | null,"question_count": number,"topic_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "answered_on"?: string,"correct_count"?: number,"created_at"?: string,"exam_board_id"?: string | null,"guessed_correct_count"?: number,"id"?: string,"platform"?: string | null,"question_count"?: number,"topic_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "external_results_exam_board_id_fkey"
+      columns: ["exam_board_id"]
+isOneToOne: false
+      referencedRelation: "exam_boards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "external_results_topic_id_fkey"
+      columns: ["topic_id"]
+isOneToOne: false
+      referencedRelation: "topics"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "external_results_topic_id_fkey"
+      columns: ["topic_id"]
+isOneToOne: false
+      referencedRelation: "v_topic_priority"
+      referencedColumns: ["topic_id"]
+    }
+                  ]
                 },"incidences": {
                   Row: {
                     "exam_id": string,"topic_id": string,"value": number
@@ -327,14 +359,14 @@ isOneToOne: false
                   ]
                 },"papers": {
                   Row: {
-                    "agency": string,"created_at": string,"exam_board_id": string,"exam_id": string | null,"id": string,"position": string,"source_url": string | null,"year": number
+                    "agency": string,"agency_kind": Database["public"]['Enums']["agency_kind"],"answer_key_status": Database["public"]['Enums']["answer_key_status"],"created_at": string,"exam_board_id": string,"exam_id": string | null,"id": string,"position": string,"source_url": string | null,"year": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "agency": string,"created_at"?: string,"exam_board_id": string,"exam_id"?: string | null,"id"?: string,"position": string,"source_url"?: string | null,"year": number
+                    "agency": string,"agency_kind"?: Database["public"]['Enums']["agency_kind"],"answer_key_status"?: Database["public"]['Enums']["answer_key_status"],"created_at"?: string,"exam_board_id": string,"exam_id"?: string | null,"id"?: string,"position": string,"source_url"?: string | null,"year": number
                   }
                   Update: {
-                    "agency"?: string,"created_at"?: string,"exam_board_id"?: string,"exam_id"?: string | null,"id"?: string,"position"?: string,"source_url"?: string | null,"year"?: number
+                    "agency"?: string,"agency_kind"?: Database["public"]['Enums']["agency_kind"],"answer_key_status"?: Database["public"]['Enums']["answer_key_status"],"created_at"?: string,"exam_board_id"?: string,"exam_id"?: string | null,"id"?: string,"position"?: string,"source_url"?: string | null,"year"?: number
                   }
                   Relationships: [
                     {
@@ -391,14 +423,14 @@ isOneToOne: false
                   ]
                 },"questions": {
                   Row: {
-                    "annulled": boolean,"answer_key": string,"base_text": string | null,"commentary_md": string | null,"content_hash": string | null,"created_at": string,"exam_board_id": string,"format": Database["public"]['Enums']["question_format"],"id": string,"number": number | null,"options": Json | null,"paper_id": string | null,"source": Database["public"]['Enums']["content_source"],"statement": string
+                    "annulled": boolean,"answer_key": string | null,"base_text": string | null,"commentary_md": string | null,"commentary_source": Database["public"]['Enums']["content_source"] | null,"content_hash": string | null,"created_at": string,"exam_board_id": string,"format": Database["public"]['Enums']["question_format"],"id": string,"number": number | null,"options": Json | null,"outdated_at": string | null,"outdated_reason": string | null,"outdated_replaced_by": string | null,"paper_id": string | null,"reviewed_at": string | null,"source": Database["public"]['Enums']["content_source"],"statement": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "annulled"?: boolean,"answer_key": string,"base_text"?: string | null,"commentary_md"?: string | null,"content_hash"?: string | null,"created_at"?: string,"exam_board_id": string,"format": Database["public"]['Enums']["question_format"],"id"?: string,"number"?: number | null,"options"?: Json | null,"paper_id"?: string | null,"source": Database["public"]['Enums']["content_source"],"statement": string
+                    "annulled"?: boolean,"answer_key"?: string | null,"base_text"?: string | null,"commentary_md"?: string | null,"commentary_source"?: Database["public"]['Enums']["content_source"] | null,"content_hash"?: string | null,"created_at"?: string,"exam_board_id": string,"format": Database["public"]['Enums']["question_format"],"id"?: string,"number"?: number | null,"options"?: Json | null,"outdated_at"?: string | null,"outdated_reason"?: string | null,"outdated_replaced_by"?: string | null,"paper_id"?: string | null,"reviewed_at"?: string | null,"source": Database["public"]['Enums']["content_source"],"statement": string
                   }
                   Update: {
-                    "annulled"?: boolean,"answer_key"?: string,"base_text"?: string | null,"commentary_md"?: string | null,"content_hash"?: string | null,"created_at"?: string,"exam_board_id"?: string,"format"?: Database["public"]['Enums']["question_format"],"id"?: string,"number"?: number | null,"options"?: Json | null,"paper_id"?: string | null,"source"?: Database["public"]['Enums']["content_source"],"statement"?: string
+                    "annulled"?: boolean,"answer_key"?: string | null,"base_text"?: string | null,"commentary_md"?: string | null,"commentary_source"?: Database["public"]['Enums']["content_source"] | null,"content_hash"?: string | null,"created_at"?: string,"exam_board_id"?: string,"format"?: Database["public"]['Enums']["question_format"],"id"?: string,"number"?: number | null,"options"?: Json | null,"outdated_at"?: string | null,"outdated_reason"?: string | null,"outdated_replaced_by"?: string | null,"paper_id"?: string | null,"reviewed_at"?: string | null,"source"?: Database["public"]['Enums']["content_source"],"statement"?: string
                   }
                   Relationships: [
                     {
@@ -561,14 +593,14 @@ isOneToOne: false
                   ]
                 },"topics": {
                   Row: {
-                    "category": Database["public"]['Enums']["topic_category"],"id": string,"name": string,"phase": Database["public"]['Enums']["study_phase"],"profile": Database["public"]['Enums']["topic_profile"] | null,"sort_order": number
+                    "category": Database["public"]['Enums']["topic_category"],"court_only": boolean,"id": string,"name": string,"phase": Database["public"]['Enums']["study_phase"],"profile": Database["public"]['Enums']["topic_profile"] | null,"recency_window_years": number | null,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "category": Database["public"]['Enums']["topic_category"],"id": string,"name": string,"phase"?: Database["public"]['Enums']["study_phase"],"profile"?: Database["public"]['Enums']["topic_profile"] | null,"sort_order"?: number
+                    "category": Database["public"]['Enums']["topic_category"],"court_only"?: boolean,"id": string,"name": string,"phase"?: Database["public"]['Enums']["study_phase"],"profile"?: Database["public"]['Enums']["topic_profile"] | null,"recency_window_years"?: number | null,"sort_order"?: number
                   }
                   Update: {
-                    "category"?: Database["public"]['Enums']["topic_category"],"id"?: string,"name"?: string,"phase"?: Database["public"]['Enums']["study_phase"],"profile"?: Database["public"]['Enums']["topic_profile"] | null,"sort_order"?: number
+                    "category"?: Database["public"]['Enums']["topic_category"],"court_only"?: boolean,"id"?: string,"name"?: string,"phase"?: Database["public"]['Enums']["study_phase"],"profile"?: Database["public"]['Enums']["topic_profile"] | null,"recency_window_years"?: number | null,"sort_order"?: number
                   }
                   Relationships: [
                     
@@ -576,9 +608,9 @@ isOneToOne: false
                 }
           }
           Views: {
-            "v_topic_performance": {
+            "v_question_coverage": {
                   Row: {
-                    "answered": number | null,"firm_correct": number | null,"mastery_rate": number | null,"topic_id": string,"user_id": string
+                    "agency_kind": Database["public"]['Enums']["agency_kind"] | null,"annulled": boolean,"exam_board_id": string,"outdated": boolean | null,"question_count": number | null,"reviewed": boolean | null,"source": Database["public"]['Enums']["content_source"],"topic_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -594,7 +626,21 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "v_topic_priority"
       referencedColumns: ["topic_id"]
+    },{
+      foreignKeyName: "questions_exam_board_id_fkey"
+      columns: ["exam_board_id"]
+isOneToOne: false
+      referencedRelation: "exam_boards"
+      referencedColumns: ["id"]
     }
+                  ]
+                },"v_topic_performance": {
+                  Row: {
+                    "answered": number | null,"firm_correct": number | null,"mastery_rate": number | null,"topic_id": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
                   ]
                 },"v_topic_priority": {
                   Row: {
@@ -610,12 +656,17 @@ isOneToOne: false
             "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"import_question_batch":
+{ Args: { "p_ai_request_id": string,"p_paper": Json,"p_questions": Json }; Returns: {
+              "imported_count": number,"paper_id": string
+            }[]
+                           },
 "keepalive":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            }
           }
           Enums: {
-            "ai_mode": "off"|"manual"|"api","ai_request_status": "awaiting_response"|"imported"|"discarded","ai_request_type": "summary"|"questions"|"essay_grading"|"classification"|"cards","card_type": "question"|"concept","confidence_level": "guess"|"doubt"|"certain","content_source": "past_paper"|"ai_manual"|"ai_api"|"user"|"official","cycle_stage": "reading"|"questions"|"review","essay_type": "general_essay"|"technical_case_study"|"technical_question"|"technical_questions_and_case_study","item_status": "pending"|"done"|"skipped","material_type": "summary"|"link"|"note","question_format": "multiple_choice"|"true_false","session_type": "cycle"|"review"|"mock_exam"|"essay","study_phase": "pre_notice"|"post_notice","theme_preference": "system"|"light"|"dark","topic_category": "specific"|"general","topic_profile": "systems"|"infra"|"common"
+            "agency_kind": "court"|"other","ai_mode": "off"|"manual"|"api","ai_request_status": "awaiting_response"|"imported"|"discarded","ai_request_type": "summary"|"questions"|"essay_grading"|"classification"|"cards"|"paper_extraction","answer_key_status": "preliminary"|"final","card_type": "question"|"concept","confidence_level": "guess"|"doubt"|"certain","content_source": "past_paper"|"ai_manual"|"ai_api"|"user"|"official","cycle_stage": "reading"|"questions"|"review","essay_type": "general_essay"|"technical_case_study"|"technical_question"|"technical_questions_and_case_study","item_status": "pending"|"done"|"skipped","material_type": "summary"|"link"|"note","question_format": "multiple_choice"|"true_false","session_type": "cycle"|"review"|"mock_exam"|"essay","study_phase": "pre_notice"|"post_notice","theme_preference": "system"|"light"|"dark","topic_category": "specific"|"general","topic_profile": "systems"|"infra"|"common"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -735,7 +786,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "ai_mode": ["off", "manual", "api"],"ai_request_status": ["awaiting_response", "imported", "discarded"],"ai_request_type": ["summary", "questions", "essay_grading", "classification", "cards"],"card_type": ["question", "concept"],"confidence_level": ["guess", "doubt", "certain"],"content_source": ["past_paper", "ai_manual", "ai_api", "user", "official"],"cycle_stage": ["reading", "questions", "review"],"essay_type": ["general_essay", "technical_case_study", "technical_question", "technical_questions_and_case_study"],"item_status": ["pending", "done", "skipped"],"material_type": ["summary", "link", "note"],"question_format": ["multiple_choice", "true_false"],"session_type": ["cycle", "review", "mock_exam", "essay"],"study_phase": ["pre_notice", "post_notice"],"theme_preference": ["system", "light", "dark"],"topic_category": ["specific", "general"],"topic_profile": ["systems", "infra", "common"]
+            "agency_kind": ["court", "other"],"ai_mode": ["off", "manual", "api"],"ai_request_status": ["awaiting_response", "imported", "discarded"],"ai_request_type": ["summary", "questions", "essay_grading", "classification", "cards", "paper_extraction"],"answer_key_status": ["preliminary", "final"],"card_type": ["question", "concept"],"confidence_level": ["guess", "doubt", "certain"],"content_source": ["past_paper", "ai_manual", "ai_api", "user", "official"],"cycle_stage": ["reading", "questions", "review"],"essay_type": ["general_essay", "technical_case_study", "technical_question", "technical_questions_and_case_study"],"item_status": ["pending", "done", "skipped"],"material_type": ["summary", "link", "note"],"question_format": ["multiple_choice", "true_false"],"session_type": ["cycle", "review", "mock_exam", "essay"],"study_phase": ["pre_notice", "post_notice"],"theme_preference": ["system", "light", "dark"],"topic_category": ["specific", "general"],"topic_profile": ["systems", "infra", "common"]
           }
         }
 } as const

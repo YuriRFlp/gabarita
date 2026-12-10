@@ -30,6 +30,7 @@ export const PERSONAL_TABLES: readonly string[] = [
   'essays',
   'ai_requests',
   'exam_weights',
+  'external_results',
 ];
 
 /** Tables without user_id, reached through a personal parent. */

@@ -14,7 +14,7 @@ Fundação da aplicação concluída ([SPEC-001](docs/specs/SPEC-001-fundacao-da
 
 | Item | Situação |
 |---|---|
-| Taxonomia e matriz de incidência (14 editais, v0.2) | ✅ `data/seed/` |
+| Taxonomia e matriz de incidência (14 editais, v0.3) | ✅ `data/seed/` |
 | Schema do banco, RLS e testes pgTAP | ✅ `supabase/` |
 | Identidade visual e design system (direção "Folha de prova", ADR-010) | ✅ `public/brand/`, `design/` |
 | Fundação: Next.js, login, tema, casca, CI | ✅ SPEC-001 |
