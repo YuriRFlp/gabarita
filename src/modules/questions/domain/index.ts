@@ -1,4 +1,10 @@
-export { addDays, calendarDate, calendarYear, OLDEST_ALLOWED_DATE } from './calendar';
+export {
+  addDays,
+  calendarDate,
+  calendarDayStart,
+  calendarYear,
+  OLDEST_ALLOWED_DATE,
+} from './calendar';
 export * from './question-types';
 export {
   MAX_OPTIONS,
@@ -81,3 +87,14 @@ export {
   type OutdatedMarkValidationIssue,
   type OutdatedPattern,
 } from './outdated';
+export {
+  DEFAULT_GENERATED_QUANTITY,
+  MAX_GENERATED_QUANTITY,
+  MIN_GENERATED_QUANTITY,
+  decideGeneratedReview,
+  describeGeneratedRequestIssue,
+  validateGeneratedRequest,
+  type GeneratedRequestIssue,
+  type GeneratedReviewError,
+} from './generated-questions';
+export { rankTechnicalTopics } from './topic-ranking';
