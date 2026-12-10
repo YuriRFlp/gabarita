@@ -22,7 +22,7 @@ type SeedJson = {
   taxonomy: { specific: ReadonlyArray<SeedTopic>; general: ReadonlyArray<SeedTopic> };
 };
 
-const SEED_URL = new URL('../../data/seed/court_it_taxonomy_v0.2.json', import.meta.url);
+const SEED_URL = new URL('../../data/seed/court_it_taxonomy_v0.3.json', import.meta.url);
 
 function readSeed(): SeedJson {
   return JSON.parse(readFileSync(SEED_URL, 'utf8'));

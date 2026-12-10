@@ -26,7 +26,8 @@ select enum_has_labels('public', 'essay_type',
                              'technical_questions_and_case_study'], 'essay_type labels');
 select enum_has_labels('public', 'ai_mode', array['off', 'manual', 'api'], 'ai_mode labels');
 select enum_has_labels('public', 'ai_request_type',
-                       array['summary', 'questions', 'essay_grading', 'classification', 'cards'],
+                       array['summary', 'questions', 'essay_grading', 'classification', 'cards',
+                             'paper_extraction'],
                        'ai_request_type labels');
 select enum_has_labels('public', 'ai_request_status', array['awaiting_response', 'imported', 'discarded'],
                        'ai_request_status labels');

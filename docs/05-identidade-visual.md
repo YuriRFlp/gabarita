@@ -47,7 +47,7 @@ Decidida no [ADR-010](adr/ADR-010-direcao-visual-folha-de-prova.md) (SPEC-004): 
 | `radius-sm` / `radius-md` / `radius-lg` | De 6/10/16 px para 2/4/6 px |
 | `graphite-soft`, `ink-light`, `grid-light` | Mesmos valores; o texto de uso passou a citar rótulos curtos, cabeçalhos de coluna e a textura de grade |
 
-Os pares de cor da direção (item atual da barra e seu anel de foco, rótulo curto, régua, bolhas, filtro atual, aviso informativo, etiqueta de fase, painel do login sobre a textura) têm teste de contraste nos dois temas em `tests/design/contrast.test.ts`.
+Os pares de cor da direção (item atual da barra e seu anel de foco, rótulo curto, régua, bolhas, filtro atual, aviso informativo, etiqueta de fase, painel do login sobre a textura) têm teste de contraste nos dois temas em `tests/design/contrast.test.ts`. Com o banco de questões (SPEC-006) entraram os pares da alternativa selecionada, certa e errada (borda medida contra o fundo da página), da célula de lacuna e do código dentro da questão.
 
 ## Componentes
 
@@ -75,7 +75,16 @@ Os pares de cor da direção (item atual da barra e seu anel de foco, rótulo cu
 | Login | `gb-login` (`__panel`, `__promise`, `__sheet-rows`, `__row-number`, `__row-bubbles`, `__form`) | `src/app/(public)/login/page.tsx` |
 | Matriz de incidência | `gb-matrix-block`, `gb-matrix-legend`, `gb-matrix` e elementos | `modules/topics/components/IncidenceMatrix.tsx` |
 | Lista e detalhe do assunto | `gb-topic-map`, `gb-topic-filters`, `gb-topic-list`, `gb-topic-detail__*`, `gb-subtopics`, `gb-contributions`, `gb-detail-mastery`, `gb-back-link` | `modules/topics/components/` |
-| Option | `gb-option`, `gb-option--correct/wrong` | Ainda sem componente React; entra com a spec de questões |
+| Option (alternativa: rádio nativo com o rótulo inteiro clicável e o anel de foco nele; modo de correção estático, com ícone e texto) | `gb-option`, `gb-option__letter` (bolha), `__text`, `__status`, `gb-option--selected/static/correct/wrong` | `shared/ui/Option.tsx` (`mode="review"` para a correção; alternativas de uma questão num `fieldset` com `legend`) |
+| TextareaField (campo de texto longo, com fonte de código e contador opcionais) | `gb-field`, `gb-field__input`, `gb-field__textarea`, `gb-field__textarea--code`, `gb-field__counter` | `shared/ui/TextareaField.tsx` (o contador usa `CountedTextarea.tsx`) |
+| CopyButton (copia um texto e anuncia o resultado; sem JavaScript não aparece, então o texto fica também num campo selecionável) | `gb-copy-button`, `__status` (`--copied`, `--failed`) | `shared/ui/CopyButton.tsx` |
+| ConfidencePicker (rádios "Chute", "Dúvida", "Certeza"; a marcada tem fundo `ink` e ícone de check) | `gb-confidence`, `__legend`, `__option`, `__hint`, `gb-confidence--invalid` (usa `gb-segmented`) | `shared/ui/ConfidencePicker.tsx` |
+| Ações de estado vazio (várias saídas, empilhadas no celular) | `gb-empty-state__actions` | Passadas em `action` do `EmptyState` |
+| Folha da questão | `gb-question-sheet`, `__origin`, `__origin-text`, `__support`, `__stem`, `__legend`, `__options` | `modules/questions/components/` (SPEC-006) |
+| Correção da questão | `gb-answer-feedback`, `__status` (`--correct`, `--wrong`; sem modificador para "Em branco"), `__detail`, `__key`, `__commentary`, `__title`, `__origin` | `modules/questions/components/` (SPEC-006) |
+| Filtros da prática (`<details>` recolhido abaixo de 1024 px) | `gb-practice-filters`, `__current`, `__chevron`, `__body`, `__legend`, `__boards`, `__note` | `modules/questions/components/` (SPEC-006) |
+| Cobertura e lacunas (lacuna com marca-texto, número em negrito e texto "abaixo da meta" para leitor de tela; a região rola sozinha, com a coluna do assunto fixa, e precisa de `tabindex="0"`, `role="region"` e rótulo) | `gb-coverage`, `__table`, `__extra`, `__cell--gap`, `gb-coverage-gaps`, `__item`, `__actions` | `modules/questions/components/` (SPEC-006) |
+| Passos da importação (o atual com `aria-current="step"`) | `gb-import-steps` | `modules/questions/components/` (SPEC-006) |
 
 `Bubble`, `MasteryMeter`, `Tag`, `EmptyState`, `PriorityValue`, `FilterGroup` e o estado `info` do Notice entraram com a SPEC-004. Os nomes de tokens e classes seguem o glossário (`docs/08-glossario.md`). Novos componentes do MVP seguem os mesmos tokens e entram em `design/` antes de irem para o código.
 

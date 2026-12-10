@@ -57,6 +57,36 @@ Tradução fixa dos termos usados no código, no banco e no design system (ADR-0
 | contribuição (de um concurso para a prioridade) | contribution | peso_alvo × incidência (SPEC-004) |
 | taxa de acerto firme | firm correct rate | `firm_correct` / `answered` (SPEC-004) |
 | retenção média | average retention | Média da retrievability dos cartões do assunto (SPEC-004); `null` quando o assunto não tem cartões |
+| tipo do órgão | agency kind (`agency_kind`: `court`, `other`) | `court` = órgão do Poder Judiciário, inclusive conselhos (CNJ, CJF, CSJT); `other` = demais órgãos; tribunal de contas é `other` (SPEC-006, ADR-014) |
+| banco de questões | question bank | Módulo `questions`; rota `/questions` (SPEC-006) |
+| extração de prova | paper extraction (`paper_extraction`) | Valor de `ai_request_type` |
+| questão inédita | generated question | Gerada por IA para uma lacuna; `source` `ai_manual` ou `ai_api` |
+| revisada (inédita conferida pelo dono) | `reviewed_at` | Não confundir com `review_logs` (revisão FSRS) |
+| amostra de conferência | check sample | `sampleSize`, `pickCheckSample` |
+| questão pulada | skipped question (`skipped`) | Motivos `figure`, `general_topic` (questão de assunto geral pulada), `other` |
+| lote de importação | import batch | `PaperBatch`, `GeneratedBatch` |
+| prova importada já existente | `paper_exists` | |
+| cobertura, lacuna, meta de cobertura | coverage, coverage gap, coverage target | `buildCoverage`; meta padrão 30 |
+| prioridade por banca | board priority | Σ peso efetivo × incidência nos concursos ativos da banca (`computeBoardPriority`) |
+| assunto exclusivo de tribunal | `court_only` | Coluna de `topics` |
+| janela de recência | `recency_window_years` | Coluna de `topics` |
+| origem do comentário | `commentary_source` | Coluna de `questions` (enum `content_source`) |
+| prática (por assunto) | practice | Rota `/questions/practice` |
+| camada da prática (tribunais; tribunais e outros órgãos) | practice layer (`PracticeLayer`: `courts`, `all_agencies`) | |
+| deixar em branco | blank | Só em Certo/Errado |
+| resultado externo | external result (`external_results`) | Questões resolvidas em outras plataformas, lançadas por assunto, sem enunciado |
+| plataforma | `platform` | Texto livre do resultado externo |
+| acertos no chute | `guessed_correct_count` | |
+| data da resolução | `answered_on` | Dia do calendário de Brasília |
+| volume de questões | question volume | `summarizeVolume` (7 e 30 dias) |
+| questão desatualizada | outdated question (`outdated_at`, `outdated_reason`, `outdated_replaced_by`) | Marca do dono, independente de anulada (SPEC-006 § 10) |
+| norma que substitui | replaced by (`outdated_replaced_by`, `replacedBy`) | |
+| estado do gabarito | answer key status (`answer_key_status`: `preliminary`, `final`) | Coluna de `papers` |
+| gabarito preliminar / definitivo | preliminary / final answer key | |
+| detalhe da prova | paper detail | Rota `/questions/papers/[paperId]` |
+| auditoria de desatualizadas | outdated audit | `npm run bank:audit-outdated` |
+| candidata (a desatualizada) | outdated candidate | `findOutdatedCandidates` |
+| padrão de norma | outdated pattern | `OUTDATED_PATTERNS` |
 
 ## Banco
 
@@ -75,6 +105,8 @@ Tradução fixa dos termos usados no código, no banco e no design system (ADR-0
 | `questao_assuntos` | `question_topics` |
 | `configuracoes` | `settings` |
 | (nova, SPEC-005) | `exam_weights` |
+| (nova, SPEC-006) | `external_results` |
+| (nova, SPEC-006) | `v_question_coverage` |
 | `sessoes_estudo` | `study_sessions` |
 | `itens_cronograma` | `schedule_items` |
 | `simulados` | `mock_exams` |
@@ -109,6 +141,9 @@ Políticas: `dono_<tabela>` → `owner_<table>`; `autenticado_<tabela>` → `aut
 | `tipo_solicitacao_ia` | `ai_request_type` | `resumo`→`summary`, `questoes`→`questions`, `correcao_discursiva`→`essay_grading`, `classificacao`→`classification`, `cartoes`→`cards` |
 | `status_solicitacao_ia` | `ai_request_status` | `aguardando_resposta`→`awaiting_response`, `importada`→`imported`, `descartada`→`discarded` |
 | `preferencia_tema` | `theme_preference` | `sistema`→`system`, `claro`→`light`, `escuro`→`dark` |
+| (novo, SPEC-006) | `agency_kind` | `court`, `other` |
+| (novo, SPEC-006 § 10) | `answer_key_status` | `preliminary`, `final` |
+| `tipo_solicitacao_ia` (valor novo, SPEC-006) | `ai_request_type` | `paper_extraction` |
 
 ### Colunas
 Colunas com o mesmo nome em várias tabelas usam sempre a mesma tradução. `id`, `user_id`, `url`, `prompt`, `status` e as colunas FSRS (`due`, `stability`…) não mudam.
@@ -249,6 +284,9 @@ Termos novos da direção visual "Folha de prova" e do mapa do edital (SPEC-004 
 | grupo de filtros | `FilterGroup`; classes `gb-filter-group`, `gb-filter-group__label` (as opções reutilizam `gb-segmented`) |
 | valor de prioridade | `PriorityValue`; classes `gb-priority`, `__bar`, `__fill` |
 | matriz de incidência (estilos) | `gb-matrix-block`, `gb-matrix-legend`, `gb-matrix` (`__table`, `__caption`, `__corner`, `__exam`, `__weight`, `__topic`, `__cell`) |
+| alternativa (componente, SPEC-006) | `Option` (`mode="review"`; `result`: `correct`, `wrong`); `gb-option__letter`, `gb-option--selected`, `--static` |
+| campo de texto longo, botão de copiar, escolha de confiança | `TextareaField` (`gb-field__textarea`), `CopyButton` (`gb-copy-button`), `ConfidencePicker` (`gb-confidence`) |
+| folha da questão, correção, filtros da prática, cobertura, lacunas, passos da importação (estilos) | `gb-question-sheet`, `gb-answer-feedback`, `gb-practice-filters`, `gb-coverage`, `gb-coverage-gaps`, `gb-import-steps` |
 | mapa do edital (estilos) | `gb-topic-map` (`__count`), `gb-topic-filters`, `gb-topic-list` (`__name`, `__count`, `__tags`), `gb-topic-detail__*`, `gb-subtopics`, `gb-contributions`, `gb-detail-mastery`, `gb-back-link` |
 
 ## Scripts e arquivos
@@ -262,4 +300,5 @@ Termos novos da direção visual "Folha de prova" e do mapa do edital (SPEC-004 
 | `data/seed/taxonomia_tribunais_ti_v0.1.json` | `data/seed/court_it_taxonomy_v0.1.json` |
 | `supabase/migrations/20261116000000_schema_inicial.sql` | `20261116000000_initial_schema.sql` |
 | `supabase/migrations/20261117000000_tema_configuracoes.sql` | `20261117000000_settings_theme.sql` |
+| (novo, SPEC-006 § 10) npm | `bank:audit-outdated` (`scripts/audit-outdated.ts`) |
 | npm `format:verificar`, `test:cobertura`, `db:iniciar`, `db:parar`, `e2e:usuario` | `format:check`, `test:coverage`, `db:start`, `db:stop`, `e2e:user` |

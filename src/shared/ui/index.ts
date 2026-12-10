@@ -15,3 +15,11 @@ export { SelectField, type SelectFieldProps } from './SelectField';
 export { CheckboxField, type CheckboxFieldProps } from './CheckboxField';
 export { DismissibleNotice, type DismissibleNoticeProps } from './DismissibleNotice';
 export { useHydrated } from './use-hydrated';
+export { Option, type OptionProps } from './Option';
+export { TextareaField, type TextareaFieldProps } from './TextareaField';
+export { CopyButton, type CopyButtonProps } from './CopyButton';
+export {
+  ConfidencePicker,
+  type ConfidenceChoice,
+  type ConfidencePickerProps,
+} from './ConfidencePicker';
