@@ -93,6 +93,8 @@ supabase/tests/               pgTAP (RLS, restrições, visões)
 - Toda tabela nova tem RLS ativa e política conforme ADR-014 § A.2 (que substitui o ADR-005), com teste pgTAP.
 - Toda tabela nova é classificada em exatamente uma classe (pessoal, filha, referência ou interna) em `scripts/public-tables.ts` e no teste de catálogo de `supabase/tests/rls.test.sql`; sem isso o teste falha. Tabela pessoal tem `user_id` com FK para `auth.users` `on delete cascade`; tabela de referência só tem política de `select` (SPEC-007).
 - Visões com `security_invoker = true`.
+- Função que grava dado de referência a partir de script é executada só pelo dono do banco (`execute` revogado de todos os outros papéis; exceção ao ADR-021 registrada no ADR-026).
+- Código de domínio que um script executa direto pelo Node importa os vizinhos com a extensão `.ts`.
 - `service_role` nunca no código da aplicação.
 - Após mudar o schema: regenerar tipos e atualizar `docs/03-modelo-de-dados.md`.
 

@@ -51,4 +51,4 @@ Cada interação fica registrada em `ai_requests`, com prompt, resposta bruta e 
 
 - **Chaves de API** nunca no front-end nem no repositório; apenas em variável de ambiente do servidor.
 - **RLS** ativa em todas as tabelas (ver ADR-014, que substitui o ADR-005).
-- **Chave `service_role` do Supabase** usada somente em scripts locais de carga, nunca na aplicação.
+- **Senha do banco** usada só na sessão do terminal, por scripts locais (migração, backup e carga do banco de questões, ADR-008 e ADR-026). A chave `service_role` do Supabase não é usada, na aplicação nem nos scripts.

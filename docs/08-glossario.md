@@ -67,6 +67,10 @@ Tradução fixa dos termos usados no código, no banco e no design system (ADR-0
 | tipo do órgão | agency kind (`agency_kind`: `court`, `other`) | `court` = órgão do Poder Judiciário, inclusive conselhos (CNJ, CJF, CSJT); `other` = demais órgãos; tribunal de contas é `other` (SPEC-006, ADR-020) |
 | banco de questões | question bank | Módulo `questions`; rota `/questions` (SPEC-006) |
 | extração de prova | paper extraction (`paper_extraction`) | Valor de `ai_request_type` |
+| carga do banco de questões | question bank load (`questions:load`) | Só pelo dono, por script local (SPEC-022) |
+| chave de origem da prova | `source_key` | `id` do arquivo de prova |
+| plano de carga | load plan (`PaperLoadPlan`) | O que fazer com cada prova |
+| fonte oficial | official source | Domínio da banca ou do órgão (ADR-018) |
 | questão inédita | generated question | Descartada ([ADR-018](adr/ADR-018-licenca-do-banco-de-questoes.md), SPEC-006 Emenda 2); os valores continuam no banco |
 | revisada (inédita conferida pelo dono) | `reviewed_at` | Não confundir com `review_logs` (revisão FSRS) |
 | amostra de conferência | check sample | `sampleSize`, `pickCheckSample` |
