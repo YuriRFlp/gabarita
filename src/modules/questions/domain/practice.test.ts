@@ -315,13 +315,13 @@ describe('resolveDefaultPracticeFilter — CA-32 (rule d)', () => {
     });
   });
 
-  it('uses the boards with priority above 0 when the notice is not published', () => {
+  it('uses every board, by priority, when the notice is not published', () => {
     const filter = resolveDefaultPracticeFilter({
       topic: TOPIC,
       target: { examId: 'trt99', examBoardId: 'vunesp', noticePublished: false },
       boardPriorities,
     });
-    expect(filter.examBoardIds).toEqual(['fcc', 'cebraspe']);
+    expect(filter.examBoardIds).toEqual(['fcc', 'cebraspe', 'vunesp']);
   });
 
   it('uses every board when none has priority, without a target exam', () => {

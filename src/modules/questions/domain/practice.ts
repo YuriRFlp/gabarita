@@ -161,9 +161,9 @@ export function pickNextQuestion(
 }
 
 /**
- * Rule d (CA-32): with a target exam whose notice is published, only its board; otherwise every board
- * with board priority above 0 for the topic, or all boards when none has. `boardPriorities` must list
- * every exam board (0 included): its keys are the universe of boards. Always layer 1 and no year.
+ * Rule d (CA-32, amendment 3): with a target exam whose notice is published, only its board;
+ * otherwise every board, by priority. `boardPriorities` must list every exam board (0 included):
+ * its keys are the universe of boards. Always layer 1 and no year.
  */
 export function resolveDefaultPracticeFilter(input: {
   topic: PracticeTopic;
@@ -173,9 +173,8 @@ export function resolveDefaultPracticeFilter(input: {
   const base = { topicId: input.topic.id, layer: 'courts' as const, sinceYear: null };
   if (input.target?.noticePublished) return { ...base, examBoardIds: [input.target.examBoardId] };
 
-  const all = [...input.boardPriorities].sort(
-    ([idA, a], [idB, b]) => b - a || Number(idA > idB) - Number(idA < idB),
-  );
-  const prioritized = all.filter(([, priority]) => priority > 0).map(([id]) => id);
-  return { ...base, examBoardIds: prioritized.length > 0 ? prioritized : all.map(([id]) => id) };
+  const all = [...input.boardPriorities]
+    .sort(([idA, a], [idB, b]) => b - a || Number(idA > idB) - Number(idA < idB))
+    .map(([id]) => id);
+  return { ...base, examBoardIds: all };
 }
