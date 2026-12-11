@@ -1,6 +1,6 @@
 # SPEC-022 — Carga do banco de questões por script local
 
-**Status:** em-implementacao · **Criada:** 2026-12-11 · **Atualizada:** 2026-12-11
+**Status:** concluida · **Criada:** 2026-12-11 · **Atualizada:** 2026-12-11
 **Módulo:** `scripts/question-bank/` (novo), `src/modules/questions` (domínio e esquema do arquivo), `supabase/` (migração e pgTAP) · **ADRs relacionados:** ADR-008, ADR-014, ADR-018, ADR-021, ADR-023, ADR-025, [ADR-026](../adr/ADR-026-carga-do-banco-de-questoes-pela-conexao-do-dono.md) (aceito)
 
 ## 1. Objetivo
@@ -299,3 +299,4 @@ Nenhuma tela. A interface é o terminal, em português:
 | 2026-12-11 | Aprovada pelo dono com as recomendações de Q1 a Q6; ADR-026 aceito. |
 | 2026-12-11 | Implementação, três ajustes: o alvo remoto exige o certificado raiz do Supabase em `supabase/prod-ca-2021.crt` para verificar o servidor; o código de saída é 1 se alguma prova ficar bloqueada, também fora do `--check`; `load_exam_paper` exige `source_key` (`22023`). |
 | 2026-12-11 | Correção da fixture P2 (§ 4): provas de bancas diferentes não geram o mesmo `content_hash`. O plano `nothing_to_load` passou a levar `alreadyInBank`. |
+| 2026-12-11 | Concluída. Primeira carga (CA-19), no local e em produção, pelo runbook: 5 provas e 304 questões (STJ Sistemas 71, STJ Suporte 59, TJMG 26 com 2 desatualizadas, TRF-6 78, TSE 70), contagens conferidas no SQL Editor; conexão remota com o certificado verificado. As outras 6 provas ficam para quando tiverem fonte oficial (Q1) ou, no caso da técnico-administrativa, fora (SPEC-016 Q3). |
