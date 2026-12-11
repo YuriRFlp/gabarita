@@ -1149,6 +1149,8 @@ O doc 04 (§ prática, "Filtro padrão") muda junto com o código de CA-32, no m
 
 Entregas, um PR cada: (1) prática, correção, menu, links no detalhe do assunto e jornada 2; (2) resultados externos e volume; (3) banco, cobertura, detalhe da prova, exportação e jornada 10. O link "Lançar resultado externo" entra na entrega 2, junto com a tela. Até a entrega 3, `/questions` redireciona para a prática, para o item "Questões" não levar a uma página inexistente.
 
+A parte de resultados externos da jornada 10 entra na entrega 2 em `journey-10-external-results.spec.ts`; a entrega 3 acrescenta `journey-10-question-bank.spec.ts` (ou junta os dois).
+
 ### 12.6 Histórico
 | Data | Mudança |
 |---|---|
