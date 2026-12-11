@@ -1,6 +1,6 @@
-# ADR-016 — Skills de estudo como parte do modo manual de IA
+# ADR-022 — Skills de estudo como parte do modo manual de IA
 
-**Status:** aceito · **Data:** 2026-11-30 · **Complementa:** [ADR-002](ADR-002-modos-de-ia.md) · **Origem:** [SPEC-007](../specs/SPEC-007-extracao-e-importacao-de-arquivos-de-prova.md), [SPEC-008](../specs/SPEC-008-correcao-de-discursivas-por-skill.md), [SPEC-009](../specs/SPEC-009-tutor-de-erros-por-skill.md)
+**Status:** aceito · **Data:** 2026-11-30 · **Complementa:** [ADR-002](ADR-002-modos-de-ia.md) · **Origem:** [SPEC-016](../specs/SPEC-016-extracao-e-importacao-de-arquivos-de-prova.md), [SPEC-017](../specs/SPEC-017-correcao-de-discursivas-por-skill.md), [SPEC-018](../specs/SPEC-018-tutor-de-erros-por-skill.md)
 
 ## Contexto
 O ADR-002 define o modo `manual`: a plataforma gera o prompt, o dono cola no chat do Claude e importa a resposta; cada interação fica em `ai_requests` (`prompt not null`, `raw_response`, `status`). A SPEC-006 já segue esse fluxo na extração de provas e nas inéditas.
@@ -21,7 +21,7 @@ Três atritos com o ADR-002: (1) o prompt não é mais gerado inteiro pela plata
    - A1: `.claude/skills/exam-extractor/` (skill do Claude Code, versionada).
    - A2 e A3: `ai/skills/<nome>/SKILL.md` (+ `examples/`), versionadas; `npm run skills:pack` gera `dist/skills/<nome>.zip` (pasta já ignorada pelo Git) para enviar ao Claude.
    - Instruções em português; nomes de pastas, arquivos e chaves do JSON em inglês (ADR-007).
-7. **Tipos de solicitação:** A1 usa `paper_extraction` (SPEC-006); A2 usa `essay_grading` (existente); A3 usa o valor novo `error_tutoring` (SPEC-009), porque a saída mistura explicação e cartões e a trilha de auditoria precisa distinguir.
+7. **Tipos de solicitação:** A1 usa `paper_extraction` (SPEC-006); A2 usa `essay_grading` (existente); A3 usa o valor novo `error_tutoring` (SPEC-018), porque a saída mistura explicação e cartões e a trilha de auditoria precisa distinguir.
 
 ## Alternativas consideradas
 - **Quarto modo de IA `skill`:** misturaria "onde roda" com "se a IA está ligada"; o modo `off` teria de desligar dois modos; nenhuma regra muda de fato entre manual e skill.
@@ -34,5 +34,5 @@ Três atritos com o ADR-002: (1) o prompt não é mais gerado inteiro pela plata
 - O doc 02 (§ Modos de IA) ganha uma linha: no modo manual, as instruções podem vir de uma skill versionada; a plataforma continua gerando o pacote de entrada e importando a saída.
 - A versão da skill aparece em cada `ai_requests`, o que permite saber qual instrução produziu uma nota ou um cartão.
 - Um teste por skill amarra exemplo e esquema; o CI pega a divergência.
-- O repositório é público: exemplos e instruções nunca trazem questão real, redação real nem dado pessoal (ver ADR-019).
+- O repositório é público: exemplos e instruções nunca trazem questão real, redação real nem dado pessoal (ver ADR-025).
 - Se o modo `api` vier, a mesma divisão serve: as instruções da skill viram o *system prompt* e o pacote de entrada vira a mensagem.

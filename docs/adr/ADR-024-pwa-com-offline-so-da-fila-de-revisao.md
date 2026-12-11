@@ -1,6 +1,6 @@
-# ADR-018 — PWA com offline só da fila de revisão e sincronização idempotente
+# ADR-024 — PWA com offline só da fila de revisão e sincronização idempotente
 
-**Status:** aceito · **Data:** 2026-11-30 · **Origem:** [SPEC-012](../specs/SPEC-012-revisao-no-celular-pwa.md)
+**Status:** aceito · **Data:** 2026-11-30 · **Origem:** [SPEC-021](../specs/SPEC-021-revisao-no-celular-pwa.md)
 
 ## Contexto
 O dono quer revisar cartões no celular, inclusive sem conexão (ônibus, metrô), com o Gabarita instalado na tela inicial. A aplicação é Next.js 16 (App Router), renderizada no servidor, com sessão do Supabase em cookies (`@supabase/ssr`), `proxy.ts` que barra quem não tem sessão e RLS como única autorização (ADR-005). Não há cliente do Supabase no navegador. O ADR-001 descartou IndexedDB como **armazenamento principal**; aqui ele seria só um cache temporário.
@@ -11,7 +11,7 @@ A documentação do Next 16 (`node_modules/next/dist/docs/01-app/02-guides/progr
 1. **Escopo do offline:** só a fila de revisão (`/review`). O resto da aplicação exige rede e mostra o aviso de sem conexão.
 2. **Service worker escrito à mão** (`public/sw.js`, poucas dezenas de linhas), com três regras: arquivos de `/_next/static/` com *cache-first* (são imutáveis); o documento de `/review` com *network-first* e cópia em cache; nada mais é guardado (nenhuma resposta de rota de dados, nenhuma página com dado pessoal). Cabeçalho `Cache-Control: no-cache` para `/sw.js`.
 3. **Dados offline em IndexedDB**, não no Cache Storage: um retrato da fila (próximos cartões vencidos, com frente, verso ou questão, e os parâmetros FSRS do usuário), o `userId` dono do retrato e a fila de eventos pendentes.
-4. **Servidor como autoridade do FSRS.** Offline, o cliente calcula o próximo estado só para a tela, com o mesmo domínio puro. Ao reconectar, envia **eventos** (`id` uuid gerado no cliente, `cardId`, `rating`, `reviewedAt`) para um Route Handler (`POST /review/sync`) que valida com Zod, recalcula o estado com `ts-fsrs` a partir do estado gravado e escreve `review_logs` e `cards` numa função SQL `security invoker` (ADR-015).
+4. **Servidor como autoridade do FSRS.** Offline, o cliente calcula o próximo estado só para a tela, com o mesmo domínio puro. Ao reconectar, envia **eventos** (`id` uuid gerado no cliente, `cardId`, `rating`, `reviewedAt`) para um Route Handler (`POST /review/sync`) que valida com Zod, recalcula o estado com `ts-fsrs` a partir do estado gravado e escreve `review_logs` e `cards` numa função SQL `security invoker` (ADR-021).
 5. **Idempotência:** o `id` do evento é o `review_logs.id`; reenviar o mesmo evento não grava nada de novo (`on conflict (id) do nothing`) e devolve o mesmo resultado.
 6. **Regra de conflito:** por cartão, os eventos são aplicados em ordem de `reviewedAt`. Evento com `reviewedAt` menor ou igual ao `cards.last_review` gravado (o cartão foi revisado depois, em outro aparelho) é **recusado**: não grava log nem muda o cartão, e volta como "revisão ignorada" na resposta, contada na tela. Sem "último a chegar vence" e sem mesclagem.
 7. **Segurança:** nenhuma chave além da publicável chega ao navegador (e a fila nem a usa: sincroniza pelo servidor, com a sessão em cookie e a RLS de `cards` e `review_logs`). Sair da conta apaga o IndexedDB e o Cache Storage do Gabarita; retrato de outro `userId` é apagado ao abrir. `/manifest.webmanifest`, `/sw.js` e os ícones ficam fora do `proxy.ts`.

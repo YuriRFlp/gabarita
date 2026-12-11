@@ -71,7 +71,7 @@ function questionJson(question: ImportBatchQuestion): Json {
   };
 }
 
-/** Writes the whole batch in one transaction through import_question_batch (ADR-015). */
+/** Writes the whole batch in one transaction through import_question_batch (ADR-021). */
 export async function importQuestionBatch(
   client: DbClient,
   input: {

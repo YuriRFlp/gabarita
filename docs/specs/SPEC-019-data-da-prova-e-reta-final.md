@@ -1,4 +1,4 @@
-# SPEC-010 — Data da prova e reta final
+# SPEC-019 — Data da prova e reta final
 
 **Status:** aprovada · **Criada:** 2026-11-30 · **Atualizada:** 2026-11-30
 **Módulo:** `src/modules/settings` (campo e formulário), `src/modules/review/domain` (teto de intervalo, puro) · **ADRs relacionados:** ADR-003, ADR-005, ADR-011
@@ -24,7 +24,7 @@ Registrar a data da prova do concurso-alvo e, a partir dela, garantir que nenhum
 - Texto das regras no doc 04 (§ 5.5).
 
 **Fora (vai para as specs dos módulos, com estes pontos de integração):**
-- **Módulo 3 (revisão):** a cada revisão, montar o agendador com `maximum_interval = examIntervalCap(...)` e passar o `due` resultante por `capDueBeforeExam`; ao salvar ou mudar a data, aplicar `pullCardsBeforeExam` aos cartões do usuário (uma função SQL de escrita em lote, ADR-015); levar a data ao retrato offline (SPEC-012).
+- **Módulo 3 (revisão):** a cada revisão, montar o agendador com `maximum_interval = examIntervalCap(...)` e passar o `due` resultante por `capDueBeforeExam`; ao salvar ou mudar a data, aplicar `pullCardsBeforeExam` aos cartões do usuário (uma função SQL de escrita em lote, ADR-021); levar a data ao retrato offline (SPEC-021).
 - **Módulo 4 (ciclo):** usar `examPhase` para bloquear assuntos novos e trocar o teto de revisões na reta final.
 - **Módulo 5 (simulados):** frequência de simulados na reta final.
 
@@ -82,7 +82,7 @@ export function pullCardsBeforeExam<T extends { id: string; due: Date }>(
 
 ### 5.3 Banco
 ```sql
--- Exam date of the target exam; caps FSRS intervals and drives the final stretch (SPEC-010).
+-- Exam date of the target exam; caps FSRS intervals and drives the final stretch (SPEC-019).
 alter table settings add column target_exam_date date;
 alter table settings add constraint settings_exam_date_requires_target
   check (target_exam_id is not null or target_exam_date is null);

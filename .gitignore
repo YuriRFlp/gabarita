@@ -70,5 +70,5 @@ desktop.ini
 # Secrets
 secrets
 
-# Question bank: exam content stays local, never in this public repository (ADR-019)
+# Question bank: exam content stays local, never in this public repository (ADR-025)
 data/question-bank/

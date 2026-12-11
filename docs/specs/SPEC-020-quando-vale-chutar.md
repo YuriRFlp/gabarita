@@ -1,4 +1,4 @@
-# SPEC-011 — Quando vale chutar no Certo/Errado
+# SPEC-020 — Quando vale chutar no Certo/Errado
 
 **Status:** aprovada · **Criada:** 2026-11-30 · **Atualizada:** 2026-11-30
 **Módulo:** `src/modules/questions/domain` (função pura); bloco no painel de desempenho (módulo 7, futuro) · **ADRs relacionados:** ADR-006

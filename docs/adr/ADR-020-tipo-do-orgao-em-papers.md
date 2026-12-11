@@ -1,4 +1,4 @@
-# ADR-014 — Tipo do órgão da prova como coluna em `papers`
+# ADR-020 — Tipo do órgão da prova como coluna em `papers`
 
 **Status:** aceito · **Data:** 2026-11-20 · **Origem:** [SPEC-006](../specs/SPEC-006-banco-de-questoes.md) § 2.2 (lacuna a)
 

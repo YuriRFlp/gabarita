@@ -1,7 +1,7 @@
-# SPEC-012 — Revisão no celular como PWA, com fila offline
+# SPEC-021 — Revisão no celular como PWA, com fila offline
 
 **Status:** aprovada · **Criada:** 2026-11-30 · **Atualizada:** 2026-11-30
-**Módulo:** `src/app/manifest.ts`, `public/sw.js`, `src/modules/review` (fila offline e sincronização), `src/proxy.ts`, `src/modules/auth` · **ADRs relacionados:** ADR-001, ADR-003, ADR-005, ADR-010, ADR-015, [ADR-018](../adr/ADR-018-pwa-com-offline-so-da-fila-de-revisao.md) (proposto)
+**Módulo:** `src/app/manifest.ts`, `public/sw.js`, `src/modules/review` (fila offline e sincronização), `src/proxy.ts`, `src/modules/auth` · **ADRs relacionados:** ADR-001, ADR-003, ADR-005, ADR-010, ADR-021, [ADR-024](../adr/ADR-024-pwa-com-offline-so-da-fila-de-revisao.md) (proposto)
 
 ## 1. Objetivo
 Instalar o Gabarita na tela inicial do celular e revisar a fila de cartões sem conexão, com as revisões registradas no aparelho e sincronizadas ao voltar a rede, sem duplicar e sem perder a revisão feita em outro aparelho.
@@ -10,20 +10,20 @@ Instalar o Gabarita na tela inicial do celular e revisar a fila de cartões sem 
 | Regra | Origem | Interpretação |
 |---|---|---|
 | Fila de revisão, notas 1 a 4, `cards` e `review_logs` | doc 04 § Revisão (FSRS); ADR-003 | **Depende do módulo 3**, que não existe (`src/modules` só tem `auth`, `settings`, `topics`; `ts-fsrs` não instalado). Esta spec só pode ser implementada depois dele (pergunta Q1). |
-| Teto de intervalo pela data da prova | SPEC-010 | O retrato offline leva a data da prova; o servidor aplica o teto ao sincronizar. |
+| Teto de intervalo pela data da prova | SPEC-019 | O retrato offline leva a data da prova; o servidor aplica o teto ao sincronizar. |
 | RLS como única autorização | ADR-005 | `review_logs` tem RLS pelo dono do cartão (`owner_review_logs`, via `cards.user_id`); a sincronização usa o cliente do servidor com a sessão do cookie. |
 | Só a URL e a chave publicável no navegador | doc 06 § Segurança | A fila offline nem usa a chave: sincroniza pelo servidor. |
-| Escrita atômica em várias linhas por função SQL | ADR-015 | `apply_review_events`. |
+| Escrita atômica em várias linhas por função SQL | ADR-021 | `apply_review_events`. |
 | Mobile-first, AA, ícones da marca | doc 06 § Interface; doc 05; `public/brand/` | Ícones novos entram em `design/` e `public/brand/` antes do código (§ 5.4). |
 
 ## 3. Escopo
 **Dentro:**
 - Manifesto (`app/manifest.ts`): nome "Gabarita", `short_name` "Gabarita", `start_url` `/review`, `display` `standalone`, `lang` `pt-BR`, `theme_color` e `background_color` dos tokens (§ 5.4), ícones 192, 512 e 512 *maskable*.
-- Service worker à mão (`public/sw.js`), conforme ADR-018; registro só em produção e em `/review`.
+- Service worker à mão (`public/sw.js`), conforme ADR-024; registro só em produção e em `/review`.
 - `proxy.ts` e `decideAccess`: `/manifest.webmanifest`, `/sw.js` e os ícones ficam fora do controle de sessão (hoje o `matcher` só exclui `brand/` e extensões de imagem; `/sw.js` e o manifesto seriam redirecionados para o login).
 - Retrato da fila em IndexedDB: `GET /review/offline-snapshot` (Route Handler) devolve os próximos cartões vencidos até amanhã ao fim do dia (limite [100]), com frente/verso ou a questão, os parâmetros FSRS do usuário e a data da prova.
 - Revisão offline: tela de revisão lê do IndexedDB quando sem rede, grava eventos pendentes, mostra "N revisões aguardando envio".
-- Sincronização: `POST /review/sync` com os eventos; idempotente; conflito pela regra do ADR-018; ao reconectar, ao abrir a fila e por botão "Enviar agora".
+- Sincronização: `POST /review/sync` com os eventos; idempotente; conflito pela regra do ADR-024; ao reconectar, ao abrir a fila e por botão "Enviar agora".
 - Limpeza: sair da conta apaga IndexedDB e Cache Storage; retrato de outro usuário é apagado ao abrir.
 
 **Fora:**
@@ -54,10 +54,10 @@ Instalar o Gabarita na tela inicial do celular e revisar a fila de cartões sem 
 | domain | `src/modules/review/domain/offline-sync.ts` (+ teste) | Criar | `reconcileReviewEvents` (ordem, `stale`, `already_applied`), tipos de evento e retrato |
 | domain | `src/modules/review/domain/offline-queue.ts` (+ teste) | Criar | Operações puras sobre a fila local (CA-10) |
 | data | `src/modules/review/data/review-sync-repository.ts` (+ `.int.test.ts`) | Criar | Ler cartões e estado; `applyReviewEvents` (`rpc`); retrato |
-| actions | `src/modules/review/actions/review-sync-schema.ts` (+ teste), `sync-review-events.ts`, `get-offline-snapshot.ts` (+ `.int.test.ts`) | Criar | Zod; recalcula FSRS no servidor (com teto da SPEC-010); leitor do retrato |
+| actions | `src/modules/review/actions/review-sync-schema.ts` (+ teste), `sync-review-events.ts`, `get-offline-snapshot.ts` (+ `.int.test.ts`) | Criar | Zod; recalcula FSRS no servidor (com teto da SPEC-019); leitor do retrato |
 | components | `OfflineReviewProvider.tsx`, `PendingSyncNotice.tsx`, `OfflineNotice.tsx` (+ testes); `src/shared/utils/idb.ts` (IndexedDB sem dependência) | Criar | Cliente: retrato, fila, envio |
 | app | `src/app/manifest.ts`; `src/app/review/offline-snapshot/route.ts`, `review/sync/route.ts` (no grupo `(app)`) | Criar | Manifesto; Route Handlers finos |
-| app | `public/sw.js`; `next.config.ts` (cabeçalhos de `/sw.js`) | Criar/Alterar | ADR-018 |
+| app | `public/sw.js`; `next.config.ts` (cabeçalhos de `/sw.js`) | Criar/Alterar | ADR-024 |
 | proxy | `src/proxy.ts`, `src/modules/auth/domain/decide-access.ts` (+ teste) | Alterar | Rotas públicas do PWA (CA-1) |
 | auth | ação de sair | Alterar | Limpar IndexedDB e caches no cliente antes de redirecionar (CA-8) |
 | design | `design/` e `public/brand/gabarita-app-icon-192.png`, `gabarita-app-icon-maskable-512.png` | Criar | Ícones (§ 5.4) |
@@ -72,7 +72,7 @@ export type StoredCardState = { id: string; lastReview: Date | null; /* FSRS col
 export type EventOutcome =
   | { id: string; status: 'apply'; cardId: string }
   | { id: string; status: 'stale' | 'already_applied' | 'not_found' };
-/** Orders events per card by reviewedAt; stale = reviewedAt <= stored lastReview (ADR-018). */
+/** Orders events per card by reviewedAt; stale = reviewedAt <= stored lastReview (ADR-024). */
 export function reconcileReviewEvents(
   events: ReadonlyArray<ReviewEvent>,
   cards: ReadonlyMap<string, StoredCardState>,
@@ -88,11 +88,11 @@ export const reviewSyncSchema = z.strictObject({
 });
 export type SyncResponse = { results: ReadonlyArray<{ id: string; status: 'applied' | 'stale' | 'already_applied' | 'not_found' }> };
 ```
-O servidor, para cada evento `apply`, calcula o novo estado com `ts-fsrs` (mesmo domínio do módulo 3, `now` = `reviewedAt`, teto da SPEC-010) e envia à função o log e o estado já calculados.
+O servidor, para cada evento `apply`, calcula o novo estado com `ts-fsrs` (mesmo domínio do módulo 3, `now` = `reviewedAt`, teto da SPEC-019) e envia à função o log e o estado já calculados.
 
 ### 5.3 Banco
 Sem tabela nova. Migração `<timestamp>_review_sync.sql`:
-- Função `apply_review_events(p_events jsonb) returns table (id uuid, status text)` (ADR-015, `security invoker`): por evento, `insert into review_logs (id, …) values (…) on conflict (id) do nothing`; se inseriu, `update cards set … where id = card_id and (last_review is null or last_review < reviewed_at)`; se o `update` não atingiu linha, desfaz aquele log e devolve `stale`. Toda a chamada numa transação.
+- Função `apply_review_events(p_events jsonb) returns table (id uuid, status text)` (ADR-021, `security invoker`): por evento, `insert into review_logs (id, …) values (…) on conflict (id) do nothing`; se inseriu, `update cards set … where id = card_id and (last_review is null or last_review < reviewed_at)`; se o `update` não atingiu linha, desfaz aquele log e devolve `stale`. Toda a chamada numa transação.
 - `review_logs.id` já é uuid com padrão; o cliente passa o próprio. A RLS `owner_review_logs` (via `cards`) e `owner_cards` valem.
 - pgTAP: permissão, idempotência, `stale`, cartão alheio invisível, desfazer tudo em erro.
 
@@ -103,7 +103,7 @@ Sem tabela nova. Migração `<timestamp>_review_sync.sql`:
 - **Checklist manual (no PR):** instalar no Android (Chrome) e no iOS (Safari, "Adicionar à Tela de Início"); abrir instalado em modo avião; revisar; reconectar; conferir.
 
 ### 5.5 Mudanças propostas nos docs (aplicadas só após aprovação)
-- **Doc 02:** linha na tabela de camadas "Uso no celular: PWA instalável; offline só da fila de revisão (ADR-018)"; § Segurança: "Sair da conta apaga os dados offline do aparelho".
+- **Doc 02:** linha na tabela de camadas "Uso no celular: PWA instalável; offline só da fila de revisão (ADR-024)"; § Segurança: "Sair da conta apaga os dados offline do aparelho".
 - **Doc 03:** função `apply_review_events`; `review_logs.id` pode vir do cliente (idempotência).
 - **Doc 04, § Revisão (FSRS):** "Revisões feitas sem conexão valem como as demais e são enviadas ao reconectar. Se o cartão tiver sido revisado depois em outro aparelho, a revisão offline é ignorada e o dono é avisado."
 - **Doc 06:** em § Estrutura de pastas, `public/sw.js` e Route Handlers de sincronização; regra "nada de cliente do Supabase no navegador; sincronização pelo servidor".
@@ -127,7 +127,7 @@ Sem tabela nova. Migração `<timestamp>_review_sync.sql`:
 - **Retrato desatualizado:** cartões revisados em outro aparelho depois do retrato viram `stale` (aviso); o retrato é refeito a cada abertura com rede.
 - **Casca em cache com dado pessoal:** o documento `/review` guardado não pode trazer dado do usuário no HTML (a fila vem do IndexedDB); o `revisor-codigo` confere; CA-9 testa as outras rotas.
 - **Versão do domínio diferente** entre o cliente offline e o servidor: o servidor recalcula, então só a tela pode ficar diferente do gravado.
-- Descartadas (ver ADR-018): Serwist, `next-pwa`, só `useOffline`, cliente do Supabase no navegador, cliente como autoridade, último a chegar vence, mesclagem completa.
+- Descartadas (ver ADR-024): Serwist, `next-pwa`, só `useOffline`, cliente do Supabase no navegador, cliente como autoridade, último a chegar vence, mesclagem completa.
 
 ## 8. Perguntas em aberto
 

@@ -5,7 +5,7 @@ import type {
   QuestionOption,
 } from '../../src/modules/questions/domain/index.ts';
 
-// Fictitious content only (SPEC-006 § 4, ADR-019): never text from a real paper or question platform.
+// Fictitious content only (SPEC-006 § 4, ADR-025): never text from a real paper or question platform.
 
 export const L1_NUMBERS = [41, 42, 43, 44, 45, 46, 47, 48, 50] as const;
 export const L1_SKIPPED_NUMBER = 49;

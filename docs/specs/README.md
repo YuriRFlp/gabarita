@@ -42,3 +42,26 @@ Código só começa com a spec `aprovada`.
 | [SPEC-013](SPEC-013-painel-de-desempenho-unificado.md) | Painel de desempenho com dado do Gabarita e externo, e as regras que alimentam o replanejamento | rascunho |
 | [SPEC-014](SPEC-014-importacao-de-pratica-externa.md) | Importação de prática externa (TEC e outras) como agregado por assunto e período, sem acesso automatizado (ADR-019) | rascunho |
 | [SPEC-015](SPEC-015-abertura-do-cadastro.md) | Abertura do cadastro: cadastro com confirmação e CAPTCHA, SMTP próprio, termos e privacidade com consentimento versionado, exportação e exclusão de conta pela interface, `check:prod` invertido (ADR-014, Parte B) | rascunho (adiada) |
+| [SPEC-016](SPEC-016-extracao-e-importacao-de-arquivos-de-prova.md) | Extração de provas por skill e importação dos arquivos de prova. A importação pela aplicação deixou de valer (Emenda 2 da SPEC-006); a carga passa para a SPEC-022 | aprovada (a revisar) |
+| [SPEC-017](SPEC-017-correcao-de-discursivas-por-skill.md) | Correção de discursivas por skill | aprovada |
+| [SPEC-018](SPEC-018-tutor-de-erros-por-skill.md) | Tutor de erros por skill | aprovada |
+| [SPEC-019](SPEC-019-data-da-prova-e-reta-final.md) | Data da prova e reta final | aprovada |
+| [SPEC-020](SPEC-020-quando-vale-chutar.md) | Quando vale chutar no Certo/Errado | aprovada |
+| [SPEC-021](SPEC-021-revisao-no-celular-pwa.md) | Revisão no celular como PWA, com fila offline | aprovada |
+| [SPEC-022](SPEC-022-carga-do-banco-de-questoes.md) | Carga do banco de questões por script local (`questions:load`): arquivo de prova 1.1, conversão e plano de carga no domínio, função `load_exam_paper` só do dono do banco, `papers.source_key`, alvo local por padrão e remoto com senha na sessão e confirmação (ADR-026); substitui a importação pela aplicação da SPEC-016; atualização de prova já carregada fica para a fase 2 | aprovada |
+
+## Renumeração de 2026-12-11
+
+Duas linhas de trabalho paralelas usaram os mesmos números. A linha de 2026-11-30 foi renumerada. Migrações já aplicadas e o histórico do Git continuam com os números antigos.
+
+| Antes | Agora |
+|---|---|
+| ADR-014 (tipo do órgão em `papers`) | [ADR-020](../adr/ADR-020-tipo-do-orgao-em-papers.md) |
+| ADR-015 (escrita em lote por função SQL) | [ADR-021](../adr/ADR-021-escrita-em-lote-por-funcao-sql.md) |
+| ADR-016 (skills de estudo) | [ADR-022](../adr/ADR-022-skills-de-estudo-no-modo-manual.md) |
+| ADR-017 (arquivos de prova) | [ADR-023](../adr/ADR-023-arquivos-de-prova-como-area-de-preparacao.md) |
+| ADR-018 (PWA) | [ADR-024](../adr/ADR-024-pwa-com-offline-so-da-fila-de-revisao.md) |
+| ADR-019 (banco fora do repositório) | [ADR-025](../adr/ADR-025-banco-de-questoes-fora-do-repositorio-publico.md) |
+| SPEC-007 a SPEC-012 (as seis `aprovada` de 2026-11-30) | SPEC-016 a SPEC-021, na mesma ordem |
+
+Nas migrações `20261123000000` e `20261130000000`, `ADR-014` é o atual ADR-020 e `ADR-015` é o atual ADR-021.

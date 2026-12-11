@@ -1,4 +1,4 @@
--- Question bank schema (SPEC-006, CA-19, CA-20, CA-25, CA-44 to CA-48, CA-56, CA-57; ADR-014, ADR-015).
+-- Question bank schema (SPEC-006, CA-19, CA-20, CA-25, CA-44 to CA-48, CA-56, CA-57; ADR-020, ADR-021).
 begin;
 
 create extension if not exists pgtap with schema extensions;

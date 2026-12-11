@@ -1,7 +1,7 @@
 # SPEC-006 — Banco de questões
 
 **Status:** em-implementacao · **Criada:** 2026-11-19 · **Atualizada:** 2026-12-10
-**Módulo:** `src/modules/questions` (novo), `src/modules/ai` (novo, só o modo manual), `src/modules/topics` (leitura da prioridade por banca), `src/shared/ui`, `design/` · **ADRs relacionados:** ADR-002, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-010, ADR-011, ADR-013; [ADR-014](../adr/ADR-014-tipo-do-orgao-em-papers.md) (aceito); [ADR-015](../adr/ADR-015-escrita-em-lote-por-funcao-sql.md) (aceito)
+**Módulo:** `src/modules/questions` (novo), `src/modules/ai` (novo, só o modo manual), `src/modules/topics` (leitura da prioridade por banca), `src/shared/ui`, `design/` · **ADRs relacionados:** ADR-002, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-010, ADR-011, ADR-013; [ADR-020](../adr/ADR-020-tipo-do-orgao-em-papers.md) (aceito); [ADR-021](../adr/ADR-021-escrita-em-lote-por-funcao-sql.md) (aceito)
 
 > **Atenção:** a [Emenda 2](#11-emenda-2--banco-somente-leitura-para-a-aplicação-2026-12-10) (§ 11) retira as questões inéditas e as escritas no banco de questões feitas pela aplicação. Onde o texto anterior disser o contrário, vale a emenda.
 
@@ -16,9 +16,9 @@ Motivação do volume (dado, não regra): o levantamento de notas de corte em li
 | Módulo 2: importação de provas reais e questões inéditas; múltipla escolha e Certo/Errado; registro de confiança | `docs/01-visao-e-escopo.md` § Módulos do MVP | O registro de confiança entra pela prática por assunto (§ 3). |
 | Importação automática e em massa de provas fica fora do MVP | `docs/01-visao-e-escopo.md` § Fora do MVP | A importação é manual e assistida, uma prova por lote. Decisão do dono (P2 f, 2026-11-20): opção C fora do MVP. |
 | Risco "banco começa pequeno": importar provas reais aos poucos e completar com inéditas | `docs/01-visao-e-escopo.md` § Riscos conhecidos | Ordem A → B decidida pelo dono (P2 f): provas reais primeiro, inéditas só para lacunas apontadas pela cobertura (§ 5.6). |
-| Concursos fora dos tribunais ficam fora do MVP | `docs/01-visao-e-escopo.md` § Fora do MVP | Vale para **concursos-alvo** (`exams`). Questões de TI de outros órgãos entram como treino na camada 2 (P1 a), sem virar concurso-alvo (ADR-014). |
+| Concursos fora dos tribunais ficam fora do MVP | `docs/01-visao-e-escopo.md` § Fora do MVP | Vale para **concursos-alvo** (`exams`). Questões de TI de outros órgãos entram como treino na camada 2 (P1 a), sem virar concurso-alvo (ADR-020). |
 | Fase pré-edital neutra quanto à banca no TRT-3 | `docs/01-visao-e-escopo.md` § Riscos conhecidos | Afeta a banca padrão do filtro da prática. Decidido (d, § 8): sem edital publicado, todas as bancas com prioridade por banca maior que 0 no assunto, com sorteio ponderado (CA-31, CA-32). |
-| `papers` guarda metadados da prova; uma prova pode não pertencer a um concurso-alvo | `docs/03-modelo-de-dados.md` § Conteúdo | O tipo do órgão passa a ser registrado em `papers.agency_kind` (ADR-014). |
+| `papers` guarda metadados da prova; uma prova pode não pertencer a um concurso-alvo | `docs/03-modelo-de-dados.md` § Conteúdo | O tipo do órgão passa a ser registrado em `papers.agency_kind` (ADR-020). |
 | `questions`: restrição entre formato e gabarito; `content_hash` impede importação duplicada; `base_text` para itens Cebraspe com cenário comum | `docs/03-modelo-de-dados.md` § Conteúdo | A restrição passa a aceitar gabarito nulo **só** em questão anulada (l, § 5.3). O `content_hash` é calculado sobre o conteúdo normalizado (§ 5.2). |
 | `question_topics`: uma questão pode cobrir mais de um assunto | `docs/03-modelo-de-dados.md` § Conteúdo | Até 3 assuntos por questão; subtópico opcional, informado pelo nome e resolvido para o `uuid`. |
 | `ai_requests` é a trilha de auditoria do conteúdo gerado por IA | `docs/03-modelo-de-dados.md` § IA; `docs/02-arquitetura.md` § Modos de IA | A extração usa o novo tipo `paper_extraction`; a geração de inéditas usa o tipo existente `questions`. A resposta colada fica em `raw_response`, e a importação a marca como `imported` na mesma transação. |
@@ -66,7 +66,7 @@ Schema conferido em `20261116000000_initial_schema.sql`, sem mudanças nas migra
 
 | Lacuna do esqueleto | Resolução |
 |---|---|
-| (a) Tipo ou área do órgão | Enum `agency_kind` (`court`, `other`) em `papers` (ADR-014). A área não é modelada: só se importam provas de cargos de TI (P1 a). |
+| (a) Tipo ou área do órgão | Enum `agency_kind` (`court`, `other`) em `papers` (ADR-020). A área não é modelada: só se importam provas de cargos de TI (P1 a). |
 | (b) Data de referência para recência | Sem coluna nova. O ano da questão é derivado no domínio (`questionYear`): `papers.year` se houver prova; senão, o ano de `created_at` em `America/Sao_Paulo`. |
 | (c) Índice em `questions (exam_board_id)` | Índice parcial `idx_questions_board on questions (exam_board_id) where not annulled`. |
 | (d) Origem do comentário | Coluna `questions.commentary_source content_source` (anulável; obrigatória quando há comentário). Decidido em g: prova real fica `past_paper` e o comentário da IA fica `ai_manual`. |
@@ -81,7 +81,7 @@ Observação mantida do esqueleto: `docs/02-arquitetura.md` ainda cita `ia_solic
 ## 3. Escopo
 **Dentro:**
 - **Módulo `ai` mínimo** (ADR-002): interface `AIProvider`, implementação `manual` (grava `ai_requests` e devolve o prompt), `off` (recusa) e `api` (responde "não disponível"); repositório de `ai_requests`. O modo vem de `settings.ai_mode` (padrão `manual`; sem linha em `settings`, vale `manual`).
-- **Importação de prova real (opção A)**, uma prova por lote, em três passos numa só página por solicitação: (1) gerar o prompt de extração e copiá-lo para o chat do Claude, junto com o PDF da prova e do gabarito definitivo; (2) colar o JSON e informar quantas questões a prova tem; (3) ver a prévia (erros, avisos, contagens, amostra de conferência), marcar "Conferi a amostra com o PDF" e importar. Importação atômica (ADR-015). Descartar a solicitação.
+- **Importação de prova real (opção A)**, uma prova por lote, em três passos numa só página por solicitação: (1) gerar o prompt de extração e copiá-lo para o chat do Claude, junto com o PDF da prova e do gabarito definitivo; (2) colar o JSON e informar quantas questões a prova tem; (3) ver a prévia (erros, avisos, contagens, amostra de conferência), marcar "Conferi a amostra com o PDF" e importar. Importação atômica (ADR-021). Descartar a solicitação.
 - **Validação** do JSON: forma (Zod estrito) e coerência (domínio): formato × gabarito, alternativas, anulada, numeração e contagem, assuntos e subtópicos da taxonomia, concurso vinculado, duplicata no lote e no banco, prova já importada.
 - **Questões que dependem de figura** (o) e **questões de assunto geral** (português, direito, legislação) não são importadas: o JSON as lista em `skipped` (motivos `figure` e `general_topic`), e elas contam na numeração.
 - **Questões inéditas (opção B)**, só em assuntos técnicos: gerar o prompt para assunto × banca × formato × quantidade (padrão 5, de 1 a 10; r), colar o JSON, prévia e importação como não revisadas; tela **"Inéditas para revisar"** com "Marcar como revisada" e "Excluir".
@@ -92,7 +92,7 @@ Observação mantida do esqueleto: `docs/02-arquitetura.md` ainda cita `ia_solic
 - **Exportação** do banco em JSON (`/questions/export`).
 - **Banco:** uma migração aditiva (§ 5.3) com a tabela pessoal `external_results`, enum e colunas novas, valor novo de `ai_request_type`, índice, visão `v_question_coverage`, `v_topic_performance` recriada somando os externos e a função `import_question_batch`; ajuste de `scripts/generate_seed.py` e do JSON da taxonomia para `court_only` e `recency_window_years` (valores de b e c).
 - **Design system:** componentes `Option`, `TextareaField`, `CopyButton` e `ConfidencePicker` em `design/` e no doc 05 antes do código; item "Questões" na barra lateral (u). **Mockup estático da prática** (v) feito pelo `especialista-frontend` em `docs/specs/assets/SPEC-006-pratica.html` antes da aprovação.
-- **Documentação:** glossário, docs 02, 03, 04 (mudanças de § 2.3), 05, 06 (regra do ADR-015), 07, runbook (correção de questão por SQL, p), `CHANGELOG.md`.
+- **Documentação:** glossário, docs 02, 03, 04 (mudanças de § 2.3), 05, 06 (regra do ADR-021), 07, runbook (correção de questão por SQL, p), `CHANGELOG.md`.
 
 **Fora (fica para depois):**
 - Importação em massa, raspagem de sites e API de terceiros (P2 f).
@@ -229,7 +229,7 @@ Exemplo usado nos critérios, **lançamento E1**: assunto `banco_dados`, banca `
 | domain | `src/modules/questions/domain/index.ts` | Criar | Reexporta funções e tipos puros |
 | data | `src/modules/questions/data/questions-repository.ts` (+ `.int.test.ts`) | Criar | `findExistingHashes` (em blocos de 50), `findPaper`, `readPracticeCandidates` (paginado), `readQuestion`, `insertAnswer`, `readAnswerWithQuestion`, `readPendingGenerated`, `markReviewed`, `deleteGenerated`, `readPapers`, `readCoverageRows`, `readExport` |
 | data | `src/modules/questions/data/external-results-repository.ts` (+ `.int.test.ts`) | Criar | `insertExternalResult`, `readRecentExternalResults` (50), `deleteExternalResult` (devolve se apagou), `readKnownPlatforms`, `readVolumeInputs` (instantes das respostas e lançamentos dos últimos 30 dias, paginado) |
-| data | `src/modules/questions/data/import-batch.ts` (+ `.int.test.ts`) | Criar | `importQuestionBatch` (chama `import_question_batch` por `rpc` e traduz os erros, ADR-015) |
+| data | `src/modules/questions/data/import-batch.ts` (+ `.int.test.ts`) | Criar | `importQuestionBatch` (chama `import_question_batch` por `rpc` e traduz os erros, ADR-021) |
 | data | `src/modules/questions/data/reference-catalog.ts` | Criar | Leitura de bancas, concursos (id, órgão, ano, banca), assuntos com subtópicos e órgãos já usados, para o prompt e a validação |
 | actions | `src/modules/questions/actions/import-payload-schema.ts` (+ teste) | Criar | Zod estrito dos dois JSON e do formulário de colagem (CA-1 a CA-3, CA-12) |
 | actions | `src/modules/questions/actions/practice-query-schema.ts` (+ teste) | Criar | Zod do filtro na URL e do formulário de resposta (CA-39) |
@@ -266,7 +266,7 @@ Exemplo usado nos critérios, **lançamento E1**: assunto `banco_dados`, banca `
 | testes | `tests/e2e/journey-02-practice.spec.ts`, `journey-10-question-bank.spec.ts`, `tests/e2e/pages/QuestionBankPage.ts`, `PracticePage.ts`, `ImportPage.ts`, `ExternalResultsPage.ts` | Criar | Jornadas 2 e 10 (§ 6) |
 | testes | `tests/design/contrast.test.ts` | Alterar | Pares do `Option` (CA-50) |
 | design | `design/components.css`, `design/tokens.json` (se preciso) | Alterar | `gb-option` com rádio e estados, `gb-textarea`, `gb-copy-button`, `gb-coverage`, `gb-question-sheet`, `gb-answer-feedback` (antes do código) |
-| docs | ADR-014, ADR-015, glossário, docs 02, 03, 04, 05, 06, 07, `CHANGELOG.md` | Criar/Alterar | § 3 |
+| docs | ADR-020, ADR-021, glossário, docs 02, 03, 04, 05, 06, 07, `CHANGELOG.md` | Criar/Alterar | § 3 |
 
 Dependência nova: `react-markdown` (sem `rehype-raw`; HTML cru não é renderizado) para o comentário, gratuita e reaproveitável no módulo 9 (§ 7).
 
@@ -550,7 +550,7 @@ export const deleteExternalResultFormSchema = z.object({ id: z.uuid() });
 
 `practice-query-schema.ts`: `topic` (id existente de assunto técnico), `board` (repetível ou separado por vírgula, ids existentes), `layer` (`courts` | `all_agencies`), `since` (inteiro de 2000 ao ano de `now`); valores inválidos viram `undefined` e um aviso (CA-39). Formulário de resposta: `questionId` (uuid), `intent` (`answer` | `blank`), `answer` (`A`–`E`, `C`/`E`), `confidence` (`guess` | `doubt` | `certain`), `shownAt` (ISO), mais o filtro para a volta.
 
-**Função do banco** (ADR-015), chamada só por `data/import-batch.ts`:
+**Função do banco** (ADR-021), chamada só por `data/import-batch.ts`:
 ```ts
 export type ImportBatchResult =
   | { ok: true; paperId: string | null; importedCount: number }
@@ -570,7 +570,7 @@ export function importQuestionBatch(supabase: ServerSupabase, input: {
 
 ```sql
 -- Question bank: agency kind, commentary source, review mark, nullable key for annulled questions,
--- topic filters, coverage view, the atomic batch import and external results (SPEC-006, ADR-014, ADR-015).
+-- topic filters, coverage view, the atomic batch import and external results (SPEC-006, ADR-020, ADR-021).
 create type agency_kind as enum ('court', 'other');
 alter type ai_request_type add value 'paper_extraction';
 
@@ -780,7 +780,7 @@ Casos-limite do doc 07 aplicáveis: JSON colado inválido, incompleto ou com cam
 - **Termos de uso de plataformas de questões.** Termos de sites desse tipo costumam proibir cópia e extração do conteúdo, e o print avulso de questão é zona cinza. Os termos da Tec Concursos **não foram lidos** para esta spec; por isso nada é importado nem transcrito dessas plataformas, e o registro externo guarda só números por assunto, sem enunciado, alternativa ou comentário (o formulário nem tem esses campos, CA-55).
 - **Resultado externo distorce o domínio.** Um lançamento grande pesa como muitas respostas, e a confiança é informada de memória. Mitigação: a regra é a mesma das respostas (60 dias, chute não conta), a lista mostra "firmes" por lançamento e a exclusão corrige erro de digitação; questões externas mais fáceis ou de outra banca não são distinguidas, o que se aceita no uso pessoal. Lançamento duplicado por clique duplo é corrigido pela exclusão.
 - **Assuntos gerais fora.** Português, direito e legislação contam na nota da prova e ficam sem prática, cobertura e lançamento externo até a spec futura; o domínio desses assuntos continua 0 no mapa do edital. A spec futura precisa ampliar a taxonomia da SPEC-004 (subtópicos e incidência úteis para a prática) e rever a regra de camadas (P1 a), que hoje restringe a camada 2 aos assuntos técnicos. Questões gerais de provas importadas agora ficam em `skipped` e precisarão de nova importação (ou de uma extração só delas) quando a spec vier.
-- **Grafias diferentes do mesmo órgão** ("TRT-3", "TRT 3ª Região") quebrariam a unicidade da prova e contagens futuras por órgão. Mitigação: o prompt lista os órgãos já usados; tabela de órgãos fica como evolução (ADR-014).
+- **Grafias diferentes do mesmo órgão** ("TRT-3", "TRT 3ª Região") quebrariam a unicidade da prova e contagens futuras por órgão. Mitigação: o prompt lista os órgãos já usados; tabela de órgãos fica como evolução (ADR-020).
 - **Falso duplicado** por normalização agressiva (dois itens Cebraspe curtos iguais com texto-base diferente). Mitigação: o texto-base entra no hash; o prefixo `v1:` permite mudar a normalização com migração de dados se preciso.
 - **Limite de 1 MB do corpo das Server Actions** do Next: uma prova de 120 itens com comentários fica bem abaixo (estimativa de 200 a 400 KB); o limite da spec é o mesmo.
 - **Revisão global em tabela compartilhada**: `reviewed_at` vale para todos; num futuro multiusuário, revisar seria papel de curador (novo ADR, como o ADR-005 já prevê).
@@ -794,8 +794,8 @@ Casos-limite do doc 07 aplicáveis: JSON colado inválido, incompleto ou com cam
 - **Calcular o domínio dos externos só na aplicação**, sem mexer na visão: duas fontes para a mesma taxa (visão + código), com risco de divergir; somar na visão mantém uma só origem do número que o módulo `topics` já lê.
 - **Confiança do lançamento como um nível único** (Chute, Dúvida ou Certeza para o lote): não diz quantos acertos foram no chute, que é o que a regra do doc 04 precisa; "acertos no chute" mapeia direto na taxa firme (pergunta w).
 - **Inéditas como fonte principal**: estilo só imitado e risco de gabarito errado; ficam para as lacunas (P2 f).
-- **Tabela de órgãos, derivar o tipo pelo nome ou usar `exams` para todos os órgãos**: ver ADR-014.
-- **Inserções sequenciais com compensação, conexão direta ao Postgres pelo servidor, função `security definer`**: ver ADR-015.
+- **Tabela de órgãos, derivar o tipo pelo nome ou usar `exams` para todos os órgãos**: ver ADR-020.
+- **Inserções sequenciais com compensação, conexão direta ao Postgres pelo servidor, função `security definer`**: ver ADR-021.
 - **Questões em arquivo versionado no repositório ou no `seed.sql`**: decisão do dono em P3.
 - **Gabarito preliminar e histórico de recurso**: decisão do dono em P2 j.
 - **Rejeitar o lote inteiro quando uma questão já existe no banco**: impediria importar provas que reaproveitam itens; a questão repetida é pulada e listada (CA-17). Rejeitar fica só para duplicata dentro do mesmo lote (provável erro da extração).
@@ -809,7 +809,7 @@ Casos-limite do doc 07 aplicáveis: JSON colado inválido, incompleto ou com cam
 - **Incluir assuntos gerais nesta spec**: decisão do dono; exige ampliar a taxonomia e a regra de camadas, em spec própria.
 
 ## 8. Perguntas em aberto
-**Nenhuma pergunta bloqueante.** Para aprovar, faltam só: (1) o mockup da prática (v), feito pelo `especialista-frontend` em `docs/specs/assets/SPEC-006-pratica.html`; (2) a aprovação das mudanças de regra do doc 04 listadas em § 2.3, que acompanham a aprovação da spec; (3) a decisão sobre os ADR-014 e ADR-015 (propostos).
+**Nenhuma pergunta bloqueante.** Para aprovar, faltam só: (1) o mockup da prática (v), feito pelo `especialista-frontend` em `docs/specs/assets/SPEC-006-pratica.html`; (2) a aprovação das mudanças de regra do doc 04 listadas em § 2.3, que acompanham a aprovação da spec; (3) a decisão sobre os ADR-020 e ADR-021 (propostos).
 
 Perguntas abertas que **não bloqueiam** (o design já segue a recomendação; trocar depois é barato):
 
@@ -852,9 +852,9 @@ Perguntas resolvidas pelo dono (2026-11-20):
 | Data | Mudança |
 |---|---|
 | 2026-11-19 | Criação do esqueleto: objetivo, regras de origem, schema atual e perguntas em aberto (P1 escopo da prática, P2 como alimentar o banco, P3 onde ficam as questões) |
-| 2026-11-20 | Rascunho completo. Registradas as decisões do dono (P1 a e e, item 7; P2 f, h e j; P3). Escopo, critérios CA-1 a CA-53, design por camada (módulos `questions` e `ai`, contratos, Zod, migração com `agency_kind`, `commentary_source`, `reviewed_at`, gabarito nulo em anulada, `court_only`, `recency_window_years`, índice, `v_question_coverage` e `import_question_batch`), interface, testes e riscos. Lacunas (a) a (f) do esqueleto resolvidas em § 2.2. Rascunhos do ADR-014 (tipo do órgão em `papers`) e do ADR-015 (escrita em lote por função SQL), ambos propostos. Seguem abertas b, c, d, g, i e k; novas: l, m, n, o, p, q, r, u e v. |
+| 2026-11-20 | Rascunho completo. Registradas as decisões do dono (P1 a e e, item 7; P2 f, h e j; P3). Escopo, critérios CA-1 a CA-53, design por camada (módulos `questions` e `ai`, contratos, Zod, migração com `agency_kind`, `commentary_source`, `reviewed_at`, gabarito nulo em anulada, `court_only`, `recency_window_years`, índice, `v_question_coverage` e `import_question_batch`), interface, testes e riscos. Lacunas (a) a (f) do esqueleto resolvidas em § 2.2. Rascunhos do ADR-020 (tipo do órgão em `papers`) e do ADR-021 (escrita em lote por função SQL), ambos propostos. Seguem abertas b, c, d, g, i e k; novas: l, m, n, o, p, q, r, u e v. |
 | 2026-11-20 | Aceitas pelo dono as recomendações do arquiteto em b, c, d, g, i, k, l, m, n, o, p, q, r, u e v, movidas para as resolvidas; critérios ajustados (CA-18 amostra, CA-19 origem do comentário, CA-29 e CA-48 `court_only`, CA-30 e CA-48 janela de 5 anos, CA-31 sorteio ponderado, CA-32 filtro padrão, CA-33 sem cartão, CA-34 branco só em C/E, CA-41 meta 30). Novas decisões do dono: banco próprio só com A e B, sem importar de plataformas como a Tec Concursos (riscos e alternativas registrados, sem afirmar o conteúdo dos termos, não lidos); entra o **registro de resultados externos** (tabela pessoal `external_results` com RLS de dono, somada em `v_topic_performance` recriada com as mesmas colunas; domínio `validateExternalResult`, `externalFirmCorrect`, `summarizeVolume`; tela `/questions/external`; CA-54 a CA-60); assuntos gerais fora, para spec própria futura (prompt manda questões gerais para `skipped` com `general_topic`; prática, cobertura e lançamento só em assuntos técnicos; CA-7, CA-13, CA-39, CA-40). Mudanças de regra do doc 04 a aprovar com a spec em § 2.3 (domínio com externos, prática por assunto, volume). Dado de notas de corte citado como motivação (`docs/referencias/notas-de-corte.md`), sem mudar regras. `rls.test.sql` passa a 23 tabelas. Sem perguntas bloqueantes; abertas não bloqueantes w, x e y. |
-| 2026-11-23 | Mockup da prática em `docs/specs/assets/SPEC-006-pratica.html`. Spec aprovada pelo dono, incluindo as mudanças de regra do doc 04 da § 2.3; ADR-014 e ADR-015 aceitos. Perguntas não bloqueantes w, x e y seguem a recomendação. |
+| 2026-11-23 | Mockup da prática em `docs/specs/assets/SPEC-006-pratica.html`. Spec aprovada pelo dono, incluindo as mudanças de regra do doc 04 da § 2.3; ADR-020 e ADR-021 aceitos. Perguntas não bloqueantes w, x e y seguem a recomendação. |
 | 2026-11-23 | Início da implementação pela etapa de banco (migração, RLS, função e pgTAP). Status: em-implementacao. |
 | 2026-11-30 | Acrescentada a **Emenda 1 (proposta)**, § 10: questão desatualizada por mudança de norma, estado do gabarito por prova (preliminar/definitivo), detalhe da prova, marcação depois da importação e script de auditoria. Não altera o conteúdo aprovado acima nem o status da spec; aguarda aprovação do dono. |
 | 2026-11-30 | Perguntas E1 a E5 respondidas e Emenda 1 aprovada pelo dono. |
@@ -870,7 +870,7 @@ Perguntas resolvidas pelo dono (2026-11-20):
 ### 10.1 Motivo e por que é emenda (e não spec nova)
 Questões antigas podem ter o gabarito oficial errado hoje porque a norma cobrada mudou (Lei 8.666/1993 → Lei 14.133/2021, ITIL v3 → ITIL 4, COBIT 5 → COBIT 2019, PMBOK 6 → 7, ISO/IEC 27002:2013 → 2022). Há prova de 2015 no banco (`trt4-2015-analista-ti`). E a prova do concurso-alvo principal (`trt3-2022-analista-ti`) só tem gabarito **preliminar**, o que a P2 j hoje impede de importar.
 
-É emenda porque mexe nos mesmos contratos ainda não codificados desta spec (`paperExtractionSchema`, `isPracticeEligible`, `buildCoverage`, `import_question_batch`, a correção da prática) e no mesmo módulo; uma spec separada repetiria esses contratos e dividiria a revisão. A ida dos arquivos de prova (`data/question-bank`) para o banco é outra frente e fica na [SPEC-007](SPEC-007-extracao-e-importacao-de-arquivos-de-prova.md), que reaproveita o que esta emenda define.
+É emenda porque mexe nos mesmos contratos ainda não codificados desta spec (`paperExtractionSchema`, `isPracticeEligible`, `buildCoverage`, `import_question_batch`, a correção da prática) e no mesmo módulo; uma spec separada repetiria esses contratos e dividiria a revisão. A ida dos arquivos de prova (`data/question-bank`) para o banco é outra frente e fica na [SPEC-016](SPEC-016-extracao-e-importacao-de-arquivos-de-prova.md), que reaproveita o que esta emenda define.
 
 ### 10.2 Regras de origem
 | Regra | Origem | Interpretação |
@@ -879,7 +879,7 @@ Questões antigas podem ter o gabarito oficial errado hoje porque a norma cobrad
 | Elegibilidade da prática, camadas, cobertura | § 4.4, § 4.5 desta spec | Acrescenta "não desatualizada" à elegibilidade (CA-63). |
 | Criação automática de cartões; simulados | `docs/04-regras-de-estudo.md` § Criação automática de cartões, § Simulados | Regras novas propostas em § 10.9 (aplicadas pelos módulos 3 e 5). |
 | Anulada sem gabarito | CA-5, CA-45 | Desatualizada **não** é anulada: a anulação é ato da banca e tira o gabarito; a desatualização é uma marca do dono e mantém o gabarito oficial para consulta. |
-| Toda entrada validada com Zod; regra no domínio; escrita atômica por função | doc 06; ADR-015 | Marcação e importação seguem o mesmo padrão. |
+| Toda entrada validada com Zod; regra no domínio; escrita atômica por função | doc 06; ADR-021 | Marcação e importação seguem o mesmo padrão. |
 
 ### 10.3 Escopo da emenda
 **Dentro:**
@@ -887,15 +887,15 @@ Questões antigas podem ter o gabarito oficial errado hoje porque a norma cobrad
 - Marca de desatualizada por questão, separada de `annulled`: motivo, norma que substitui, data da marcação; no JSON de extração (`outdated`, anulável) e em `questions`.
 - Efeitos: fora da prática e da cobertura; aviso na correção e no detalhe da prova; respostas a questões desatualizadas fora da taxa de acerto firme.
 - **Detalhe da prova** (`/questions/papers/[paperId]`): lista das questões com as marcas (anulada, desatualizada com motivo, gabarito preliminar) e as ações "Marcar como desatualizada" e "Desmarcar".
-- Marcação **depois** da importação, pela tela do detalhe da prova (CA-68). A atualização por reimportação do arquivo de prova é da SPEC-007.
+- Marcação **depois** da importação, pela tela do detalhe da prova (CA-68). A atualização por reimportação do arquivo de prova é da SPEC-016.
 - **Script de auditoria** (`npm run bank:audit-outdated -- --bank <dir>`): varre os arquivos de prova, gera relatório de candidatas e **não marca nada**.
 - Rótulo "Gabarito preliminar" na correção da prática.
 
 **Fora:**
-- Troca de gabarito preliminar por definitivo e regravação de `answers.correct` (SPEC-007, atualização por reimportação).
+- Troca de gabarito preliminar por definitivo e regravação de `answers.correct` (SPEC-016, atualização por reimportação).
 - Suspensão efetiva de cartões e exclusão em simulados (módulos 3 e 5; a regra entra no doc 04 agora).
 - Edição de enunciado, alternativas ou assuntos de questão importada (continua fora, p).
-- Marcar desatualizada a partir do tutor de erros (SPEC-009 só sugere e leva a esta tela).
+- Marcar desatualizada a partir do tutor de erros (SPEC-018 só sugere e leva a esta tela).
 
 ### 10.4 Critérios de aceite
 Fixtures com questões fictícias, como no resto da spec. **Lote L2**: igual a L1, com `paper.answer_key_status = 'preliminary'` e a questão 42 com `outdated = {reason: "Cobra a versão 2013 da norma fictícia NF-1", replaced_by: "NF-1:2022", marked_on: "2026-11-30"}`.
@@ -1058,8 +1058,8 @@ comment on column questions.outdated_at is
 - **Apagar ou alterar as respostas antigas** de uma questão desatualizada: perde histórico; a visão ignora em vez de apagar.
 - **Marca por usuário** (tabela pessoal de sobreposição, ADR-011): correta para multiusuário, mas a desatualização é fato sobre a questão, não preferência; fica global como `reviewed_at`, e um futuro multiusuário trata como papel de curador (ADR-005).
 - **Script que já marca as questões**: o dono pediu confirmação caso a caso; a heurística por palavra-chave tem falso positivo (questão de 2015 sobre um conceito que não mudou).
-- **Risco:** a lista de padrões nunca está completa; mitigação: a marcação manual no detalhe da prova (CA-68) e a sugestão do tutor de erros (SPEC-009).
-- **Risco:** com o gabarito preliminar, o dono pode memorizar uma resposta que a banca vai mudar; mitigação: aviso na correção e a regra de cartões (E2); a troca para o definitivo regrava `answers.correct` (SPEC-007).
+- **Risco:** a lista de padrões nunca está completa; mitigação: a marcação manual no detalhe da prova (CA-68) e a sugestão do tutor de erros (SPEC-018).
+- **Risco:** com o gabarito preliminar, o dono pode memorizar uma resposta que a banca vai mudar; mitigação: aviso na correção e a regra de cartões (E2); a troca para o definitivo regrava `answers.correct` (SPEC-016).
 
 ### 10.11 Perguntas em aberto da emenda
 
@@ -1094,7 +1094,7 @@ O [ADR-014](../adr/ADR-014-multiusuario-e-lgpd.md) § A.2 (SPEC-007) torna `pape
 - O schema das migrações já aplicadas (`reviewed_at`, valores de enum, `import_question_batch`). A função continua existindo, mas `authenticated` não consegue mais gravar por ela.
 
 ### 11.4 O que falta especificar
-O **script local de carga** (nome sugerido no ADR-018: `questions:load`), que também precisa cobrir a marca de desatualizada e a troca de gabarito preliminar por definitivo. Fica para uma spec própria, que revisa a SPEC-007 de extração e importação. **Sem ela aprovada, não há como carregar questões em produção.**
+O **script local de carga** (nome sugerido no ADR-018: `questions:load`), que também precisa cobrir a marca de desatualizada e a troca de gabarito preliminar por definitivo. Fica para uma spec própria, que revisa a SPEC-016 de extração e importação. **Sem ela aprovada, não há como carregar questões em produção.**
 
 ### 11.5 Histórico
 | Data | Mudança |

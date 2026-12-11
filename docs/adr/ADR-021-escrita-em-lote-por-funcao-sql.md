@@ -1,4 +1,4 @@
-# ADR-015 — Escrita em lote atômica por função SQL `security invoker`
+# ADR-021 — Escrita em lote atômica por função SQL `security invoker`
 
 **Status:** aceito · **Data:** 2026-11-20 · **Origem:** [SPEC-006](../specs/SPEC-006-banco-de-questoes.md) § 5.3
 
