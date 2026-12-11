@@ -87,6 +87,7 @@ Os pares de cor da direção (item atual da barra e seu anel de foco, rótulo cu
 | Página da prática e escolha do assunto | `gb-practice`, `gb-practice-hint`, `gb-practice-topics` | `modules/questions/components/PracticeView.tsx` |
 | Resumo de volume de questões | `gb-volume`, `__window` | `modules/questions/components/VolumeSummary.tsx` (SPEC-006) |
 | Lista de resultados externos (região com rolagem própria) | `gb-external-list`, `__table` | `modules/questions/components/ExternalResultList.tsx` (SPEC-006) |
+| Provas carregadas, detalhe da prova (SPEC-006) | `gb-papers`, `__table`, `gb-paper-facts`, `gb-paper-questions` (`__mark`), `gb-practice-subtitle` | `modules/questions/components/PaperList.tsx`, `PaperDetailView.tsx` |
 | Cobertura e lacunas (lacuna com marca-texto, número em negrito e texto "abaixo da meta" para leitor de tela; a região rola sozinha, com a coluna do assunto fixa, e precisa de `tabindex="0"`, `role="region"` e rótulo) | `gb-coverage`, `__table`, `__extra`, `__cell--gap`, `gb-coverage-gaps`, `__item`, `__actions` | `modules/questions/components/` (SPEC-006) |
 | Passos da importação (o atual com `aria-current="step"`) | `gb-import-steps` | `modules/questions/components/` (SPEC-006) |
 
