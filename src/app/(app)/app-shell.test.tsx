@@ -40,10 +40,18 @@ describe('AppShell', () => {
   it('gives every item an icon and no number', () => {
     pathname.mockReturnValue('/');
     renderShell();
-    for (const name of ['Início', 'Mapa do edital', 'Configurações']) {
+    for (const name of ['Início', 'Mapa do edital', 'Questões', 'Configurações']) {
       const link = screen.getByRole('link', { name });
       expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
       expect(link).not.toHaveTextContent(/\d/);
     }
+  });
+
+  it('marks Questões as current on its sub-routes', () => {
+    pathname.mockReturnValue('/questions/practice');
+    renderShell();
+    const link = screen.getByRole('link', { name: 'Questões' });
+    expect(link).toHaveAttribute('href', '/questions');
+    expect(link).toHaveAttribute('aria-current', 'page');
   });
 });

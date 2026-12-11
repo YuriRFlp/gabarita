@@ -387,3 +387,20 @@ describe('practice reader', () => {
     expect(result.ok && result.value.warnings).toHaveLength(1);
   });
 });
+
+describe('CA-74 — the drawn question', () => {
+  const drawn = async () => {
+    const result = await getPractice(clientA, userA.id, { topic: 'banco_dados' }, new Date());
+    if (!result.ok || result.value.kind !== 'practice') throw new Error('Arrange failed');
+    return result.value.question!.id;
+  };
+
+  it('stays the same on every reload until an answer is stored', async () => {
+    const first = await drawn();
+    for (let reload = 0; reload < 5; reload += 1) expect(await drawn()).toBe(first);
+
+    await answer(first, { intent: 'answer', answer: 'B', confidence: 'certain' });
+
+    expect(await drawn()).not.toBe(first);
+  });
+});

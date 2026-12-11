@@ -16,6 +16,7 @@ import {
   pickNextQuestion,
   rankTechnicalTopics,
   resolveDefaultPracticeFilter,
+  seededRandom,
   type ConfidenceLevel,
   type PracticeFilter,
   type PracticeTopic,
@@ -171,14 +172,15 @@ function urlFilterOf(query: PracticeQuery, topicId: string): PracticeUrlFilter {
 /**
  * /questions/practice (CA-28 to CA-39, CA-65): parses the URL filter, resolves the defaults
  * (rule d), picks the next question (rule m) and, with ?answer=, reads the correction.
- * `random` is injectable for tests; the page uses the default.
+ * The default draw is seeded by what was already answered, so a reload (and the error answer of
+ * the form without JavaScript) keeps the same question (CA-74). `random` is injectable for tests.
  */
 export async function getPractice(
   client: DbClient,
   userId: string,
   searchParams: Record<string, string | string[] | undefined>,
   now: Date,
-  random: () => number = Math.random,
+  random?: () => number,
 ): Promise<LoadResult<Practice>> {
   const [inputs, boards, target] = await Promise.all([
     getPriorityInputs(client, userId),
@@ -245,7 +247,12 @@ export async function getPractice(
   const names = new Map(boards.value.map((board) => [board.id, board.name]));
   let question: PracticeQuestion | null = null;
   if (!answered.value) {
-    const next = pickNextQuestion(filtered.candidates, boardPriorities, random);
+    const lastAnswered = filtered.candidates.reduce(
+      (latest, candidate) => Math.max(latest, candidate.lastAnsweredAt?.getTime() ?? 0),
+      0,
+    );
+    const draw = random ?? seededRandom(`${userId}:${topic.id}:${lastAnswered}`);
+    const next = pickNextQuestion(filtered.candidates, boardPriorities, draw);
     if (next) {
       const read = await readQuestion(client, next.questionId);
       if (!read.ok) return read;

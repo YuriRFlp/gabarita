@@ -713,6 +713,25 @@ a.gb-button { text-decoration: none; }
 .gb-answer-feedback__commentary p { margin: 0; font: 400 17px/27px var(--font-text); overflow-wrap: anywhere; }
 .gb-answer-feedback__origin { margin: 0; font: 400 15px/22px var(--font-text); color: var(--graphite-soft); }
 
+/* Question text (CA-72): literal text keeps its spaces; code blocks and tables scroll on their own */
+.gb-rich__text { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gb-rich__block { display: block; max-width: 100%; margin: var(--space-2) 0; overflow-x: auto; }
+.gb-rich__block:focus-visible { outline: 3px solid transparent; box-shadow: var(--focus-shadow); }
+.gb-rich__wrapped { white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.gb-rich__block { padding: var(--space-3); border: 1px solid var(--border); background: var(--paper-2); white-space: pre; }
+.gb-question-sheet pre.gb-rich__block code { padding: 0; border: 0; overflow-wrap: normal; }
+.gb-rich__table { border-collapse: collapse; font: 400 15px/22px var(--font-text); white-space: normal; }
+.gb-rich__table th, .gb-rich__table td { padding: var(--space-1) var(--space-2); border: 1px solid var(--border); text-align: left; vertical-align: top; }
+
+/* Practice page: blocks stacked; the topic choice is a ruled list */
+.gb-practice { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.gb-practice > .gb-page-header { margin-bottom: var(--space-2); }
+.gb-practice-hint { margin: 0; font: 400 15px/22px var(--font-text); color: var(--graphite-soft); }
+.gb-practice-topics { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.gb-practice-topics li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border-bottom: 1px solid var(--border); }
+.gb-practice-topics a { display: flex; align-items: center; min-height: 44px; font: 700 17px/22px var(--font-text); }
+.gb-practice-topics span { flex: none; font: 400 15px/22px var(--font-text); color: var(--graphite-soft); font-variant-numeric: tabular-nums; }
+
 /* Practice filters: collapsed details below 1024 px, always open from 1024 px */
 .gb-practice-filters { border: 1px solid var(--rule); background: var(--paper); }
 .gb-practice-filters > summary {
