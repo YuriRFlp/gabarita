@@ -140,7 +140,7 @@ describe('PracticeView', () => {
     expect(next).toHaveFocus();
   });
 
-  it('offers only the ways out that apply to an empty filter — CA-38', () => {
+  it('offers only the ways out that apply to an empty filter, plus the external result — CA-38', () => {
     renderView(
       running({
         question: null,
@@ -155,7 +155,26 @@ describe('PracticeView', () => {
 
     const empty = screen.getByText('Nenhuma questão para este filtro').closest('div')!;
     expect(within(empty).getByRole('link', { name: 'Todas as bancas' })).toBeInTheDocument();
-    expect(within(empty).getAllByRole('link')).toHaveLength(1);
+    expect(within(empty).getAllByRole('link')).toHaveLength(2);
+  });
+
+  it('offers to log an external result from the empty state, with the topic link — CA-38', () => {
+    renderView(
+      running({
+        question: null,
+        emptyState: {
+          widenToOtherAgenciesHref: null,
+          allBoardsHref: null,
+          removeYearCutHref: null,
+          externalResultHref: '/questions/external?topic=redes',
+        },
+      }),
+    );
+
+    expect(screen.getByRole('link', { name: 'Lançar resultado externo' })).toHaveAttribute(
+      'href',
+      '/questions/external?topic=redes',
+    );
   });
 
   it('sends the filter by GET and keeps the layer — CA-39', () => {

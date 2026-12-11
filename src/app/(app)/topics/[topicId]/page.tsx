@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { cache } from 'react';
 import { createSupabaseServerClient } from '@/shared/supabase';
 import { LOGIN_ROUTE } from '@/modules/auth';
-import { practiceRoute } from '@/modules/questions';
+import { externalResultsRoute, practiceRoute } from '@/modules/questions';
 import {
   TopicDetailView,
   getTopicDetail,
@@ -45,9 +45,15 @@ export default async function TopicPage({ params }: TopicPageProps) {
       dismissedWeightsFingerprint={await readDismissedWeightsFingerprint()}
       actions={
         result.value.entry.topic.category === 'specific' ? (
-          <p>
+          <p className="gb-form__actions">
             <Link className="gb-button gb-button--primary" href={practiceRoute({ topicId })}>
               Praticar este assunto
+            </Link>
+            <Link
+              className="gb-button gb-button--secondary"
+              href={externalResultsRoute({ topicId })}
+            >
+              Lançar resultado externo
             </Link>
           </p>
         ) : null

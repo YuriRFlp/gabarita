@@ -17,6 +17,7 @@ import {
   summarizeVolume,
   type VolumeSummary,
 } from '../domain';
+import { formatQuestionCount } from './display';
 
 // Server-side reader, deliberately without 'use server': not callable from the client (P-9).
 
@@ -46,6 +47,8 @@ export type ExternalResults = {
   notice: string | null;
   /** ?confirm=delete&id=: the listed result to confirm deleting (CA-60). */
   confirmDelete: ExternalResultEntry | null;
+  /** ?confirm=delete&id= names no result among the listed (most recent) entries (CA-60). */
+  confirmNotFound: boolean;
 };
 
 function single(value: string | string[] | undefined): string | undefined {
@@ -112,12 +115,13 @@ export async function getExternalResults(
   let notice: string | null = null;
   if (recorded.value) {
     const entry = toEntry(recorded.value);
-    notice = `Resultado registrado: ${entry.questionCount} ${entry.questionCount === 1 ? 'questão' : 'questões'} de ${entry.topicName}`;
+    notice = `Resultado registrado: ${formatQuestionCount(entry.questionCount)} de ${entry.topicName}`;
   } else if (single(searchParams.deleted) === '1') {
     notice = 'Lançamento excluído';
   }
 
   const confirmId = single(searchParams.confirm) === 'delete' ? single(searchParams.id) : undefined;
+  const confirmDelete = entries.find((entry) => entry.id === confirmId) ?? null;
   return {
     ok: true,
     value: {
@@ -131,7 +135,8 @@ export async function getExternalResults(
         answeredOn: calendarDate(now),
       },
       notice,
-      confirmDelete: entries.find((entry) => entry.id === confirmId) ?? null,
+      confirmDelete,
+      confirmNotFound: confirmId !== undefined && confirmDelete === null,
     },
   };
 }

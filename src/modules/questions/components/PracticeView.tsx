@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { EmptyState, Notice } from '@/shared/ui';
+import { formatQuestionCount } from '../actions/display';
 import type { Practice } from '../actions/get-practice';
 import { practiceRoute } from '../actions/routes';
 import { AnswerFeedback } from './AnswerFeedback';
@@ -22,15 +23,12 @@ function Header({ title, meta }: { title: string; meta?: string }) {
   );
 }
 
-function questionCount(count: number): string {
-  return `${count} ${count === 1 ? 'questão' : 'questões'}`;
-}
-
 function EmptyFilter({ ways }: { ways: Extract<Practice, { kind: 'practice' }>['emptyState'] }) {
   const options = [
     { label: 'Ampliar para outros órgãos', href: ways.widenToOtherAgenciesHref },
     { label: 'Todas as bancas', href: ways.allBoardsHref },
     { label: 'Tirar o corte de ano', href: ways.removeYearCutHref },
+    { label: 'Lançar resultado externo', href: ways.externalResultHref },
   ].filter((option): option is { label: string; href: string } => option.href !== null);
   return (
     <EmptyState
@@ -92,7 +90,7 @@ export function PracticeView({ result, answerAction, retryHref }: PracticeViewPr
               {withQuestions.map((topic) => (
                 <li key={topic.id}>
                   <Link href={practiceRoute({ topicId: topic.id })}>{topic.name}</Link>
-                  <span>{questionCount(topic.eligibleCount)}</span>
+                  <span>{formatQuestionCount(topic.eligibleCount)}</span>
                 </li>
               ))}
             </ul>
@@ -107,7 +105,7 @@ export function PracticeView({ result, answerAction, retryHref }: PracticeViewPr
     <div className="gb-practice">
       <Header
         title={practice.topic.name}
-        meta={`${questionCount(counts.inFilter)} no filtro · ${counts.neverAnswered} nunca ${counts.neverAnswered === 1 ? 'respondida' : 'respondidas'}`}
+        meta={`${formatQuestionCount(counts.inFilter)} no filtro · ${counts.neverAnswered} nunca ${counts.neverAnswered === 1 ? 'respondida' : 'respondidas'}`}
       />
       {warnings}
       <PracticeFilters practice={practice} />

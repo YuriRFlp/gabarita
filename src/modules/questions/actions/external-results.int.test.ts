@@ -399,4 +399,15 @@ describe('CA-60 — delete an external result', () => {
     }
     expect(await resultRows(userB.id)).toHaveLength(1);
   });
+
+  it("flags confirmNotFound for a missing id and clears it for the user's own id", async () => {
+    const own = await insertResult(userA.id);
+
+    const missing = await view({ confirm: 'delete', id: crypto.randomUUID() });
+    const found = await view({ confirm: 'delete', id: own });
+
+    expect(missing).toMatchObject({ confirmDelete: null, confirmNotFound: true });
+    expect(found.confirmNotFound).toBe(false);
+    expect(found.confirmDelete?.id).toBe(own);
+  });
 });

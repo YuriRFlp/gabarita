@@ -85,6 +85,8 @@ Os pares de cor da direção (item atual da barra e seu anel de foco, rótulo cu
 | Filtros da prática (`<details>` recolhido abaixo de 1024 px) | `gb-practice-filters`, `__current`, `__chevron`, `__body`, `__legend`, `__boards`, `__note` | `modules/questions/components/` (SPEC-006) |
 | Texto da questão com código e tabela (SPEC-006 § 12.4) | `gb-rich__text`, `__block`, `__table`, `__wrapped` (dentro de alternativa: quebra a linha, sem rolagem nem foco) | `modules/questions/components/RichText.tsx` |
 | Página da prática e escolha do assunto | `gb-practice`, `gb-practice-hint`, `gb-practice-topics` | `modules/questions/components/PracticeView.tsx` |
+| Resumo de volume de questões | `gb-volume`, `__window` | `modules/questions/components/VolumeSummary.tsx` (SPEC-006) |
+| Lista de resultados externos (região com rolagem própria) | `gb-external-list`, `__table` | `modules/questions/components/ExternalResultList.tsx` (SPEC-006) |
 | Cobertura e lacunas (lacuna com marca-texto, número em negrito e texto "abaixo da meta" para leitor de tela; a região rola sozinha, com a coluna do assunto fixa, e precisa de `tabindex="0"`, `role="region"` e rótulo) | `gb-coverage`, `__table`, `__extra`, `__cell--gap`, `gb-coverage-gaps`, `__item`, `__actions` | `modules/questions/components/` (SPEC-006) |
 | Passos da importação (o atual com `aria-current="step"`) | `gb-import-steps` | `modules/questions/components/` (SPEC-006) |
 
