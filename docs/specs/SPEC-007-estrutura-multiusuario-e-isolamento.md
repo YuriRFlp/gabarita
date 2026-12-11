@@ -1,6 +1,6 @@
 # SPEC-007 — Estrutura multiusuário e isolamento de dados
 
-**Status:** em-implementacao · **Criada:** 2026-12-03 · **Atualizada:** 2026-12-10
+**Status:** em-implementacao · **Criada:** 2026-12-03 · **Atualizada:** 2026-12-11
 **Módulo:** `supabase/` (migração, pgTAP), `scripts/` (`check:prod`, `public-tables`), `tests/factories`, `src/app/api/keepalive`, `src/modules/auth` (rota aberta), `vercel.json`, `docs/operacao/` · **ADRs relacionados:** [ADR-014](../adr/ADR-014-multiusuario-e-lgpd.md) (aceito; Parte A; substitui o ADR-005 e a premissa de usuário único do ADR-008), ADR-001, ADR-004, ADR-006, ADR-007, ADR-008, ADR-011, ADR-018
 
 ## 1. Objetivo
@@ -327,3 +327,4 @@ Nenhuma pergunta bloqueante em aberto.
 | 2026-12-03 | Revogação de `truncate` aprovada pelo dono: a migração revoga `truncate` de `anon` e `authenticated` também nas tabelas pessoais e filhas (o `truncate` ignora a RLS), e o teste de catálogo do CA-3 passa a exigir que nenhuma tabela de `public` tenha `truncate` para esses papéis. |
 | 2026-12-03 | Revisão de código: a consulta do ping saiu da rota para `shared/supabase` (`createSupabasePublicClient`, `pingDatabase`); `rls.test.sql` passa a exigir `auth.uid()` nas políticas das filhas, `security_invoker` nas visões e `search_path` fixo nas funções `security definer`; `account.test.sql` compara as tabelas com linhas à lista do catálogo. Sem mudança de comportamento. |
 | 2026-12-10 | Merge com a SPEC-006: `external_results` entra como tabela pessoal (11 no total); o ponto de atenção da Q-1 está resolvido pela [Emenda 2 da SPEC-006](SPEC-006-banco-de-questoes.md#11-emenda-2--banco-somente-leitura-para-a-aplicação-2026-12-10) (a aplicação não grava mais no banco de questões); `execute` de `import_question_batch` revogado de `authenticated`; backup anterior ao `db:push` feito pela `main`. |
+| 2026-12-11 | Implantada: migração no remoto, PR #11 mesclado, `db:test:remote` e `check:prod` da branch aprovados (o seed precisou ser executado à mão no remoto) e `/api/keepalive` respondendo `200` em produção. O dono confirmou o `check:prod` e o uso depois do merge (CA-12), o checklist do painel (CA-11) e o ensaio de restauração. Continua `em-implementacao` até conferir a execução agendada do cron ([runbook de implantação](../operacao/implantacao.md), seção 9). |
