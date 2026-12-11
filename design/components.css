@@ -759,6 +759,27 @@ pre.gb-rich__block { padding: var(--space-3); border: 1px solid var(--border); b
   }
 }
 
+/* Volume summary: two windows side by side from 480 px */
+.gb-volume { display: grid; gap: var(--space-4); margin: 0; }
+.gb-volume__window { display: grid; gap: var(--space-1); padding: var(--space-3) 0; border-top: 2px solid var(--rule); }
+.gb-volume__window dt { font: 700 13px/18px var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--graphite-soft); }
+.gb-volume__window dd { display: grid; gap: var(--space-1); margin: 0; }
+.gb-volume__window strong { font: 800 24px/30px var(--font-display); font-variant-numeric: tabular-nums; }
+.gb-volume__window span { font: 400 15px/22px var(--font-text); color: var(--graphite-soft); }
+@media (min-width: 480px) { .gb-volume { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); } }
+
+/* External results list: own scroll region on narrow screens */
+.gb-external-list { position: relative; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; border-top: 2px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.gb-external-list:focus-visible { outline: 3px solid transparent; box-shadow: var(--focus-shadow); }
+.gb-external-list__table { width: 100%; border-collapse: separate; border-spacing: 0; font: 400 15px/22px var(--font-text); color: var(--graphite); }
+.gb-external-list__table thead th:nth-child(n+5):nth-child(-n+7) { text-align: right; }
+.gb-external-list__table thead th { padding: var(--space-2); border-bottom: 1px solid var(--rule); text-align: left; white-space: nowrap; font: 700 13px/18px var(--font-text); letter-spacing: .08em; text-transform: uppercase; color: var(--graphite-soft); }
+.gb-external-list__table tbody th, .gb-external-list__table td { padding: var(--space-2); border-bottom: 1px solid var(--border); vertical-align: middle; text-align: left; }
+.gb-external-list__table td:nth-child(n+5):nth-child(-n+7) { text-align: right; font-variant-numeric: tabular-nums; }
+.gb-external-list__table td { white-space: nowrap; }
+.gb-external-list__table tbody th { min-width: 144px; max-width: 224px; font-weight: 700; overflow-wrap: anywhere; }
+.gb-external-list__table td a { display: inline-flex; align-items: center; min-height: 44px; }
+
 /* Coverage (topic x exam board): a keyboard-focusable region that scrolls sideways while the topic
    column stays pinned. A gap cell uses the highlighter, bold numbers and a hidden "abaixo da meta"
    text. position: relative keeps visually hidden labels inside the scroll region. */

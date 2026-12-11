@@ -8,6 +8,16 @@ const DAY = new Intl.DateTimeFormat('pt-BR', {
   year: 'numeric',
 });
 
+/** "1 questão" or "20 questões". */
+export function formatQuestionCount(count: number): string {
+  return `${count} ${count === 1 ? 'questão' : 'questões'}`;
+}
+
+/** "2026-03-09" → "09/03/2026". */
+export function formatIsoDate(isoDate: string): string {
+  return isoDate.split('-').reverse().join('/');
+}
+
 /** "30/11/2026", the calendar day in Brasília. */
 export function formatDay(instant: Date): string {
   return DAY.format(instant);

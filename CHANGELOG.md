@@ -8,6 +8,7 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/). Data
 - Filtro padrão da prática (SPEC-006, Emenda 3): sem edital publicado, entram todas as bancas.
 
 ### Adicionado
+- Resultados externos e volume (SPEC-006, segunda entrega): rota `/questions/external` com resumo de volume de 7 e 30 dias, formulário de lançamento (só o resultado, sem enunciado), lista dos 50 lançamentos mais recentes e exclusão com confirmação na página; link "Lançar resultado externo" no detalhe do assunto técnico. O lançamento entra no domínio do assunto (`v_topic_performance`).
 - Prática por assunto (SPEC-006, primeira entrega): rota `/questions/practice` com filtros, resposta com confiança, "Deixar em branco" em Certo/Errado e correção; item "Questões" na navegação e "Praticar este assunto" no detalhe do assunto. Enunciados com bloco de código, tabela e `__sublinhado__`; comentário em Markdown (`react-markdown`).
 
 ### Removido
