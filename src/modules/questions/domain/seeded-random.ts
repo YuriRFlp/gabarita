@@ -8,8 +8,8 @@ function hashSeed(seed: string): number {
 }
 
 /**
- * Deterministic generator in [0, 1) (mulberry32 seeded by FNV-1a of the seed). Seeded by the
- * ai_requests id, so reloading the preview shows the same check sample (SPEC-006 CA-18).
+ * Deterministic generator in [0, 1) (mulberry32 seeded by FNV-1a of the seed), so a reload shows
+ * the same draw: the check sample of an import (SPEC-006 CA-18) and the practice question (CA-74).
  */
 export function seededRandom(seed: string): () => number {
   let state = hashSeed(seed);

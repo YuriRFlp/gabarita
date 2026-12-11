@@ -1,5 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Bubble, EmptyState, MasteryMeter, Notice, Tag } from '@/shared/ui';
 import { formatShare } from '@/shared/utils/format';
 import type { Exam, Mastery, TopicDetail as TopicDetailEntry } from '../domain';
@@ -16,6 +17,8 @@ export type TopicDetailViewProps = {
   retryHref: string;
   /** Fingerprint of the weight set whose notice was closed in this browser (cookie). */
   dismissedWeightsFingerprint?: string | null;
+  /** What other modules offer for this topic (e.g. practice). */
+  actions?: ReactNode;
 };
 
 function BackLink() {
@@ -63,6 +66,7 @@ export function TopicDetailView({
   result,
   retryHref,
   dismissedWeightsFingerprint = null,
+  actions,
 }: TopicDetailViewProps) {
   if (!result.ok) {
     return (
@@ -101,6 +105,7 @@ export function TopicDetailView({
         Prioridade {formatShare(priority.priority)} · Urgência {formatShare(urgency)} · Domínio:{' '}
         {mastery.kind === 'measured' ? formatPercent(mastery.value) : 'sem respostas'}
       </p>
+      {actions}
 
       <section className="gb-topic-detail__section" aria-labelledby="topic-priority">
         <h2 id="topic-priority">Prioridade</h2>

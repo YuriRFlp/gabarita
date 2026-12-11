@@ -27,6 +27,7 @@ export {
 } from './import-messages';
 export { pickCheckSample, sampleSize } from './check-sample';
 export { seededRandom } from './seeded-random';
+export { parseRichText, type RichBlock, type RichInline } from './rich-text';
 export { buildPaperExtractionPrompt, type PromptCatalog } from './prompts';
 export {
   PRACTICE_LAYERS,

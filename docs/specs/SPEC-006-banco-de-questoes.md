@@ -1,9 +1,10 @@
 # SPEC-006 — Banco de questões
 
-**Status:** em-implementacao · **Criada:** 2026-11-19 · **Atualizada:** 2026-12-10
+**Status:** em-implementacao · **Criada:** 2026-11-19 · **Atualizada:** 2026-12-11
 **Módulo:** `src/modules/questions` (novo), `src/modules/ai` (novo, só o modo manual), `src/modules/topics` (leitura da prioridade por banca), `src/shared/ui`, `design/` · **ADRs relacionados:** ADR-002, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-010, ADR-011, ADR-013; [ADR-020](../adr/ADR-020-tipo-do-orgao-em-papers.md) (aceito); [ADR-021](../adr/ADR-021-escrita-em-lote-por-funcao-sql.md) (aceito)
 
 > **Atenção:** a [Emenda 2](#11-emenda-2--banco-somente-leitura-para-a-aplicação-2026-12-10) (§ 11) retira as questões inéditas e as escritas no banco de questões feitas pela aplicação. Onde o texto anterior disser o contrário, vale a emenda.
+> A [Emenda 3](#12-emenda-3--ajustes-antes-das-telas-2026-12-11) (§ 12) reescreve os critérios afetados por essa retirada, muda o filtro padrão da prática e define a formatação dos enunciados.
 
 ## 1. Objetivo
 Montar o banco de questões do módulo 2 (`docs/01-visao-e-escopo.md` § Módulos do MVP): importar provas reais, uma por vez, com extração assistida pelo modo manual de IA, e completar as lacunas com questões inéditas revisadas, nos formatos múltipla escolha e Certo/Errado, só em assuntos técnicos. Sobre esse banco, a **prática por assunto** no formato de cada banca grava cada resposta com a confiança, o que já alimenta o domínio do mapa do edital. Para o volume que o banco próprio não alcança, o **registro de resultados externos** deixa o dono lançar, por assunto, o resultado de questões resolvidas em outras plataformas (quantidade, acertos, acertos no chute, data), sem copiar enunciado; esse resultado entra no domínio do assunto e na métrica de volume. O banco também serve, depois, à etapa de questões da sessão diária (módulo 4), aos cartões de erro (módulo 3) e aos simulados (módulo 5).
@@ -1100,3 +1101,55 @@ O **script local de carga** (nome sugerido no ADR-018: `questions:load`), que ta
 | Data | Mudança |
 |---|---|
 | 2026-12-10 | Emenda aprovada pelo dono junto com a preparação do PR #11. |
+
+---
+
+## 12. Emenda 3 — Ajustes antes das telas (2026-12-11)
+
+> **Status da emenda:** aprovada pelo dono em 2026-12-11, com o recorte de formatação da § 12.4. Onde o texto anterior disser o contrário, vale esta emenda.
+
+### 12.1 Motivo
+A revisão antes das telas achou três pontos: critérios que ainda citam o que a Emenda 2 retirou; enunciados carregados (SPEC-022) com código, tabelas e sublinhado, que o `pre-wrap` mostraria crus; e um filtro padrão que escondia 32 das 296 questões elegíveis do banco local.
+
+### 12.2 Limpeza do que a Emenda 2 retirou
+| Critério | Passa a valer |
+|---|---|
+| CA-14 | Não há botões de importar ou gerar, nem rota de importação, em nenhum modo de IA. Banco, cobertura, prática e exportação não dependem do modo. |
+| CA-38 | Saídas do estado vazio: "Ampliar para outros órgãos" (só em assunto não `court_only`, na camada 1), "Todas as bancas", "Tirar o corte de ano" e "Lançar resultado externo". |
+| CA-41 | A lista de lacunas não tem ações de importar ou gerar; a ordem e a regra da meta não mudam. |
+| CA-42 | `/questions` mostra o total de questões elegíveis, o volume com o link "Lançar resultado externo", as provas carregadas (com link para o detalhe), a cobertura e "Exportar". Não há contagem de inéditas. Banco vazio: `EmptyState` "O banco ainda está vazio", com o texto "As provas são carregadas pelo script de carga" e sem botão. |
+| CA-48 | Sem número fixo de tabelas: o teste de catálogo de `rls.test.sql` cobre todas. |
+| CA-51 | O axe vale para `/questions`, prática, detalhe da prova e resultados externos. |
+| CA-53 | Retirado: não há prompt para copiar na aplicação. |
+| CA-67 | Somente leitura, sem os botões de marcar e desmarcar. |
+
+**Jornada 2:** as questões são semeadas pela fábrica de testes. **Jornada 10:** banco vazio; banco semeado; cobertura e lacunas; detalhe da prova com anulada e desatualizada; exportação; lançar E1 a partir do detalhe do assunto, ver volume e domínio mudarem e excluir o lançamento; teclado, axe nos dois temas e 360 px. Saem os passos de importar, gerar, revisar e marcar.
+
+### 12.3 Filtro padrão da prática (substitui CA-32 e a decisão d)
+| # | Dado / Quando / Então | Teste |
+|---|---|---|
+| CA-32 | Com concurso-alvo e edital publicado, só a banca do concurso-alvo. Sem concurso-alvo ou sem edital publicado, **todas as bancas**, qualquer que seja a prioridade no assunto. Sempre camada 1 e sem ano. O usuário pode trocar banca, camada e ano. | unitário |
+
+O sorteio (CA-31) não muda: no grupo da vez, as bancas com prioridade maior que 0 são sorteadas antes; as de prioridade 0 aparecem quando só elas restam no grupo.
+
+### 12.4 Formatação do texto da questão
+Vale para texto-base, enunciado e alternativas, na prática e no detalhe da prova (na lista do detalhe, o trecho inicial aparece sem formatação).
+
+| # | Dado / Quando / Então | Teste |
+|---|---|---|
+| CA-72 | São interpretados **apenas**: bloco de código entre linhas com três crases (monoespaçado, rola dentro do próprio bloco em 360 px); código entre crases simples; tabela no formato de barras com linha separadora (`<table>` com cabeçalho, rola dentro do bloco); e `__texto__` como **sublinhado** (`<u>`), nunca negrito, só quando os sublinhados não estão colados a letras ou números. Dentro de código nada é interpretado. | unitário |
+| CA-73 | Todo o resto aparece literalmente, com as quebras de linha e os espaços preservados: `*`, `#`, `-`, recuo e `<tag>` não viram formatação nem somem. Marcação incompleta (crases sem fechamento, tabela sem separador) aparece como texto. Nenhum HTML do conteúdo é interpretado. | unitário · componente |
+
+Um analisador puro no domínio devolve os blocos e trechos, e um componente os desenha, sem dependência nova. O `react-markdown` sanitizado continua só no comentário (CA-36). Um Markdown completo no enunciado foi descartado: no banco há linhas recuadas, linhas que começam com `#` ou `-` e sinais `<`, que o Markdown transformaria, e `__texto__` viraria negrito.
+
+**CA-74** (integração): recarregar a prática com o mesmo filtro mostra a mesma questão até que uma resposta seja gravada, para que o erro do formulário sem JavaScript volte na questão respondida. O sorteio do CA-31 usa uma semente com usuário, assunto e o instante da última resposta no filtro.
+
+### 12.5 Docs e ordem de entrega
+O doc 04 (§ prática, "Filtro padrão") muda junto com o código de CA-32, no mesmo PR.
+
+Entregas, um PR cada: (1) prática, correção, menu, links no detalhe do assunto e jornada 2; (2) resultados externos e volume; (3) banco, cobertura, detalhe da prova, exportação e jornada 10. O link "Lançar resultado externo" entra na entrega 2, junto com a tela. Até a entrega 3, `/questions` redireciona para a prática, para o item "Questões" não levar a uma página inexistente.
+
+### 12.6 Histórico
+| Data | Mudança |
+|---|---|
+| 2026-12-11 | Emenda redigida a partir da revisão pedida pelo dono. |

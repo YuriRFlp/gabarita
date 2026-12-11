@@ -4,6 +4,12 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/). Data
 
 ## [Não lançado]
 
+### Alterado
+- Filtro padrão da prática (SPEC-006, Emenda 3): sem edital publicado, entram todas as bancas.
+
+### Adicionado
+- Prática por assunto (SPEC-006, primeira entrega): rota `/questions/practice` com filtros, resposta com confiança, "Deixar em branco" em Certo/Errado e correção; item "Questões" na navegação e "Praticar este assunto" no detalhe do assunto. Enunciados com bloco de código, tabela e `__sublinhado__`; comentário em Markdown (`react-markdown`).
+
 ### Removido
 - Banco de questões (SPEC-006, Emenda 2, ADR-014 e [ADR-018](docs/adr/ADR-018-licenca-do-banco-de-questoes.md)): questões inéditas por IA e as escritas no banco feitas pela aplicação (importação, revisão e marca de desatualizada), porque as tabelas passam a ser somente leitura. A validação e a gravação em lote ficam para o script local de carga, ainda a especificar. O item "Questões" sai da barra lateral até as telas existirem.
 

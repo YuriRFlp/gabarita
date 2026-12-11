@@ -21,6 +21,20 @@ function renderDetail(entry = makeEntry({}), weights: ExamWeightsSummary = DEFAU
 }
 
 describe('TopicDetailView', () => {
+  it('shows the actions other modules offer for the topic', () => {
+    render(
+      <TopicDetailView
+        result={{
+          ok: true,
+          value: { entry: { ...makeEntry({}), weights: DEFAULT_WEIGHTS }, exams: EXAMS },
+        }}
+        retryHref="/topics/x"
+        actions={<a href="/questions/practice?topic=x">Praticar este assunto</a>}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Praticar este assunto' })).toBeInTheDocument();
+  });
+
   it('hides the weights notice already closed for this set, and shows it for a changed one', () => {
     const custom: ExamWeightsSummary = { ...DEFAULT_WEIGHTS, mode: 'custom', fingerprint: 'k3j9x' };
     const entry = { ...makeEntry({}), weights: custom };

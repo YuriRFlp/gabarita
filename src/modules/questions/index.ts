@@ -47,6 +47,7 @@ export type {
   VolumeWindow,
 } from './domain';
 
+export { PracticeView } from './components/PracticeView';
 export { getExport, EXPORT_SCHEMA_VERSION, type QuestionBankExport } from './actions/get-export';
 export {
   getExternalResults,

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import Link from 'next/link';
 import { cache } from 'react';
 import { createSupabaseServerClient } from '@/shared/supabase';
 import { LOGIN_ROUTE } from '@/modules/auth';
+import { practiceRoute } from '@/modules/questions';
 import {
   TopicDetailView,
   getTopicDetail,
@@ -41,6 +43,15 @@ export default async function TopicPage({ params }: TopicPageProps) {
       result={{ ok: true, value: result.value }}
       retryHref={`/topics/${topicId}`}
       dismissedWeightsFingerprint={await readDismissedWeightsFingerprint()}
+      actions={
+        result.value.entry.topic.category === 'specific' ? (
+          <p>
+            <Link className="gb-button gb-button--primary" href={practiceRoute({ topicId })}>
+              Praticar este assunto
+            </Link>
+          </p>
+        ) : null
+      }
     />
   );
 }
