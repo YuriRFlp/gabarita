@@ -27,3 +27,13 @@ export function scrubSecret(text: string, env: Record<string, string | undefined
   const secret = env[PASSWORD_VARIABLE];
   return secret ? text.replaceAll(secret, '***') : text;
 }
+
+/** Session pooler address saved by `supabase link`; it carries no password. */
+export async function readPoolerUrl(repoRoot: string): Promise<string | null> {
+  try {
+    const url = (await readFile(join(repoRoot, 'supabase', '.temp', 'pooler-url'), 'utf8')).trim();
+    return url === '' ? null : url;
+  } catch {
+    return null;
+  }
+}

@@ -34,7 +34,9 @@
     "backup": "node scripts/backup-db.ts",
     "backup:verify": "node scripts/verify-backup.ts",
     "check:prod": "node scripts/check-production.ts",
-    "bank:audit-outdated": "node scripts/audit-outdated.ts"
+    "bank:audit-outdated": "node scripts/audit-outdated.ts",
+    "bank:migrate-schema": "node scripts/question-bank/migrate-schema.ts",
+    "questions:load": "node scripts/question-bank/load.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -53,6 +55,7 @@
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.12",
     "@types/node": "26.6.6",
+    "@types/pg": "8.23.1",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
     "@vitejs/plugin-react": "6.3.0",
@@ -61,6 +64,7 @@
     "eslint-config-next": "16.4.6",
     "eslint-config-prettier": "10.1.8",
     "jsdom": "31.0.1",
+    "pg": "8.23.1",
     "prettier": "3.10.1",
     "supabase": "3.2.0",
     "typescript": "6.0.3",

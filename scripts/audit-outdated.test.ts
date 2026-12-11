@@ -4,14 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  USAGE,
-  auditOutdated,
-  createIsVersioned,
-  parseAuditArgs,
-  type AuditDeps,
-} from './audit-outdated.ts';
+import { USAGE, auditOutdated, parseAuditArgs, type AuditDeps } from './audit-outdated.ts';
 import type { CommandRunner } from './command-runner.ts';
+import { createIsVersioned } from './question-bank/bank-path.ts';
 
 const FIXTURES = fileURLToPath(new URL('../tests/fixtures/outdated-audit', import.meta.url));
 const NOW = new Date('2026-11-30T15:00:00Z');

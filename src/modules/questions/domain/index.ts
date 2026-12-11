@@ -83,3 +83,25 @@ export {
   type OutdatedPattern,
 } from './outdated';
 export { rankTechnicalTopics } from './topic-ranking';
+export {
+  EXAM_BOARD_NAME_TO_ID,
+  OFFICIAL_SOURCE_HOSTS,
+  examPaperToBatch,
+  type ExamPaperConversion,
+  type ExamPaperFile,
+  type ExamPaperQuestion,
+  type FileIssue,
+  type FileTopic,
+  type LowConfidence,
+} from './exam-paper-file';
+export {
+  describeLoadIssue,
+  planPaperLoad,
+  type AlreadyInBank,
+  type ExistingQuestionRef,
+  type HashedValidQuestion,
+  type LoadIssue,
+  type LoadQuestion,
+  type PaperLoadPlan,
+  type StoredPaperRef,
+} from './load-plan';

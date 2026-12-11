@@ -1,4 +1,4 @@
-import type { DbClient, Json } from '@/shared/supabase';
+import type { DbClient } from '@/shared/supabase';
 import type { BatchPaper, ContentSource, ValidQuestion } from '../domain';
 
 export type ImportBatchResult =
@@ -33,8 +33,10 @@ function translate(error: DbError): ImportBatchResult {
   return { ok: false, error: 'write_failed' };
 }
 
-function paperJson(paper: BatchPaper): Json {
+/** Row shape shared by import_question_batch and load_exam_paper. */
+export function toPaperRow(paper: BatchPaper, sourceKey: string | null) {
   return {
+    ...(sourceKey === null ? {} : { source_key: sourceKey }),
     exam_board_id: paper.examBoardId,
     agency: paper.agency,
     agency_kind: paper.agencyKind,
@@ -46,7 +48,7 @@ function paperJson(paper: BatchPaper): Json {
   };
 }
 
-function questionJson(question: ImportBatchQuestion): Json {
+function questionJson(question: ImportBatchQuestion) {
   return {
     number: question.number,
     exam_board_id: question.examBoardId,
@@ -71,6 +73,10 @@ function questionJson(question: ImportBatchQuestion): Json {
   };
 }
 
+export function toQuestionRows(questions: ReadonlyArray<ImportBatchQuestion>) {
+  return questions.map(questionJson);
+}
+
 /** Writes the whole batch in one transaction through import_question_batch (ADR-021). */
 export async function importQuestionBatch(
   client: DbClient,
@@ -85,8 +91,8 @@ export async function importQuestionBatch(
     const { data, error } = await client.rpc('import_question_batch', {
       p_ai_request_id: input.aiRequestId,
       // The generated type marks p_paper as Json; SQL null is what "no paper" means to the function.
-      p_paper: input.paper === null ? null : paperJson(input.paper),
-      p_questions: input.questions.map(questionJson),
+      p_paper: input.paper === null ? null : toPaperRow(input.paper, null),
+      p_questions: toQuestionRows(input.questions),
     });
     if (error) return translate(error);
     const row = data?.[0];

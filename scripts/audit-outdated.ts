@@ -1,5 +1,5 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import {
@@ -7,7 +7,6 @@ import {
   findOutdatedCandidates,
   type OutdatedCandidate,
 } from '../src/modules/questions/domain/outdated.ts';
-import type { CommandRunner } from './command-runner.ts';
 
 export const USAGE =
   'Uso: npm run bank:audit-outdated -- --bank <pasta do banco de questões> (ex.: data/question-bank, fora do Git).';
@@ -167,18 +166,6 @@ export async function auditOutdated(bank: string, deps: AuditDeps): Promise<Audi
   return { ok: true, reportPath, candidates: candidates.length, papers: papers.length };
 }
 
-export function createIsVersioned(repoRoot: string, run: CommandRunner) {
-  return async (path: string): Promise<boolean> => {
-    const target = resolve(path);
-    const fromRoot = relative(repoRoot, target);
-    if (fromRoot.startsWith('..') || isAbsolute(fromRoot)) return false;
-    const ignored = await run('git', ['check-ignore', '-q', '--no-index', fromRoot], {
-      cwd: repoRoot,
-    });
-    return ignored.code !== 0;
-  };
-}
-
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = parseAuditArgs(process.argv.slice(2));
   if (!args.ok) {
@@ -186,6 +173,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exitCode = 2;
   } else {
     const { runCommand } = await import('./command-runner.ts');
+    const { createIsVersioned } = await import('./question-bank/bank-path.ts');
     const repoRoot = fileURLToPath(new URL('..', import.meta.url));
     const result = await auditOutdated(resolve(args.bank), {
       listDir: (path) => readdir(path),

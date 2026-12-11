@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.1",
+  "id": "trf-99-2024-analista-ti",
+  "agency_kind": "court",
+  "court_id": "trf99",
+  "court": "TRF-99",
+  "year": 2024,
+  "exam_board": "Cebraspe",
+  "level": "analista",
+  "position": "Analista Judiciário",
+  "specialty": "Tecnologia da Informação",
+  "format": "true_false",
+  "answer_key": {
+    "status": "preliminar"
+  },
+  "sources": [
+    {
+      "file": "caderno.pdf",
+      "kind": "caderno",
+      "url": "https://cdn.cebraspe.org.br/concursos/trf99/caderno.pdf"
+    }
+  ],
+  "stimuli": [],
+  "questions": [
+    {
+      "id": "trf-99-2024-analista-ti-q001",
+      "number": 1,
+      "section": "Conhecimentos específicos",
+      "statement": "Item fictício 1 sobre um banco de dados inventado.",
+      "options": null,
+      "answer": "C",
+      "status": "valida",
+      "topics": [
+        {
+          "topic_id": "banco_dados",
+          "subtopic": null,
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null
+    },
+    {
+      "id": "trf-99-2024-analista-ti-q002",
+      "number": 2,
+      "section": "Conhecimentos específicos",
+      "statement": "Item fictício 2 sobre uma rede inventada.",
+      "options": null,
+      "answer": "E",
+      "status": "valida",
+      "topics": [
+        {
+          "topic_id": "redes",
+          "subtopic": null,
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null
+    },
+    {
+      "id": "trf-99-2024-analista-ti-q003",
+      "number": 3,
+      "section": "Conhecimentos específicos",
+      "statement": "Item fictício 3 sobre uma defesa inventada.",
+      "options": null,
+      "answer": "C",
+      "status": "valida",
+      "topics": [
+        {
+          "topic_id": "seg_infra",
+          "subtopic": null,
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null
+    },
+    {
+      "id": "trf-99-2024-analista-ti-q004",
+      "number": 4,
+      "section": "Conhecimentos específicos",
+      "statement": "Enunciado fictício  da questão 6 da prova inventada. ",
+      "options": null,
+      "answer": "E",
+      "status": "valida",
+      "topics": [
+        {
+          "topic_id": "redes",
+          "subtopic": null,
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null
+    }
+  ]
+}
