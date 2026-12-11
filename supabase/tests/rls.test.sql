@@ -1,12 +1,13 @@
--- RLS on the 23 tables and security_invoker on the views (SPEC-001, CA-6; SPEC-005, CA-14; SPEC-006, CA-48; ADR-005).
+-- RLS, grants and user foreign keys on every public table, and security_invoker on the views
+-- (SPEC-001, CA-6; SPEC-005, CA-14; SPEC-007, CA-1 to CA-4; ADR-014).
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(265);
+select plan(464);
 
--- Reference lists. A new table in public that is not listed here makes
--- the first test fail, forcing RLS coverage for it.
+-- Classification lists, the same as scripts/public-tables.ts (SPEC-007, CA-3 and CA-7).
+-- A new table in public that is not in exactly one list makes the catalog tests fail.
 create temp table personal_tables (name text primary key);
 insert into personal_tables values
   ('materials'), ('settings'), ('study_sessions'), ('schedule_items'), ('mock_exams'),
@@ -20,19 +21,32 @@ insert into reference_tables values
   ('exam_boards'), ('rubrics'), ('exams'), ('topics'), ('subtopics'), ('incidences'),
   ('papers'), ('questions'), ('question_topics'), ('essay_prompts');
 
+create temp table internal_tables (name text primary key);
+insert into internal_tables values ('account_deletions');
+
 create temp view all_tables as
   select name from personal_tables
   union all select name from child_tables
-  union all select name from reference_tables;
+  union all select name from reference_tables
+  union all select name from internal_tables;
 
-grant select on personal_tables, child_tables, reference_tables, all_tables
+-- Tables reachable by the app: internal tables have no grant, so the data tests skip them.
+create temp view app_tables as
+  select name from all_tables where name not in (select name from internal_tables);
+
+grant select on personal_tables, child_tables, reference_tables, internal_tables, all_tables, app_tables
   to anon, authenticated;
 
--- Structure: RLS enabled and policies
+-- CA-3: catalog
 select set_eq(
   $$ select tablename::text from pg_tables where schemaname = 'public' $$,
   $$ select name from all_tables $$,
-  'the 23 tables in public are exactly the ones covered by this test'
+  'the tables in public are exactly the ones classified by this test'
+);
+
+select is_empty(
+  $$ select name from all_tables group by name having count(*) > 1 $$,
+  'no table is in more than one list'
 );
 
 select is(
@@ -43,11 +57,42 @@ select is(
 from all_tables t order by t.name;
 
 select set_eq(
+  $$ select c.relname::text from pg_attribute a
+     join pg_class c on c.oid = a.attrelid
+     join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind = 'r' and a.attname = 'user_id' and not a.attisdropped $$,
+  $$ select name from personal_tables $$,
+  'the tables with a user_id column are exactly the personal tables'
+);
+
+select set_eq(
   $$ select tablename::text || '.' || policyname::text from pg_policies where schemaname = 'public' $$,
   $$ select name || '.owner_' || name from personal_tables
      union all select name || '.owner_' || name from child_tables
-     union all select name || '.authenticated_' || name from reference_tables $$,
-  'each table has exactly the expected owner_* or authenticated_* policy'
+     union all select name || '.read_' || name from reference_tables $$,
+  'each table has exactly the expected owner_* or read_* policy, and internal tables have none'
+);
+
+select is_empty(
+  $$ select p.tablename, p.policyname from pg_policies p
+     where p.schemaname = 'public' and p.tablename in (select name from child_tables)
+       and (coalesce(p.qual, '') not like '%auth.uid()%'
+            or (p.cmd in ('INSERT', 'UPDATE', 'ALL') and coalesce(p.with_check, '') not like '%auth.uid()%')) $$,
+  'child table policies tie the row to auth.uid() through the parent, in using and with check'
+);
+
+select is_empty(
+  $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind = 'v'
+       and not coalesce(c.reloptions @> array['security_invoker=true'], false) $$,
+  'every view in public is security_invoker'
+);
+
+select is_empty(
+  $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.prosecdef
+       and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) cfg where cfg like 'search_path=%') $$,
+  'every security definer function in public has a fixed search_path'
 );
 
 select is_empty(
@@ -56,8 +101,99 @@ select is_empty(
   'no policy applies to anon, public or any role other than authenticated'
 );
 
--- Controlled data (as table owner, bypassing RLS)
---   A = ...0a, B = ...0b
+select is_empty(
+  $$ select tablename, policyname from pg_policies
+     where schemaname = 'public' and permissive <> 'PERMISSIVE' $$,
+  'no restrictive policy (the owner and read rules are the whole rule)'
+);
+
+-- Every policy on a personal table requires user_id = auth.uid() in using and with check, as its command needs.
+select ok(
+  exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = t.name)
+  and not exists (
+    select 1 from pg_policies p
+    where p.schemaname = 'public' and p.tablename = t.name
+      and not (
+        p.roles = array['authenticated']::name[] and (
+          (p.cmd in ('SELECT', 'DELETE') and p.qual = '(user_id = auth.uid())') or
+          (p.cmd = 'INSERT' and p.with_check = '(user_id = auth.uid())') or
+          (p.cmd in ('UPDATE', 'ALL') and p.qual = '(user_id = auth.uid())'
+                                      and p.with_check = '(user_id = auth.uid())'))
+      )
+  ),
+  format('%s has only owner policies requiring user_id = auth.uid()', t.name))
+from personal_tables t order by t.name;
+
+-- CA-1: user_id references auth.users(id) on delete cascade, validated.
+select ok(
+  exists (
+    select 1 from pg_constraint c
+    where c.conrelid = format('public.%I', t.name)::regclass
+      and c.contype = 'f'
+      and c.confrelid = 'auth.users'::regclass
+      and c.conkey = array[(select attnum from pg_attribute
+                            where attrelid = format('public.%I', t.name)::regclass and attname = 'user_id')]
+      and c.confkey = array[(select attnum from pg_attribute
+                             where attrelid = 'auth.users'::regclass and attname = 'id')]
+      and c.confdeltype = 'c'
+      and c.convalidated
+  ),
+  format('%s.user_id references auth.users(id) on delete cascade, validated', t.name))
+from personal_tables t order by t.name;
+
+-- Cascade deletes and the RLS filter use an index that starts with user_id.
+select ok(
+  exists (
+    select 1 from pg_index i
+    where i.indrelid = format('public.%I', t.name)::regclass
+      and i.indkey[0] = (select attnum from pg_attribute
+                         where attrelid = format('public.%I', t.name)::regclass and attname = 'user_id')
+  ),
+  format('%s has an index starting with user_id', t.name))
+from personal_tables t order by t.name;
+
+-- Reference: the only policy is select for authenticated with using (true).
+select ok(
+  (select count(*) = 1
+          and bool_and(p.cmd = 'SELECT' and p.roles = array['authenticated']::name[]
+                       and p.qual = 'true' and p.with_check is null)
+   from pg_policies p where p.schemaname = 'public' and p.tablename = t.name),
+  format('%s has a single select-only policy for authenticated', t.name))
+from reference_tables t order by t.name;
+
+select ok(
+  not has_table_privilege(r.role, format('public.%I', t.name), priv),
+  format('%s has no %s privilege on %s', r.role, priv, t.name))
+from reference_tables t
+cross join (values ('anon'), ('authenticated')) r(role)
+cross join unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) priv
+order by t.name, r.role, priv;
+
+select ok(
+  not has_table_privilege(r.role, format('public.%I', t.name),
+                          'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER'),
+  format('%s has no privilege at all on %s', r.role, t.name))
+from internal_tables t
+cross join (values ('anon'), ('authenticated')) r(role)
+order by t.name, r.role;
+
+-- truncate ignores RLS, so no table in public may grant it to anon or authenticated.
+select is_empty(
+  $$ select c.relname, r.role from pg_class c
+     join pg_namespace n on n.oid = c.relnamespace
+     cross join (values ('anon'), ('authenticated')) r(role)
+     where n.nspname = 'public' and c.relkind in ('r', 'p')
+       and has_table_privilege(r.role, c.oid, 'TRUNCATE') $$,
+  'no table in public grants truncate to anon or authenticated'
+);
+
+-- Controlled data (as table owner, bypassing RLS). A = ...0a, B = ...0b.
+insert into auth.users (id, email, aud, role, instance_id) values
+  ('00000000-0000-0000-0000-00000000000a', 'a@rls.test', 'authenticated', 'authenticated',
+   '00000000-0000-0000-0000-000000000000'),
+  ('00000000-0000-0000-0000-00000000000b', 'b@rls.test', 'authenticated', 'authenticated',
+   '00000000-0000-0000-0000-000000000000');
+
 insert into subtopics (id, topic_id, name)
 values ('00000000-0000-0000-0001-000000000001', 'pdpj_stack', 'Subtópico de teste RLS');
 
@@ -101,6 +237,9 @@ insert into inserts values
      values (%L, 'redes', 10, 7, current_date - 100)$$);
 grant select on inserts to anon, authenticated;
 
+select set_eq($$ select table_name from inserts $$, $$ select name from personal_tables $$,
+              'every personal table has a fixture insert');
+
 do $$
 declare r record;
 begin
@@ -130,24 +269,42 @@ insert into review_logs (card_id, rating, state, due, stability, difficulty,
   ('00000000-0000-0000-0006-00000000000a', 3, 2, now() + interval '1 day', 1, 5, 0, 0, 1),
   ('00000000-0000-0000-0006-00000000000b', 3, 2, now() + interval '1 day', 1, 5, 0, 0, 1);
 
+-- CA-1: a personal row of a user that does not exist is rejected by the foreign key.
+select throws_ok(format(i.command, '00000000-0000-0000-0000-0000000000ff'), '23503', null,
+                 format('%s rejects a user_id missing from auth.users', i.table_name))
+from inserts i order by i.table_name;
+
 -- Without rows, "anon sees 0 rows" would prove nothing.
 select isnt_empty(format('select 1 from %I', t.name), format('%s has data for the test', t.name))
-from all_tables t order by t.name;
+from app_tables t order by t.name;
+
+-- Reference snapshot, to prove later that no write from anon or authenticated changed anything.
+create temp table reference_snapshot (name text primary key, digest text);
+do $$
+declare t text; d text;
+begin
+  for t in select name from reference_tables loop
+    execute format('select md5(coalesce(string_agg(x::text, %L order by x::text), %L)) from %I x', '|', '', t)
+      into d;
+    insert into reference_snapshot values (t, d);
+  end loop;
+end $$;
 
 -- anon: reads and writes nothing
 set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
 
 select is_empty(format('select 1 from %I', t.name), format('anon cannot read %s', t.name))
-from all_tables t order by t.name;
+from app_tables t order by t.name;
 
 select throws_ok(format('insert into %I default values', t.name), '42501', null,
                  format('anon cannot insert into %s', t.name))
-from all_tables t order by t.name;
+from app_tables t order by t.name;
 
+-- Personal and child tables: the grant exists, RLS hides every row.
 select is_empty(format('update %I set %I = %I returning 1', t.name, c.column_name, c.column_name),
                 format('anon cannot update %s', t.name))
-from all_tables t
+from (select name from personal_tables union all select name from child_tables) t
 cross join lateral (
   select a.attname::text as column_name from pg_attribute a
   where a.attrelid = format('public.%I', t.name)::regclass and a.attnum = 1
@@ -155,11 +312,27 @@ cross join lateral (
 order by t.name;
 
 select is_empty(format('delete from %I returning 1', t.name), format('anon cannot delete from %s', t.name))
-from all_tables t order by t.name;
+from (select name from personal_tables union all select name from child_tables) t order by t.name;
+
+-- Reference tables: the grant itself is gone.
+select throws_ok(format('update %I set %I = %I', t.name, c.column_name, c.column_name), '42501', null,
+                 format('anon cannot update %s', t.name))
+from reference_tables t
+cross join lateral (
+  select a.attname::text as column_name from pg_attribute a
+  where a.attrelid = format('public.%I', t.name)::regclass and a.attnum = 1
+) c
+order by t.name;
+
+select throws_ok(format('delete from %I', t.name), '42501', null, format('anon cannot delete from %s', t.name))
+from reference_tables t order by t.name;
+
+select throws_ok(format('truncate %I cascade', t.name), '42501', null, format('anon cannot truncate %s', t.name))
+from reference_tables t order by t.name;
 
 reset role;
 
--- User A on personal tables
+-- CA-4: user A on personal tables
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 
@@ -194,6 +367,12 @@ select lives_ok(format(i.command, '00000000-0000-0000-0000-00000000000a'),
                 format('A inserts into %s with own user_id', i.table_name))
 from inserts i order by i.table_name;
 
+select isnt_empty(
+  format('update %I set user_id = user_id where user_id = %L returning 1',
+         t.name, '00000000-0000-0000-0000-00000000000a'),
+  format('A updates own rows in %s', t.name))
+from personal_tables t order by t.name;
+
 select throws_ok(
   format('update %I set user_id = %L where user_id = %L', t.name,
          '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000a'),
@@ -201,7 +380,7 @@ select throws_ok(
   format('A cannot transfer own rows in %s to B', t.name))
 from personal_tables t order by t.name;
 
--- User A on child tables (access derives from the parent)
+-- CA-4: user A on child tables (access derives from the parent)
 select isnt_empty($$ select 1 from review_logs where card_id = '00000000-0000-0000-0006-00000000000a' $$,
                   'A reads review logs of own cards');
 select is_empty($$ select 1 from review_logs where card_id <> all (
@@ -221,6 +400,9 @@ select lives_ok($$ insert into review_logs (card_id, rating, state, due, stabili
                                            elapsed_days, last_elapsed_days, scheduled_days)
                    values ('00000000-0000-0000-0006-00000000000a', 3, 2, now(), 1, 5, 0, 0, 1) $$,
                 'A inserts a review log on own card');
+select throws_ok($$ update review_logs set card_id = '00000000-0000-0000-0006-00000000000b'
+                    where card_id = '00000000-0000-0000-0006-00000000000a' $$,
+                 '42501', null, 'A cannot move own review logs to a B card');
 
 select isnt_empty($$ select 1 from mock_exam_questions
                      where mock_exam_id = '00000000-0000-0000-0005-00000000000a' $$,
@@ -242,43 +424,20 @@ select lives_ok($$ insert into mock_exam_questions (mock_exam_id, question_id, s
                    values ('00000000-0000-0000-0005-00000000000a',
                            '00000000-0000-0000-0003-000000000002', 2, 'specific') $$,
                 'A inserts a question into own mock exam');
+select throws_ok($$ update mock_exam_questions set mock_exam_id = '00000000-0000-0000-0005-00000000000b'
+                    where mock_exam_id = '00000000-0000-0000-0005-00000000000a' $$,
+                 '42501', null, 'A cannot move own mock exam questions to a B mock exam');
 
--- Authenticated user reads and writes reference tables
+-- CA-2: authenticated reads reference tables and cannot write them
 select isnt_empty(format('select 1 from %I', t.name), format('authenticated reads %s', t.name))
 from reference_tables t order by t.name;
 
-select lives_ok($$ insert into exam_boards (id, name, default_format, wrong_answer_penalty)
-                   values ('board_rls', 'Banca RLS', 'true_false', 1) $$,
-                'authenticated inserts into exam_boards');
-select lives_ok($$ insert into rubrics (id, exam_board_id, type, definition)
-                   values ('rubric_rls', 'board_rls', 'technical_question', '{}') $$,
-                'authenticated inserts into rubrics');
-select lives_ok($$ insert into exams (id, court, year, exam_board_id, position, duration_min, objective)
-                   values ('exam_rls', 'TRT-RLS', 2026, 'board_rls', 'Analista', 240, '{}') $$,
-                'authenticated inserts into exams');
-select lives_ok($$ insert into topics (id, category, name) values ('topic_rls', 'general', 'Assunto RLS') $$,
-                'authenticated inserts into topics');
-select lives_ok($$ insert into subtopics (topic_id, name) values ('topic_rls', 'Subtópico RLS') $$,
-                'authenticated inserts into subtopics');
-select lives_ok($$ insert into incidences (exam_id, topic_id, value)
-                   values ('exam_rls', 'topic_rls', 1) $$,
-                'authenticated inserts into incidences');
-select lives_ok($$ insert into papers (exam_board_id, agency, year, position)
-                   values ('board_rls', 'TRT-RLS', 2025, 'Analista') $$,
-                'authenticated inserts into papers');
-select lives_ok($$ insert into questions (id, exam_board_id, format, statement, answer_key, source)
-                   values ('00000000-0000-0000-0003-000000000009', 'board_rls', 'true_false',
-                           'Questão RLS', 'C', 'user') $$,
-                'authenticated inserts into questions');
-select lives_ok($$ insert into question_topics (question_id, topic_id)
-                   values ('00000000-0000-0000-0003-000000000009', 'topic_rls') $$,
-                'authenticated inserts into question_topics');
-select lives_ok($$ insert into essay_prompts (type, title, statement, source)
-                   values ('technical_question', 'Tema RLS', 'Enunciado', 'user') $$,
-                'authenticated inserts into essay_prompts');
+select throws_ok(format('insert into %I default values', t.name), '42501', null,
+                 format('authenticated cannot insert into %s', t.name))
+from reference_tables t order by t.name;
 
-select isnt_empty(format('update %I set %I = %I returning 1', t.name, c.column_name, c.column_name),
-                  format('authenticated updates %s', t.name))
+select throws_ok(format('update %I set %I = %I', t.name, c.column_name, c.column_name), '42501', null,
+                 format('authenticated cannot update %s', t.name))
 from reference_tables t
 cross join lateral (
   select a.attname::text as column_name from pg_attribute a
@@ -286,9 +445,38 @@ cross join lateral (
 ) c
 order by t.name;
 
--- Views
+select throws_ok(format('delete from %I', t.name), '42501', null,
+                 format('authenticated cannot delete from %s', t.name))
+from reference_tables t order by t.name;
+
+select throws_ok(format('truncate %I cascade', t.name), '42501', null,
+                 format('authenticated cannot truncate %s', t.name))
+from reference_tables t order by t.name;
+
+-- Internal tables are invisible to authenticated users.
+select throws_ok(format('select 1 from %I', t.name), '42501', null,
+                 format('authenticated cannot read %s', t.name))
+from internal_tables t order by t.name;
+
 reset role;
 
+-- CA-2, checked as owner: reference tables are exactly as before the attempts.
+do $$
+declare t text; d text;
+begin
+  for t in select name from reference_tables loop
+    execute format('select md5(coalesce(string_agg(x::text, %L order by x::text), %L)) from %I x', '|', '', t)
+      into d;
+    update reference_snapshot set digest = case when digest = d then 'unchanged' else 'changed' end
+    where name = t;
+  end loop;
+end $$;
+
+select is((select digest from reference_snapshot where name = t.name), 'unchanged',
+          format('%s is unchanged after the write attempts', t.name))
+from reference_tables t order by t.name;
+
+-- Views
 select ok(
   (select 'security_invoker=true' = any(reloptions) from pg_class
    where oid = format('public.%I', v)::regclass),

@@ -1,10 +1,6 @@
 import { IMPORT_CONTEXT } from '#factories/question-batches';
 import { describe, expect, it } from 'vitest';
-import {
-  buildGeneratedQuestionsPrompt,
-  buildPaperExtractionPrompt,
-  type PromptCatalog,
-} from './prompts';
+import { buildPaperExtractionPrompt, type PromptCatalog } from './prompts';
 
 const catalog: PromptCatalog = {
   ...IMPORT_CONTEXT,
@@ -60,50 +56,6 @@ describe('buildPaperExtractionPrompt — CA-13', () => {
   it('says so when no agency was imported yet', () => {
     expect(buildPaperExtractionPrompt({ ...catalog, knownAgencies: [] })).toContain(
       '(nenhum órgão importado ainda)',
-    );
-  });
-});
-
-describe('buildGeneratedQuestionsPrompt — CA-23', () => {
-  const request = {
-    topicId: 'banco_dados',
-    subtopicId: 'sub-sql',
-    examBoardId: 'cebraspe',
-    format: 'true_false' as const,
-    quantity: 5,
-  };
-  const prompt = buildGeneratedQuestionsPrompt(catalog, request);
-
-  it('asks for the quantity, the board style, the format and the topic × subtopic', () => {
-    expect(prompt).toContain('Crie 5 questões **inéditas**');
-    expect(prompt).toContain('Banca: `cebraspe`; imite o estilo dessa banca.');
-    expect(prompt).toContain('Certo/Errado');
-    expect(prompt).toContain('assunto `banco_dados` (Banco de dados), subtópico "SQL"');
-  });
-
-  it('asks for answer key and a commentary, without copying existing questions', () => {
-    expect(prompt).toContain('não copie');
-    expect(prompt).toContain('comentário');
-    expect(prompt).toContain('Toda questão tem gabarito');
-  });
-
-  it('carries an example in the generated schema (no number, annulled or paper)', () => {
-    const example = jsonBlock(prompt) as { questions: Array<Record<string, unknown>> };
-    expect(example).toMatchObject({ schema_version: 1 });
-    expect(Object.keys(example.questions[0]!)).not.toContain('number');
-    expect(Object.keys(example)).not.toContain('paper');
-  });
-
-  it('accepts any subtopic', () => {
-    expect(buildGeneratedQuestionsPrompt(catalog, { ...request, subtopicId: null })).toContain(
-      'qualquer subtópico',
-    );
-  });
-
-  it('falls back to the topic id when the name is unknown', () => {
-    const unnamed = { ...catalog, topicNames: new Map<string, string>() };
-    expect(buildGeneratedQuestionsPrompt(unnamed, request)).toContain(
-      '`banco_dados` (banco_dados)',
     );
   });
 });

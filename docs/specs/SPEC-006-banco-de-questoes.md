@@ -1,7 +1,9 @@
 # SPEC-006 — Banco de questões
 
-**Status:** em-implementacao · **Criada:** 2026-11-19 · **Atualizada:** 2026-11-23
+**Status:** em-implementacao · **Criada:** 2026-11-19 · **Atualizada:** 2026-12-10
 **Módulo:** `src/modules/questions` (novo), `src/modules/ai` (novo, só o modo manual), `src/modules/topics` (leitura da prioridade por banca), `src/shared/ui`, `design/` · **ADRs relacionados:** ADR-002, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-010, ADR-011, ADR-013; [ADR-014](../adr/ADR-014-tipo-do-orgao-em-papers.md) (aceito); [ADR-015](../adr/ADR-015-escrita-em-lote-por-funcao-sql.md) (aceito)
+
+> **Atenção:** a [Emenda 2](#11-emenda-2--banco-somente-leitura-para-a-aplicação-2026-12-10) (§ 11) retira as questões inéditas e as escritas no banco de questões feitas pela aplicação. Onde o texto anterior disser o contrário, vale a emenda.
 
 ## 1. Objetivo
 Montar o banco de questões do módulo 2 (`docs/01-visao-e-escopo.md` § Módulos do MVP): importar provas reais, uma por vez, com extração assistida pelo modo manual de IA, e completar as lacunas com questões inéditas revisadas, nos formatos múltipla escolha e Certo/Errado, só em assuntos técnicos. Sobre esse banco, a **prática por assunto** no formato de cada banca grava cada resposta com a confiança, o que já alimenta o domínio do mapa do edital. Para o volume que o banco próprio não alcança, o **registro de resultados externos** deixa o dono lançar, por assunto, o resultado de questões resolvidas em outras plataformas (quantidade, acertos, acertos no chute, data), sem copiar enunciado; esse resultado entra no domínio do assunto e na métrica de volume. O banco também serve, depois, à etapa de questões da sessão diária (módulo 4), aos cartões de erro (módulo 3) e aos simulados (módulo 5).
@@ -1069,3 +1071,32 @@ comment on column questions.outdated_at is
 | E3 | "Cartões existentes ligados são suspensos": gravar `cards.suspended = true` ou excluí-los da fila por regra do domínio enquanto a questão estiver desatualizada? | (a) gravar `suspended` (precisa lembrar o motivo para reativar ao desmarcar; `cards` não tem coluna de motivo); (b) suspensão derivada: a fila do módulo 3 ignora cartões de questões desatualizadas | **(b)**: mesmo efeito para o dono, desmarcar reativa sozinho, sem coluna nova, e já funciona para multiusuário. Hoje não existe nenhum cartão (módulo 3 não implementado). | Não |
 | E4 | Respostas antigas a questões desatualizadas saem da taxa de acerto firme (CA-66)? | (a) saem; (b) continuam contando | **(a)**: o `correct` gravado foi medido contra um gabarito que não vale mais. | Não |
 | E5 | Qual data guardar na marca: a da marcação, a da norma nova, ou as duas? | (a) só a da marcação (`outdated_at`); (b) também o ano da norma substituta | **(a)**; o ano da norma vai no texto de `outdated_replaced_by`. | Não |
+
+---
+
+## 11. Emenda 2 — Banco somente leitura para a aplicação (2026-12-10)
+
+### 11.1 Motivo
+O [ADR-014](../adr/ADR-014-multiusuario-e-lgpd.md) § A.2 (SPEC-007) torna `papers`, `questions` e `question_topics` somente leitura para a aplicação, e o [ADR-018](../adr/ADR-018-licenca-do-banco-de-questoes.md), aceito em 2026-12-03, descarta as questões inéditas por IA e põe a carga das provas na máquina do dono.
+
+### 11.2 O que sai
+| Item | Critérios que deixam de valer | Motivo |
+|---|---|---|
+| Questões inéditas (opção B): prompt, validação, importação e revisão | CA-23 a CA-27 e os trechos de inéditas dos demais | ADR-018 |
+| Telas e ações de importação pela aplicação (gerar prompt, colar, prévia, confirmar, descartar) | A parte de tela e de ação de CA-13 a CA-22 | A sessão do usuário não grava nas tabelas de referência |
+| Marcar e desmarcar desatualizada pela aplicação | CA-68 e o botão do CA-67 | Idem |
+
+### 11.3 O que fica
+- Domínio de validação do lote, `content_hash`, amostra de conferência e prompt de extração; `paperExtractionSchema`, `analyzeImportRequest` e `importQuestionBatch`, para o script local reaproveitar.
+- Prática, correção, resultados externos, volume, cobertura, exportação e detalhe da prova (só leitura).
+- `validateOutdatedMark` e `describeOutdatedMarkIssue`, os componentes `CopyButton` e `TextareaField`, os estilos dos passos de importação e o módulo `ai`, sem consumidor por ora: ficam para o script e para as specs de skills.
+- A conversão de `marked_on` para meia-noite de Brasília e o mapeamento de `source` e `commentary_source`, hoje só na fábrica de testes, passam a ser obrigação da spec do script.
+- O schema das migrações já aplicadas (`reviewed_at`, valores de enum, `import_question_batch`). A função continua existindo, mas `authenticated` não consegue mais gravar por ela.
+
+### 11.4 O que falta especificar
+O **script local de carga** (nome sugerido no ADR-018: `questions:load`), que também precisa cobrir a marca de desatualizada e a troca de gabarito preliminar por definitivo. Fica para uma spec própria, que revisa a SPEC-007 de extração e importação. **Sem ela aprovada, não há como carregar questões em produção.**
+
+### 11.5 Histórico
+| Data | Mudança |
+|---|---|
+| 2026-12-10 | Emenda aprovada pelo dono junto com a preparação do PR #11. |

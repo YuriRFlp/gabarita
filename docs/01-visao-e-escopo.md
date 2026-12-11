@@ -14,7 +14,7 @@ O Gabarita apoia a preparação para o cargo de **Analista Judiciário — Tecno
 
 ## Usuário
 
-Uso pessoal, um único usuário. Perfil: desenvolvimento/sistemas, com lacuna em infraestrutura. Disponibilidade: 3 horas por dia, 21 horas por semana.
+Estrutura multiusuário com cadastro fechado (ADR-014): cada conta é isolada pela RLS e as contas são criadas só pelo dono do projeto, que usa a plataforma para si. Perfil do dono: desenvolvimento/sistemas, com lacuna em infraestrutura. Disponibilidade: 3 horas por dia, 21 horas por semana.
 
 ## Concursos-alvo e pesos
 
@@ -44,7 +44,7 @@ Os pesos ficam na coluna `exams.target_weight` e são o **peso padrão**. O usu�
 | # | Módulo | Resumo |
 |---|---|---|
 | 1 | Mapa do edital | Taxonomia, incidência por concurso, prioridade e domínio por assunto |
-| 2 | Banco de questões | Importação de provas reais e questões inéditas; múltipla escolha e Certo/Errado; registro de confiança |
+| 2 | Banco de questões | Provas reais oficiais, carregadas por script local ([ADR-018](adr/ADR-018-licenca-do-banco-de-questoes.md)); múltipla escolha e Certo/Errado; registro de confiança |
 | 3 | Revisão espaçada | Cartões FSRS criados de erros, dúvidas e conceitos; fila diária |
 | 4 | Ciclo e cronograma | Sessão diária: revisões vencidas, depois leitura e questões do assunto da vez |
 | 5 | Simulados | Formato exato de cada banca, com cronômetro e regras de aprovação |
@@ -65,7 +65,7 @@ Os pesos ficam na coluna `exams.target_weight` e são o **peso padrão**. O usu�
 
 | Risco | Mitigação |
 |---|---|
-| Banco de questões começa pequeno | Importar provas reais aos poucos; completar com questões inéditas |
+| Banco de questões começa pequeno | Importar provas reais aos poucos; completar com resultados externos (SPEC-006) |
 | Resumos gerados por IA podem conter erros | Campo `materials.verified`, link para fonte oficial em cada subtópico |
 | Normas mudam de versão entre editais | Subtópicos indicam versão; revisar a taxonomia a cada novo edital |
 | Banca do próximo TRT-3 indefinida | Fase pré-edital neutra quanto à banca; especializar após o edital |

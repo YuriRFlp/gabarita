@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from './app-shell';
 
@@ -37,36 +37,10 @@ describe('AppShell', () => {
     );
   });
 
-  it('lists Questões right after Mapa do edital, in the same menu', () => {
-    pathname.mockReturnValue('/');
-    renderShell();
-    const main = screen.getByRole('navigation', { name: 'Principal' });
-    const links = within(main).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Início', 'Mapa do edital', 'Questões']);
-    expect(links[2]).toHaveAttribute('href', '/questions');
-    const menuId = screen.getByRole('button', { name: 'Menu' }).getAttribute('aria-controls');
-    expect(document.getElementById(menuId ?? '')).toContainElement(links[2] ?? null);
-  });
-
-  it.each(['/questions', '/questions/practice', '/questions/import/abc'])(
-    'marks only Questões as current on %s',
-    (path) => {
-      pathname.mockReturnValue(path);
-      renderShell();
-      expect(screen.getByRole('link', { name: 'Questões' })).toHaveAttribute(
-        'aria-current',
-        'page',
-      );
-      for (const name of ['Início', 'Mapa do edital', 'Configurações']) {
-        expect(screen.getByRole('link', { name })).not.toHaveAttribute('aria-current');
-      }
-    },
-  );
-
   it('gives every item an icon and no number', () => {
     pathname.mockReturnValue('/');
     renderShell();
-    for (const name of ['Início', 'Mapa do edital', 'Questões', 'Configurações']) {
+    for (const name of ['Início', 'Mapa do edital', 'Configurações']) {
       const link = screen.getByRole('link', { name });
       expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
       expect(link).not.toHaveTextContent(/\d/);

@@ -1,6 +1,5 @@
 import type { DbClient, Json } from '@/shared/supabase';
 import {
-  AI_CONTENT_SOURCES,
   OPTION_LETTERS,
   type AgencyKind,
   type AnswerKeyStatus,
@@ -14,11 +13,6 @@ import {
   type QuestionOption,
 } from '../domain';
 import { LOAD_FAILED, type LoadResult } from './reference-catalog';
-
-export type WriteResult = { ok: true } | { ok: false; error: 'write_failed' };
-/** `changed: false` when no row matched the conditions (missing, or not in the expected state). */
-export type ConditionalWriteResult =
-  { ok: true; changed: boolean } | { ok: false; error: 'write_failed' };
 
 const WRITE_FAILED = { ok: false, error: 'write_failed' } as const;
 const PAGE_SIZE = 1000;
@@ -453,88 +447,6 @@ export function readAnswerWithQuestion(
   });
 }
 
-/** AI questions not reviewed yet, oldest first (SPEC-006 CA-26). */
-export function readPendingGenerated(client: DbClient): Promise<LoadResult<StoredQuestion[]>> {
-  return guard('readPendingGenerated', async () => {
-    const rows = await readAllPages((from, to) =>
-      client
-        .from('questions')
-        .select(QUESTION_COLUMNS)
-        .in('source', [...AI_CONTENT_SOURCES])
-        .is('reviewed_at', null)
-        .order('created_at')
-        .order('id')
-        .range(from, to),
-    );
-    const questions = rows && toQuestions(rows);
-    return questions ? { ok: true, value: questions } : LOAD_FAILED;
-  });
-}
-
-export function countPendingGenerated(client: DbClient): Promise<LoadResult<number>> {
-  return guard('countPendingGenerated', async () => {
-    const { count, error } = await client
-      .from('questions')
-      .select('id', { count: 'exact', head: true })
-      .in('source', [...AI_CONTENT_SOURCES])
-      .is('reviewed_at', null);
-    if (error || count === null) {
-      console.error('countPendingGenerated: read failed', error);
-      return LOAD_FAILED;
-    }
-    return { ok: true, value: count };
-  });
-}
-
-/** Sets reviewed_at only on an AI question still unreviewed (the action decides first, CA-27). */
-export async function markReviewed(
-  client: DbClient,
-  questionId: string,
-  now: Date,
-): Promise<ConditionalWriteResult> {
-  try {
-    const { data, error } = await client
-      .from('questions')
-      .update({ reviewed_at: now.toISOString() })
-      .eq('id', questionId)
-      .in('source', [...AI_CONTENT_SOURCES])
-      .is('reviewed_at', null)
-      .select('id');
-    if (error || !data) {
-      console.error('markReviewed: write failed', error);
-      return WRITE_FAILED;
-    }
-    return { ok: true, changed: data.length > 0 };
-  } catch (error) {
-    console.error('markReviewed: unexpected failure', error);
-    return WRITE_FAILED;
-  }
-}
-
-/** Deletes an unreviewed AI question; question_topics and answers go by cascade (CA-27). */
-export async function deleteGenerated(
-  client: DbClient,
-  questionId: string,
-): Promise<ConditionalWriteResult> {
-  try {
-    const { data, error } = await client
-      .from('questions')
-      .delete()
-      .eq('id', questionId)
-      .in('source', [...AI_CONTENT_SOURCES])
-      .is('reviewed_at', null)
-      .select('id');
-    if (error || !data) {
-      console.error('deleteGenerated: write failed', error);
-      return WRITE_FAILED;
-    }
-    return { ok: true, changed: data.length > 0 };
-  } catch (error) {
-    console.error('deleteGenerated: unexpected failure', error);
-    return WRITE_FAILED;
-  }
-}
-
 /** Imported papers, newest first, with question, annulled and outdated counts (CA-42, CA-64). */
 export function readPapers(client: DbClient): Promise<LoadResult<PaperSummary[]>> {
   return guard('readPapers', async () => {
@@ -664,54 +576,4 @@ export function readPaperDetail(
     if (!questions) return LOAD_FAILED;
     return { ok: true, value: { paper: toPaper(paper.data), questions } };
   });
-}
-
-/** Writes the three outdated columns together (questions_outdated_complete). */
-export async function markOutdated(
-  client: DbClient,
-  questionId: string,
-  mark: OutdatedMark,
-): Promise<ConditionalWriteResult> {
-  return updateOutdated(client, questionId, {
-    outdated_reason: mark.reason,
-    outdated_replaced_by: mark.replacedBy,
-    outdated_at: mark.markedAt.toISOString(),
-  });
-}
-
-export async function clearOutdated(
-  client: DbClient,
-  questionId: string,
-): Promise<ConditionalWriteResult> {
-  return updateOutdated(client, questionId, {
-    outdated_reason: null,
-    outdated_replaced_by: null,
-    outdated_at: null,
-  });
-}
-
-async function updateOutdated(
-  client: DbClient,
-  questionId: string,
-  values: {
-    outdated_reason: string | null;
-    outdated_replaced_by: string | null;
-    outdated_at: string | null;
-  },
-): Promise<ConditionalWriteResult> {
-  try {
-    const { data, error } = await client
-      .from('questions')
-      .update(values)
-      .eq('id', questionId)
-      .select('id');
-    if (error || !data) {
-      console.error('updateOutdated: write failed', error);
-      return WRITE_FAILED;
-    }
-    return { ok: true, changed: data.length > 0 };
-  } catch (error) {
-    console.error('updateOutdated: unexpected failure', error);
-    return WRITE_FAILED;
-  }
 }

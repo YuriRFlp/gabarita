@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  externalResultsRoute,
-  generateRoute,
-  importRequestRoute,
-  paperDetailRoute,
-  practiceRoute,
-} from './routes';
+import { externalResultsRoute, paperDetailRoute, practiceRoute } from './routes';
 
 describe('practiceRoute', () => {
   it('carries only the topic when no filter was chosen', () => {
@@ -36,20 +30,12 @@ describe('practiceRoute', () => {
 });
 
 describe('prefilled routes', () => {
-  it('prefills the generation form from a coverage gap', () => {
-    expect(generateRoute({ topicId: 'ia_ml', examBoardId: 'cebraspe' })).toBe(
-      '/questions/generate?topic=ia_ml&board=cebraspe',
-    );
-    expect(generateRoute()).toBe('/questions/generate');
-  });
-
   it('prefills the topic of the external result form', () => {
     expect(externalResultsRoute({ topicId: 'redes' })).toBe('/questions/external?topic=redes');
     expect(externalResultsRoute()).toBe('/questions/external');
   });
 
-  it('builds the request and paper pages', () => {
-    expect(importRequestRoute('r1')).toBe('/questions/import/r1');
+  it('builds the paper page', () => {
     expect(paperDetailRoute('p1')).toBe('/questions/papers/p1');
   });
 });

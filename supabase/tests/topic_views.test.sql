@@ -5,6 +5,13 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(17);
 
+-- Fictitious users A = ...0a and B = ...0b exist in auth.users: personal rows reference it (SPEC-007).
+insert into auth.users (id, email, aud, role, instance_id) values
+  ('00000000-0000-0000-0000-00000000000a', 'a@topic-views.test', 'authenticated', 'authenticated',
+   '00000000-0000-0000-0000-000000000000'),
+  ('00000000-0000-0000-0000-00000000000b', 'b@topic-views.test', 'authenticated', 'authenticated',
+   '00000000-0000-0000-0000-000000000000');
+
 -- CA-13: priority from the seed (runs as the owner role; the view reads reference tables only).
 select is((select count(*) from v_topic_priority), 38::bigint, 'v_topic_priority has one row per topic');
 select ok((select bool_and(priority between 0 and 1) from v_topic_priority),

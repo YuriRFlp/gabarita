@@ -90,7 +90,8 @@ supabase/tests/               pgTAP (RLS, restrições, visões)
 
 - Toda mudança de schema é uma **nova** migração em `supabase/migrations/`; migração já aplicada não se edita.
 - A migração é aplicada no remoto **antes** do merge e precisa ser compatível com o código que está em produção: aditiva (tabela, coluna anulável ou com padrão, valor novo de enum, índice). Mudança que quebra o código antigo (renomear, apagar, `not null` sem padrão) é feita em duas etapas, expandir e depois contrair. O `revisor-codigo` confere essa regra.
-- Toda tabela nova tem RLS ativa e política conforme ADR-005, com teste pgTAP.
+- Toda tabela nova tem RLS ativa e política conforme ADR-014 § A.2 (que substitui o ADR-005), com teste pgTAP.
+- Toda tabela nova é classificada em exatamente uma classe (pessoal, filha, referência ou interna) em `scripts/public-tables.ts` e no teste de catálogo de `supabase/tests/rls.test.sql`; sem isso o teste falha. Tabela pessoal tem `user_id` com FK para `auth.users` `on delete cascade`; tabela de referência só tem política de `select` (SPEC-007).
 - Visões com `security_invoker = true`.
 - `service_role` nunca no código da aplicação.
 - Após mudar o schema: regenerar tipos e atualizar `docs/03-modelo-de-dados.md`.

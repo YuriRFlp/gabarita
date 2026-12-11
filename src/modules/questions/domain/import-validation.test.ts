@@ -2,13 +2,12 @@ import {
   IMPORT_CONTEXT,
   L1_EXPECTED_COUNT,
   fictitiousOptions,
-  generatedQuestion,
   l1Batch,
   l1Question,
 } from '#factories/question-batches';
 import { describe, expect, it } from 'vitest';
-import { validateGeneratedBatch, validatePaperBatch } from './import-validation';
-import type { BatchQuestion, GeneratedRequest, ImportIssue, PaperBatch } from './question-types';
+import { validatePaperBatch } from './import-validation';
+import type { BatchQuestion, ImportIssue, PaperBatch } from './question-types';
 
 const NOW = new Date('2026-11-30T15:00:00Z');
 
@@ -324,105 +323,5 @@ describe('validatePaperBatch — CA-61: outdated mark', () => {
   it('rejects a marked_on before 2000-01-01', () => {
     const question = l1Question(42, { outdated: { ...mark, markedOn: '1999-12-31' } });
     expect(kinds(withQuestion(question))).toEqual(['outdated_mark']);
-  });
-});
-
-describe('validateGeneratedBatch — CA-24', () => {
-  const request: GeneratedRequest = {
-    topicId: 'banco_dados',
-    subtopicId: null,
-    examBoardId: 'cebraspe',
-    format: 'true_false',
-    quantity: 2,
-  };
-  const second = generatedQuestion({
-    statement: 'Item fictício: uma visão imaginária guarda dados.',
-  });
-
-  it('accepts the requested count, format and topic', () => {
-    const result = validateGeneratedBatch(
-      { questions: [generatedQuestion(), second] },
-      request,
-      IMPORT_CONTEXT,
-    );
-    expect(result.ok).toBe(true);
-    expect(result.ok && result.questions[0]!.canonicalContent).toContain('cebraspe');
-  });
-
-  it('rejects a count different from the requested one', () => {
-    const result = validateGeneratedBatch(
-      { questions: [generatedQuestion()] },
-      request,
-      IMPORT_CONTEXT,
-    );
-    expect(result.ok ? [] : result.issues).toEqual([
-      { kind: 'generated_count', expected: 2, found: 1 },
-    ]);
-  });
-
-  it('rejects a format different from the requested one', () => {
-    const multiple = generatedQuestion({
-      format: 'multiple_choice',
-      options: fictitiousOptions(),
-      answerKey: 'A',
-    });
-    const result = validateGeneratedBatch(
-      { questions: [multiple, second] },
-      request,
-      IMPORT_CONTEXT,
-    );
-    expect(result.ok ? [] : result.issues).toContainEqual({
-      kind: 'generated_mismatch',
-      field: 'format',
-      index: 0,
-      questionNumber: null,
-    });
-  });
-
-  it('rejects a question without the requested topic', () => {
-    const other = generatedQuestion({ topics: [{ topicId: 'redes', subtopicName: null }] });
-    const result = validateGeneratedBatch({ questions: [other, second] }, request, IMPORT_CONTEXT);
-    expect(result.ok ? [] : result.issues).toContainEqual({
-      kind: 'generated_mismatch',
-      field: 'topic',
-      index: 0,
-      questionNumber: null,
-    });
-  });
-
-  it('applies the per-question rules (CA-4, CA-7, CA-9) to generated questions', () => {
-    const badKey = generatedQuestion({ answerKey: 'B' });
-    const general = generatedQuestion({
-      statement: 'Outro item fictício.',
-      topics: [
-        { topicId: 'banco_dados', subtopicName: null },
-        { topicId: 'portugues', subtopicName: null },
-      ],
-    });
-    const result = validateGeneratedBatch(
-      { questions: [badKey, general] },
-      request,
-      IMPORT_CONTEXT,
-    );
-    expect(result.ok ? [] : result.issues.map((issue) => issue.kind)).toEqual([
-      'answer_key_format',
-      'general_topic',
-    ]);
-    const duplicate = validateGeneratedBatch(
-      { questions: [generatedQuestion(), generatedQuestion()] },
-      request,
-      IMPORT_CONTEXT,
-    );
-    expect(duplicate.ok ? [] : duplicate.issues).toEqual([
-      { kind: 'duplicate_in_batch', numbers: [1, 2] },
-    ]);
-  });
-
-  it('rejects an outdated mark in a generated question', () => {
-    const marked = generatedQuestion({
-      outdated: { reason: 'x', replacedBy: 'y', markedOn: '2026-01-01' },
-    });
-    const result = validateGeneratedBatch({ questions: [marked, second] }, request, IMPORT_CONTEXT);
-    expect(result.ok ? [] : result.issues.map((issue) => issue.kind)).toEqual(['unexpected_field']);
   });
 });

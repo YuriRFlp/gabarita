@@ -168,12 +168,6 @@ export function describeIssue(issue: ImportIssue): string {
       return 'Prova: só prova de tribunal pode ser vinculada a um concurso.';
     case 'duplicate_in_batch':
       return `As questões ${listNumbers(issue.numbers)} têm o mesmo conteúdo.`;
-    case 'generated_mismatch':
-      return issue.field === 'format'
-        ? `${question}: o formato difere do pedido.`
-        : `${question}: não traz o assunto pedido entre os seus assuntos.`;
-    case 'generated_count':
-      return `Foram pedidas ${issue.expected} questões; o JSON tem ${issue.found}.`;
     case 'outdated_mark':
       return `${question}: ${OUTDATED_PROBLEMS[issue.problem]}.`;
   }

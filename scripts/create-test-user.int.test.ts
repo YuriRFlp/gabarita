@@ -1,10 +1,9 @@
-import { afterAll, describe, expect, inject, it } from 'vitest';
-import { createAdminClient, createPublicClient, deleteSettings } from '#factories/users';
+import { describe, expect, inject, it } from 'vitest';
+import { createAdminClient, createPublicClient } from '#factories/users';
 import { TEST_USER } from '../tests/e2e/data/test-user.ts';
 import { createTestUser } from './create-test-user.ts';
 
 const admin = createAdminClient();
-const createdIds: string[] = [];
 
 function localUrl(): string {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -14,7 +13,6 @@ function localUrl(): string {
 
 async function createThroughScript(): Promise<string> {
   const id = await createTestUser(localUrl(), inject('localSecretKey'));
-  createdIds.push(id);
   return id;
 }
 
@@ -23,11 +21,6 @@ async function idsWithTestEmail(): Promise<string[]> {
   if (error) throw error;
   return data.users.filter((user) => user.email === TEST_USER.email).map((user) => user.id);
 }
-
-afterAll(async () => {
-  const current = new Set(await idsWithTestEmail());
-  for (const id of createdIds) if (!current.has(id)) await deleteSettings(admin, id);
-});
 
 describe('CA-10 — test user script against the local Supabase', () => {
   it('creates the test user with a confirmed e-mail', async () => {

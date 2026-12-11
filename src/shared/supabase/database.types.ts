@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "ai_requests": {
+            "account_deletions": {
+                  Row: {
+                    "deleted_at": string,"deleted_user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "deleted_at"?: string,"deleted_user_id": string
+                  }
+                  Update: {
+                    "deleted_at"?: string,"deleted_user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"ai_requests": {
                   Row: {
                     "created_at": string,"id": string,"imported_at": string | null,"mode": Database["public"]['Enums']["ai_mode"],"prompt": string,"raw_response": string | null,"reference": Json | null,"status": Database["public"]['Enums']["ai_request_status"],"type": Database["public"]['Enums']["ai_request_type"],"user_id": string
                   }
@@ -639,10 +653,16 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "import_question_batch":
+            "delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"import_question_batch":
 { Args: { "p_ai_request_id": string,"p_paper": Json,"p_questions": Json }; Returns: {
               "imported_count": number,"paper_id": string
             }[]
+                           },
+"keepalive":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            }
           }
           Enums: {

@@ -29,7 +29,7 @@ Você é o revisor de código sênior do Gabarita. Você não escreve nem corrig
 - Código em inglês (identificadores, arquivos, comentários, testes, banco, CSS) seguindo `docs/08-glossario.md`; textos da interface em português (ADR-007).
 
 **Segurança**
-- Tabela nova com RLS e política conforme ADR-005; visão com `security_invoker`.
+- Tabela nova com RLS e política conforme ADR-014 § A.2 (pessoal com FK `on delete cascade` para `auth.users` e índice por `user_id`; referência só leitura com escrita revogada; nenhuma tabela com `truncate` para `anon`/`authenticated`), classificada em `scripts/public-tables.ts` e no `rls.test.sql`; visão com `security_invoker`; função `security definer` com `search_path` fixo.
 - Nenhuma chave em código, `service_role` fora da aplicação, nada sensível em `NEXT_PUBLIC_`.
 - Toda entrada externa validada com Zod; Markdown sanitizado.
 

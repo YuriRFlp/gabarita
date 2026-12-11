@@ -21,20 +21,16 @@ import { importQuestionBatch, type ImportBatchQuestion } from './import-batch';
 
 const admin = createAdminClient();
 let userA: TestUser;
-let userB: TestUser;
 let clientA: DbClient;
-let clientB: DbClient;
 
 beforeAll(async () => {
   userA = await createUser(admin);
-  userB = await createUser(admin);
   clientA = await signInAs(userA);
-  clientB = await signInAs(userB);
 });
 
 afterAll(async () => {
   await purgeFictitiousBank(admin);
-  for (const user of [userA, userB]) {
+  for (const user of [userA]) {
     await deleteUserBankData(admin, user.id);
     await deleteUser(admin, user.id);
   }
@@ -44,7 +40,6 @@ beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   await purgeFictitiousBank(admin);
   await deleteUserBankData(admin, userA.id);
-  await deleteUserBankData(admin, userB.id);
 });
 
 afterEach(() => {
@@ -103,26 +98,11 @@ describe('importQuestionBatch', () => {
   it('writes the paper and every question in one call and closes the request (CA-19)', async () => {
     const requestId = await openRequest();
 
-    const result = await importQuestionBatch(clientA, await batchInput(requestId));
+    const result = await importQuestionBatch(admin, await batchInput(requestId));
 
     expect(result).toMatchObject({ ok: true, importedCount: 9 });
     expect(await counts()).toEqual({ papers: 1, questions: 9 });
     expect(await statusOf(requestId)).toBe('imported');
-  });
-
-  it('writes generated questions without a paper (CA-25)', async () => {
-    const requestId = await openRequest();
-    const { questions } = await batchInput(requestId);
-
-    const result = await importQuestionBatch(clientA, {
-      aiRequestId: requestId,
-      paper: null,
-      questions: questions
-        .slice(0, 2)
-        .map((question) => ({ ...question, source: 'ai_manual' as const })),
-    });
-
-    expect(result).toEqual({ ok: true, paperId: null, importedCount: 2 });
   });
 
   it('writes nothing when the last question collides with a stored hash (CA-20)', async () => {
@@ -131,7 +111,7 @@ describe('importQuestionBatch', () => {
     const last = input.questions.at(-1)!;
     await insertExistingQuestion(admin, last.contentHash);
 
-    const result = await importQuestionBatch(clientA, input);
+    const result = await importQuestionBatch(admin, input);
 
     expect(result).toEqual({ ok: false, error: 'duplicate_content' });
     expect(await counts()).toEqual({ papers: 0, questions: 0 });
@@ -139,12 +119,12 @@ describe('importQuestionBatch', () => {
   });
 
   it('answers paper_exists for a paper already stored and writes nothing else', async () => {
-    const first = await importQuestionBatch(clientA, await batchInput(await openRequest()));
+    const first = await importQuestionBatch(admin, await batchInput(await openRequest()));
     expect(first.ok).toBe(true);
     const requestId = await openRequest();
     const input = await batchInput(requestId);
 
-    const second = await importQuestionBatch(clientA, {
+    const second = await importQuestionBatch(admin, {
       ...input,
       questions: input.questions
         .slice(0, 1)
@@ -158,10 +138,10 @@ describe('importQuestionBatch', () => {
 
   it('answers request_not_open for a request already imported (CA-21)', async () => {
     const requestId = await openRequest();
-    await importQuestionBatch(clientA, await batchInput(requestId));
+    await importQuestionBatch(admin, await batchInput(requestId));
     const input = await batchInput(requestId);
 
-    const again = await importQuestionBatch(clientA, {
+    const again = await importQuestionBatch(admin, {
       ...input,
       paper: null,
       questions: input.questions
@@ -173,12 +153,12 @@ describe('importQuestionBatch', () => {
     expect(await counts()).toEqual({ papers: 1, questions: 9 });
   });
 
-  it('answers request_not_open for a request of another user (RLS)', async () => {
-    const requestId = await openRequest(clientB);
+  it('is refused for an application session: the bank is read-only (SPEC-007)', async () => {
+    const requestId = await openRequest();
 
     const result = await importQuestionBatch(clientA, await batchInput(requestId));
 
-    expect(result).toEqual({ ok: false, error: 'request_not_open' });
+    expect(result.ok).toBe(false);
     expect(await counts()).toEqual({ papers: 0, questions: 0 });
     expect(await statusOf(requestId)).toBe('awaiting_response');
   });

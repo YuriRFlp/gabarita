@@ -3,7 +3,14 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(63);
+select plan(64);
+
+-- Personal rows need an existing user (SPEC-007).
+insert into auth.users (id, email, aud, role, instance_id) values
+  ('00000000-0000-0000-0000-00000000000a', 'a@question-status.test', 'authenticated', 'authenticated',
+   '00000000-0000-0000-0000-000000000000'),
+  ('00000000-0000-0000-0000-00000000000b', 'b@question-status.test', 'authenticated', 'authenticated',
+   '00000000-0000-0000-0000-000000000000');
 
 -- CA-69: structure
 select has_type('public', 'answer_key_status', 'answer_key_status exists');
@@ -102,8 +109,8 @@ select is((select proconfig from pg_proc where oid = 'public.import_question_bat
           array['search_path=public, pg_temp'], 'import_question_batch keeps its fixed search_path');
 select ok(not has_function_privilege('anon', 'public.import_question_batch(uuid, jsonb, jsonb)', 'execute'),
           'anon still has no execute privilege');
-select ok(has_function_privilege('authenticated', 'public.import_question_batch(uuid, jsonb, jsonb)', 'execute'),
-          'authenticated still has execute privilege');
+select ok(not has_function_privilege('authenticated', 'public.import_question_batch(uuid, jsonb, jsonb)', 'execute'),
+          'authenticated has no execute privilege (SPEC-007)');
 
 -- Requests ...0008-...: 01 L2, 02 batch without the new keys, 03 partial outdated mark.
 insert into ai_requests (id, user_id, type, mode, prompt, status) values
@@ -145,9 +152,7 @@ insert into l2 values (
 );
 grant select on l2 to authenticated;
 
-set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
-
+-- The application cannot write the bank (SPEC-007): the function runs as the database owner here.
 select lives_ok($$ insert into batch_results
                    select 'l2', * from import_question_batch('00000000-0000-0000-0008-000000000001',
                                                             (select paper from l2), (select questions from l2)) $$,
@@ -278,11 +283,15 @@ select set_eq(
             ('monitoramento', 3::bigint, 3::bigint, 1.000::numeric) $$,
   'before the mark, A counts the answers to both questions');
 
--- The owner marks p2 as outdated (questions are global content: authenticated_* policies, ADR-005).
+-- The application cannot mark a question any more; the owner does it from the database (SPEC-006 amendment 2).
+select throws_ok($$ update questions set outdated_at = now() where id = '00000000-0000-0000-0003-0000000000a2' $$,
+                 '42501', null, 'an authenticated user cannot mark a question as outdated');
+reset role;
 select isnt_empty($$ update questions set outdated_reason = 'Cobra a norma fictícia NF-3 revogada',
                                           outdated_replaced_by = 'NF-3:2025', outdated_at = now()
                      where id = '00000000-0000-0000-0003-0000000000a2' returning 1 $$,
-                  'an authenticated user marks the question as outdated');
+                  'the database owner marks the question as outdated');
+set local role authenticated;
 select set_eq(
   $$ select topic_id, answered, firm_correct, mastery_rate from v_topic_performance
      where topic_id in ('storage_backup', 'monitoramento') $$,
@@ -302,11 +311,11 @@ select set_eq(
   $$ select * from answers_before $$,
   'marking the question neither deletes nor changes the answer rows');
 
-set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 select isnt_empty($$ update questions set outdated_reason = null, outdated_replaced_by = null, outdated_at = null
                      where id = '00000000-0000-0000-0003-0000000000a2' returning 1 $$,
-                  'an authenticated user unmarks the question');
+                  'the database owner unmarks the question');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 select set_eq(
   $$ select topic_id, answered, firm_correct, mastery_rate from v_topic_performance
      where topic_id in ('storage_backup', 'monitoramento') $$,
@@ -323,9 +332,9 @@ set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
 select is_empty($$ select 1 from v_topic_performance $$, 'anon reads nothing from v_topic_performance');
 select is_empty($$ select 1 from v_question_coverage $$, 'anon reads nothing from v_question_coverage');
-select is_empty($$ update questions set outdated_reason = 'x', outdated_replaced_by = 'y', outdated_at = now()
-                   where id = '00000000-0000-0000-0003-0000000000a1' returning 1 $$,
-                'anon cannot mark a question as outdated');
+select throws_ok($$ update questions set outdated_reason = 'x', outdated_replaced_by = 'y', outdated_at = now()
+                   where id = '00000000-0000-0000-0003-0000000000a1' $$,
+                 '42501', null, 'anon cannot mark a question as outdated');
 reset role;
 select is((select outdated_at from questions where id = '00000000-0000-0000-0003-0000000000a1'), null,
           'the question anon tried to mark is untouched');

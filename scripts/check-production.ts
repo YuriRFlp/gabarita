@@ -17,6 +17,7 @@ type Input = {
   supabaseUrl: string;
   publishableKey: string;
   tables: readonly string[];
+  referenceTables: readonly string[];
 };
 
 function endpoint(base: string, path: string): string {
@@ -118,6 +119,36 @@ async function checkTable(
   return [{ name, ok: false, detail: 'returned data or an unexpected body' }];
 }
 
+/** An empty body would also break NOT NULL columns, so nothing is written even if the grants were wrong. */
+async function checkAnonymousWriteDenied(
+  input: Input,
+  table: string,
+  fetchFn: FetchFn,
+): Promise<ProductionCheck[]> {
+  const name = `anonymous write denied on ${table}`;
+  const response = await fetchFn(
+    endpoint(input.supabaseUrl, `rest/v1/${encodeURIComponent(table)}`),
+    {
+      method: 'POST',
+      headers: { apikey: input.publishableKey, 'content-type': 'application/json' },
+      body: '{}',
+    },
+  );
+  if (response.status === 401 || response.status === 403) {
+    return [{ name, ok: true, detail: `denied (${response.status})` }];
+  }
+  const accepted = response.status === 200 || response.status === 201;
+  return [
+    {
+      name,
+      ok: false,
+      detail: accepted
+        ? `escrita anônima aceita em ${table}`
+        : `unexpected status ${response.status}`,
+    },
+  ];
+}
+
 export async function checkProduction(input: Input, fetchFn: FetchFn): Promise<ProductionCheck[]> {
   const results = [
     ...(await attempt('GET / redirects to /login?next=%2F', () =>
@@ -131,6 +162,13 @@ export async function checkProduction(input: Input, fetchFn: FetchFn): Promise<P
   for (const table of input.tables) {
     results.push(
       ...(await attempt(`anonymous read of ${table}`, () => checkTable(input, table, fetchFn))),
+    );
+  }
+  for (const table of input.referenceTables) {
+    results.push(
+      ...(await attempt(`anonymous write denied on ${table}`, () =>
+        checkAnonymousWriteDenied(input, table, fetchFn),
+      )),
     );
   }
   return results;
@@ -156,9 +194,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(`Variáveis ausentes: ${missing.join(', ')}`);
     process.exit(1);
   }
-  const { readPublicTables } = await import('./public-tables.ts');
+  const { readPublicTables, REFERENCE_TABLES } = await import('./public-tables.ts');
   const results = await checkProduction(
-    { appUrl, supabaseUrl, publishableKey, tables: readPublicTables() },
+    {
+      appUrl,
+      supabaseUrl,
+      publishableKey,
+      tables: readPublicTables(),
+      referenceTables: REFERENCE_TABLES,
+    },
     fetch,
   );
   for (const check of results) {

@@ -1,4 +1,4 @@
-import type { GeneratedRequest, ImportContext, QuestionFormat } from './question-types';
+import type { ImportContext, QuestionFormat } from './question-types';
 
 export type PromptCatalog = ImportContext & {
   topicNames: ReadonlyMap<string, string>;
@@ -43,22 +43,6 @@ const PAPER_EXAMPLE = {
     },
   ],
   skipped: [{ number: 49, reason: 'figure', note: 'diagrama de rede' }],
-};
-
-const GENERATED_EXAMPLE = {
-  schema_version: 1,
-  questions: [
-    {
-      format: 'true_false',
-      base_text: null,
-      statement: 'Em SQL, a cláusula HAVING filtra linhas antes do agrupamento.',
-      options: null,
-      answer_key: 'E',
-      topics: [{ topic_id: 'banco_dados', subtopic: 'SQL' }],
-      commentary_md:
-        'Errado: HAVING filtra grupos depois do GROUP BY; quem filtra linhas antes é o WHERE.',
-    },
-  ],
 };
 
 function technicalTopicLines(catalog: PromptCatalog): string[] {
@@ -131,43 +115,5 @@ export function buildPaperExtractionPrompt(catalog: PromptCatalog): string {
     '',
     '## Órgãos já usados',
     agencies,
-  ].join('\n');
-}
-
-/** Generated (original) questions prompt for a topic × board × format × quantity (CA-23). */
-export function buildGeneratedQuestionsPrompt(
-  catalog: PromptCatalog,
-  request: GeneratedRequest,
-): string {
-  const topic = catalog.topics.find((candidate) => candidate.id === request.topicId);
-  const topicName = catalog.topicNames.get(request.topicId) ?? request.topicId;
-  const subtopic = topic?.subtopics.find((candidate) => candidate.id === request.subtopicId);
-  const focus = subtopic
-    ? `assunto \`${request.topicId}\` (${topicName}), subtópico "${subtopic.name}"`
-    : `assunto \`${request.topicId}\` (${topicName}), qualquer subtópico`;
-  return [
-    `Crie ${request.quantity} questões **inéditas** de concurso de Tecnologia da Informação para tribunais.`,
-    '',
-    '## Pedido',
-    `- Foco: ${focus}.`,
-    `- Banca: \`${request.examBoardId}\`; imite o estilo dessa banca.`,
-    `- Formato: ${FORMAT_NAMES[request.format]} (\`${request.format}\`).`,
-    `- Quantidade: exatamente ${request.quantity}.`,
-    '',
-    '## Regras',
-    '1. Questões originais: não copie nem parafraseie questões existentes de provas ou de plataformas de questões.',
-    `2. Toda questão tem o assunto \`${request.topicId}\` entre os seus assuntos (1 a 3), usando só os ids e nomes de subtópico listados abaixo.`,
-    '3. Toda questão tem gabarito e um comentário em Markdown (`commentary_md`) que justifique cada alternativa (ou o item, em Certo/Errado).',
-    '4. Múltipla escolha: 5 alternativas de A a E, uma só correta. Certo/Errado: `options: null` e gabarito `"C"` ou `"E"`.',
-    '5. Todo campo é obrigatório; campo sem valor vai com `null`. Não acrescente campos (nem `number`, `annulled` ou `paper`).',
-    '6. Devolva **só o JSON**, sem texto antes ou depois.',
-    '',
-    '## Formato do JSON (exemplo fictício)',
-    '```json',
-    json(GENERATED_EXAMPLE),
-    '```',
-    '',
-    '## Assuntos técnicos (id: subtópicos)',
-    ...technicalTopicLines(catalog),
   ].join('\n');
 }

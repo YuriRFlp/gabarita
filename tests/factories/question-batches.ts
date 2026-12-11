@@ -128,18 +128,3 @@ export function l2Json(): ReturnType<typeof l1Json> {
 }
 
 /** A generated (original) true/false question, as the domain receives it. */
-export function generatedQuestion(overrides: Partial<BatchQuestion> = {}): BatchQuestion {
-  return {
-    number: null,
-    format: 'true_false',
-    baseText: null,
-    statement: 'Item fictício: um índice imaginário sempre acelera escritas.',
-    options: null,
-    answerKey: 'E',
-    annulled: false,
-    topics: [{ topicId: 'banco_dados', subtopicName: 'SQL' }],
-    commentaryMd: 'Errado: índices costumam custar nas escritas.',
-    outdated: null,
-    ...overrides,
-  };
-}

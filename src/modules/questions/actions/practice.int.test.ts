@@ -21,7 +21,6 @@ import {
 import { answerQuestion } from './answer-question';
 import { INITIAL_FORM_STATE, type FormState } from './form-state';
 import { getPractice } from './get-practice';
-import { markQuestionOutdated } from './mark-outdated';
 
 const context = vi.hoisted(() => ({ store: undefined as CookieStore | undefined }));
 
@@ -94,6 +93,18 @@ async function run(call: () => Promise<FormState>): Promise<Outcome> {
     if (error instanceof Redirect) return { redirect: error.destination };
     throw error;
   }
+}
+
+async function setOutdated(questionId: string, outdated: boolean) {
+  const { error } = await admin
+    .from('questions')
+    .update({
+      outdated_reason: outdated ? 'Cobra a versão 2013 da norma fictícia NF-1' : null,
+      outdated_replaced_by: outdated ? 'NF-1:2022' : null,
+      outdated_at: outdated ? new Date().toISOString() : null,
+    })
+    .eq('id', questionId);
+  if (error) throw error;
 }
 
 function form(fields: Record<string, string>): FormData {
@@ -231,17 +242,7 @@ describe('CA-33 — answering a multiple choice question', () => {
   });
 
   it('refuses an outdated question', async () => {
-    await run(() =>
-      markQuestionOutdated(
-        INITIAL_FORM_STATE,
-        form({
-          questionId: ids[41]!,
-          intent: 'mark',
-          reason: 'Norma fictícia substituída',
-          replacedBy: 'NF-1:2022',
-        }),
-      ),
-    );
+    await setOutdated(ids[41]!, true);
 
     const outcome = await answer(ids[41]!, {
       intent: 'answer',
@@ -306,31 +307,17 @@ describe('CA-37 — practice feeds the domain of the topic', () => {
 });
 
 describe('CA-66 — an outdated question leaves the firm rate while it is marked', () => {
-  async function mark(intent: 'mark' | 'unmark') {
-    return run(() =>
-      markQuestionOutdated(
-        INITIAL_FORM_STATE,
-        form({
-          questionId: ids[41]!,
-          intent,
-          reason: 'Cobra a versão 2013 da norma fictícia NF-1',
-          replacedBy: 'NF-1:2022',
-        }),
-      ),
-    );
-  }
-
   it('drops the answer from answered and firm_correct, keeps the row and brings it back when unmarked', async () => {
     await answer(ids[41]!, { intent: 'answer', answer: 'B', confidence: 'certain' });
     const before = await answerRows();
     expect(await performance('banco_dados')).toMatchObject({ answered: 1, firm_correct: 1 });
 
-    await mark('mark');
+    await setOutdated(ids[41]!, true);
 
     expect(await performance('banco_dados')).toBeNull();
     expect(await answerRows()).toEqual(before);
 
-    await mark('unmark');
+    await setOutdated(ids[41]!, false);
 
     expect(await performance('banco_dados')).toMatchObject({ answered: 1, firm_correct: 1 });
     expect(await answerRows()).toEqual(before);
@@ -391,7 +378,6 @@ describe('practice reader', () => {
     expect(view.question).toBeNull();
     expect(view.counts.inFilter).toBe(0);
     expect(view.emptyState.widenToOtherAgenciesHref).toContain('layer=all_agencies');
-    expect(view.emptyState.importHref).not.toBeNull();
   });
 
   it('ignores an unknown topic with a notice and asks for a topic', async () => {

@@ -5,6 +5,11 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(31);
 
+-- Fictitious user A = ...0a exists in auth.users: personal rows reference it (SPEC-007).
+insert into auth.users (id, email, aud, role, instance_id) values
+  ('00000000-0000-0000-0000-00000000000a', 'a@schema-constraints.test', 'authenticated', 'authenticated',
+   '00000000-0000-0000-0000-000000000000');
+
 -- Enum labels follow docs/08-glossario.md
 select enum_has_labels('public', 'topic_category', array['specific', 'general'], 'topic_category labels');
 select enum_has_labels('public', 'topic_profile', array['systems', 'infra', 'common'], 'topic_profile labels');

@@ -1,16 +1,9 @@
 import type { PracticeLayer } from '../domain';
 
 export const QUESTIONS_ROUTE = '/questions';
-export const IMPORT_ROUTE = '/questions/import';
-export const GENERATE_ROUTE = '/questions/generate';
-export const REVIEW_ROUTE = '/questions/review';
 export const PRACTICE_ROUTE = '/questions/practice';
 export const EXTERNAL_RESULTS_ROUTE = '/questions/external';
 export const EXPORT_ROUTE = '/questions/export';
-
-export function importRequestRoute(requestId: string): string {
-  return `${IMPORT_ROUTE}/${requestId}`;
-}
 
 export function paperDetailRoute(paperId: string): string {
   return `/questions/papers/${paperId}`;
@@ -34,14 +27,6 @@ export function practiceRoute(filter: PracticeUrlFilter, answerId?: string): str
   if (filter.sinceYear !== undefined) params.set('since', String(filter.sinceYear));
   if (answerId) params.set('answer', answerId);
   return `${PRACTICE_ROUTE}?${params.toString()}`;
-}
-
-export function generateRoute(prefill: { topicId?: string; examBoardId?: string } = {}): string {
-  const params = new URLSearchParams();
-  if (prefill.topicId) params.set('topic', prefill.topicId);
-  if (prefill.examBoardId) params.set('board', prefill.examBoardId);
-  const query = params.toString();
-  return query ? `${GENERATE_ROUTE}?${query}` : GENERATE_ROUTE;
 }
 
 export function externalResultsRoute(prefill: { topicId?: string } = {}): string {

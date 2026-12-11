@@ -10,6 +10,7 @@ import {
 import { sha256Hex } from '../../src/shared/utils/sha256.ts';
 import type { DbClient } from '../../src/shared/supabase/types.ts';
 import { l1Json, L1_EXPECTED_COUNT } from './question-batches.ts';
+import { createAdminClient } from './users.ts';
 
 // Fictitious content only (SPEC-006 § 4, ADR-019). Every statement starts with one of these
 // prefixes so the purge below never touches anything else in the local database.
@@ -89,42 +90,10 @@ export function toRaw(json: unknown): string {
   return JSON.stringify(json);
 }
 
-export type GeneratedJsonOptions = {
-  topicId: string;
-  subtopic?: string | null;
-  quantity: number;
-  format?: 'true_false' | 'multiple_choice';
-  tag?: string;
-};
-
-/** The pasted JSON of generated questions; each statement is unique per tag. */
-export function generatedJson(options: GeneratedJsonOptions): Record<string, unknown> {
-  const tag = options.tag ?? randomUUID();
-  const format = options.format ?? 'true_false';
-  return {
-    schema_version: 1,
-    questions: Array.from({ length: options.quantity }, (_, index) => ({
-      format,
-      base_text: null,
-      statement: `Item fictício ${tag} número ${index + 1} sobre um tema imaginário.`,
-      options:
-        format === 'true_false'
-          ? null
-          : (['A', 'B', 'C', 'D'] as const).map((letter) => ({
-              letter,
-              text: `Alternativa fictícia ${letter}`,
-            })),
-      answer_key: format === 'true_false' ? 'E' : 'B',
-      topics: [{ topic_id: options.topicId, subtopic: options.subtopic ?? null }],
-      commentary_md: `Comentário fictício ${index + 1}.`,
-    })),
-  };
-}
-
 export async function insertOpenRequest(
   client: DbClient,
   input: {
-    type: 'paper_extraction' | 'questions';
+    type: 'paper_extraction';
     rawResponse: string | null;
     reference: Record<string, string | number | null>;
   },
@@ -145,8 +114,8 @@ export async function insertOpenRequest(
 }
 
 /**
- * Imports a pasted paper straight through the data layer, with the same mapping the action uses:
- * the quickest way to arrange a bank for tests of practice, coverage and export.
+ * Imports a pasted paper through the data layer. The request is the user's; the write uses the admin
+ * client, because the application has no write access to the bank (SPEC-006 amendment 2).
  */
 export async function importPaperAs(
   client: DbClient,
@@ -160,6 +129,7 @@ export async function importPaperAs(
   });
   const request = await client.from('ai_requests').select('*').eq('id', requestId).single();
   if (request.error) throw request.error;
+  const admin = createAdminClient();
   const analysis = await analyzeImportRequest(
     client,
     {
@@ -175,11 +145,11 @@ export async function importPaperAs(
     },
     new Date(),
   );
-  if (!analysis.ok || analysis.value.stage !== 'analyzed' || analysis.value.paper === null) {
+  if (!analysis.ok || analysis.value.stage !== 'analyzed') {
     throw new Error(`Arrange failed: ${JSON.stringify(analysis)}`);
   }
   const { paper, newQuestions } = analysis.value;
-  const imported = await importQuestionBatch(client, {
+  const imported = await importQuestionBatch(admin, {
     aiRequestId: requestId,
     paper,
     questions: newQuestions.map((question) => ({

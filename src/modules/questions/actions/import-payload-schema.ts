@@ -1,16 +1,9 @@
 import { z } from 'zod';
-import type {
-  BatchQuestion,
-  FieldLocation,
-  GeneratedBatch,
-  ImportIssue,
-  PaperBatch,
-} from '../domain';
+import type { BatchQuestion, FieldLocation, ImportIssue, PaperBatch } from '../domain';
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
 export const MAX_PAPER_QUESTIONS = 200;
-export const MAX_GENERATED_QUESTIONS = 10;
 export const MAX_RAW_RESPONSE_BYTES = 1_000_000;
 
 const optionSchema = z.strictObject({
@@ -63,26 +56,6 @@ export const paperExtractionSchema = z.strictObject({
       }),
     )
     .max(MAX_PAPER_QUESTIONS),
-});
-
-export const generatedQuestionsSchema = z.strictObject({
-  schema_version: z.literal(1),
-  questions: z.array(z.strictObject(questionBase)).min(1).max(MAX_GENERATED_QUESTIONS),
-});
-
-export const pastedResponseFormSchema = z.object({
-  requestId: z.uuid(),
-  rawResponse: z
-    .string()
-    .min(1)
-    .refine((value) => new TextEncoder().encode(value).length <= MAX_RAW_RESPONSE_BYTES),
-  /** Required for paper_extraction (CA-6). */
-  expectedCount: z.coerce.number().int().min(1).max(MAX_PAPER_QUESTIONS).optional(),
-});
-
-export const confirmImportFormSchema = z.object({
-  requestId: z.uuid(),
-  sampleChecked: z.literal('on'),
 });
 
 export type PayloadParse<T> =
@@ -194,7 +167,7 @@ function parseRaw<T>(
   return { ok: true, value: { data: parsed.data } };
 }
 
-type QuestionJson = z.infer<typeof generatedQuestionsSchema>['questions'][number];
+type QuestionJson = z.infer<typeof paperExtractionSchema>['questions'][number];
 
 function toBatchQuestion(
   question: QuestionJson,
@@ -245,20 +218,6 @@ export function parsePaperExtraction(raw: string): PayloadParse<PaperBatch> {
         }),
       ),
       skipped,
-    },
-  };
-}
-
-/** Same as parsePaperExtraction for generated questions (no paper, number, annulled or outdated; CA-24). */
-export function parseGeneratedQuestions(raw: string): PayloadParse<GeneratedBatch> {
-  const result = parseRaw(raw, generatedQuestionsSchema, MAX_GENERATED_QUESTIONS);
-  if (!result.ok) return result;
-  return {
-    ok: true,
-    value: {
-      questions: result.value.data.questions.map((question) =>
-        toBatchQuestion(question, { number: null, annulled: false, outdated: null }),
-      ),
     },
   };
 }

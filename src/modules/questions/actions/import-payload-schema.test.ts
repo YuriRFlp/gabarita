@@ -1,32 +1,11 @@
 import { l1Json, l2Json } from '#factories/question-batches';
 import { describe, expect, it } from 'vitest';
-import {
-  MAX_RAW_RESPONSE_BYTES,
-  confirmImportFormSchema,
-  parseGeneratedQuestions,
-  parsePaperExtraction,
-  pastedResponseFormSchema,
-} from './import-payload-schema';
+import { MAX_RAW_RESPONSE_BYTES, parsePaperExtraction } from './import-payload-schema';
 
 function paperIssues(json: unknown) {
   const result = parsePaperExtraction(JSON.stringify(json));
   return result.ok ? [] : result.issues;
 }
-
-const generatedJson = () => ({
-  schema_version: 1,
-  questions: [
-    {
-      format: 'true_false',
-      base_text: null,
-      statement: 'Item fictício sobre um índice imaginário.',
-      options: null,
-      answer_key: 'E',
-      topics: [{ topic_id: 'banco_dados', subtopic: null }],
-      commentary_md: 'Comentário fictício.',
-    },
-  ],
-});
 
 describe('parsePaperExtraction — L1 and L2', () => {
   it('maps L1 to the domain batch', () => {
@@ -73,13 +52,6 @@ describe('parsePaperExtraction — CA-1: not JSON', () => {
     expect(result).toEqual({
       ok: false,
       issues: [{ kind: 'invalid_json', position: expect.any(Number) }],
-    });
-  });
-
-  it('applies to generated questions too', () => {
-    expect(parseGeneratedQuestions('{"schema_version": 1,')).toMatchObject({
-      ok: false,
-      issues: [{ kind: 'invalid_json' }],
     });
   });
 });
@@ -268,75 +240,5 @@ describe('parsePaperExtraction — CA-61: amendment fields', () => {
         field: 'outdated.marked_on',
       },
     ]);
-  });
-});
-
-describe('parseGeneratedQuestions — CA-24', () => {
-  it('maps a valid batch with number and annulled filled by the domain defaults', () => {
-    const result = parseGeneratedQuestions(JSON.stringify(generatedJson()));
-    expect(result.ok && result.value.questions[0]).toMatchObject({
-      number: null,
-      annulled: false,
-      outdated: null,
-      format: 'true_false',
-      topics: [{ topicId: 'banco_dados', subtopicName: null }],
-    });
-  });
-
-  it.each(['number', 'annulled', 'outdated'])('rejects the field %s in a question', (key) => {
-    const json = generatedJson();
-    const question: Record<string, unknown> = json.questions[0]!;
-    question[key] = key === 'number' ? 1 : null;
-    const result = parseGeneratedQuestions(JSON.stringify(json));
-    expect(result.ok ? [] : result.issues).toEqual([
-      {
-        kind: 'unexpected_field',
-        location: { scope: 'question', index: 0, questionNumber: key === 'number' ? 1 : null },
-        key,
-      },
-    ]);
-  });
-
-  it('rejects a paper field', () => {
-    const result = parseGeneratedQuestions(JSON.stringify({ ...generatedJson(), paper: {} }));
-    expect(result.ok ? [] : result.issues).toEqual([
-      { kind: 'unexpected_field', location: { scope: 'root' }, key: 'paper' },
-    ]);
-  });
-
-  it('rejects more than 10 questions', () => {
-    const json = generatedJson();
-    const result = parseGeneratedQuestions(
-      JSON.stringify({ ...json, questions: Array.from({ length: 11 }, () => json.questions[0]) }),
-    );
-    expect(result.ok ? [] : result.issues).toEqual([
-      { kind: 'question_count_limit', min: 1, max: 10 },
-    ]);
-  });
-});
-
-describe('pastedResponseFormSchema and confirmImportFormSchema', () => {
-  const requestId = '8a3c0e1e-0000-4000-8000-000000000001';
-
-  it('CA-6: rejects an expected count absent, zero or above 200 when given', () => {
-    const base = { requestId, rawResponse: '{}' };
-    expect(pastedResponseFormSchema.safeParse({ ...base, expectedCount: '10' }).success).toBe(true);
-    expect(pastedResponseFormSchema.safeParse({ ...base, expectedCount: '0' }).success).toBe(false);
-    expect(pastedResponseFormSchema.safeParse({ ...base, expectedCount: '201' }).success).toBe(
-      false,
-    );
-    expect(pastedResponseFormSchema.safeParse({ ...base, expectedCount: '' }).success).toBe(false);
-  });
-
-  it('CA-12: rejects a pasted response above 1 MB', () => {
-    const rawResponse = 'x'.repeat(MAX_RAW_RESPONSE_BYTES + 1);
-    expect(pastedResponseFormSchema.safeParse({ requestId, rawResponse }).success).toBe(false);
-  });
-
-  it('CA-18: requires the check sample box', () => {
-    expect(confirmImportFormSchema.safeParse({ requestId, sampleChecked: 'on' }).success).toBe(
-      true,
-    );
-    expect(confirmImportFormSchema.safeParse({ requestId }).success).toBe(false);
   });
 });

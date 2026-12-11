@@ -5,6 +5,13 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(12);
 
+-- Fictitious users A = ...0a and B = ...0b exist in auth.users: personal rows reference it (SPEC-007).
+insert into auth.users (id, email, aud, role, instance_id) values
+  ('00000000-0000-0000-0000-00000000000a', 'a@settings-theme.test', 'authenticated', 'authenticated',
+   '00000000-0000-0000-0000-000000000000'),
+  ('00000000-0000-0000-0000-00000000000b', 'b@settings-theme.test', 'authenticated', 'authenticated',
+   '00000000-0000-0000-0000-000000000000');
+
 select enum_has_labels('public', 'theme_preference', array['system', 'light', 'dark'],
                        'theme_preference has system, light and dark, in that order');
 

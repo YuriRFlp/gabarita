@@ -2,12 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { DbClient } from '@/shared/supabase';
 import { createAnswers } from '#factories/answers';
 import { createFakeTablesClient } from '#factories/fake-tables-client';
-import {
-  deleteUserBankData,
-  importPaperAs,
-  purgeFictitiousBank,
-  setAIMode,
-} from '#factories/question-bank';
+import { deleteUserBankData, importPaperAs, purgeFictitiousBank } from '#factories/question-bank';
 import { l1Json, l2Json } from '#factories/question-batches';
 import {
   createAdminClient,
@@ -76,7 +71,6 @@ describe('CA-42 — the question bank page', () => {
     expect(after.totals.storedQuestions).toBe(before.totals.storedQuestions + 9);
     expect(after.totals.eligibleQuestions).toBe(before.totals.eligibleQuestions + 8);
     expect(after.totals.papers).toBe(before.totals.papers + 1);
-    expect(after.totals.pendingGenerated).toBe(before.totals.pendingGenerated);
     expect(cell(after, 'redes', 'fcc')?.courts).toBe(redesBefore + 5);
     expect(cell(after, 'banco_dados', 'fcc')?.courts).toBe(bancoBefore + 4);
     const paper = after.papers.find((candidate) => candidate.agency === 'TRT-99')!;
@@ -112,21 +106,12 @@ describe('CA-42 — the question bank page', () => {
     expect(cell(after, 'banco_dados', 'fcc')?.courts).toBe(bancoBefore + 8);
   });
 
-  it('shows the import notice, the outdated count, the preliminary key and the pending generated questions', async () => {
+  it('shows the outdated count and the preliminary key of a paper', async () => {
     const before = await bank();
-    await admin.from('questions').insert({
-      exam_board_id: 'cebraspe',
-      format: 'true_false',
-      statement: 'Item fictício pendente de revisão',
-      answer_key: 'E',
-      source: 'ai_manual',
-    });
     await importPaperAs(clientA, l2Json());
 
-    const view = await bank({ imported: '9', batch: 'paper' });
+    const view = await bank();
 
-    expect(view.notice).toBe('Prova importada: 9 questões');
-    expect(view.totals.pendingGenerated).toBe(before.totals.pendingGenerated + 1);
     expect(view.papers.find((paper) => paper.agency === 'TRT-99')).toMatchObject({
       outdatedCount: 1,
       answerKeyStatus: 'preliminary',
@@ -166,18 +151,8 @@ describe('CA-42 — the question bank page', () => {
     expect(invalid.warning).toContain('meta de cobertura');
   });
 
-  it('keeps the bank, the coverage and the export available with the AI off', async () => {
-    await setAIMode(admin, userA.id, 'off');
-
-    const view = await bank();
-    const exported = await getExport(clientA, new Date());
-
-    expect(view.aiMode).toBe('off');
-    expect(exported.ok).toBe(true);
-  });
-
   it('answers a load failure instead of throwing', async () => {
-    const { client } = createFakeTablesClient({ throwOn: ['settings:select'] });
+    const { client } = createFakeTablesClient({ throwOn: ['topics:select'] });
 
     const result = await getQuestionBank(client, 'fake-user', {}, new Date());
 

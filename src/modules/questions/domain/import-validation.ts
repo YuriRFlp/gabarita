@@ -5,8 +5,6 @@ import {
   TRUE_FALSE_KEYS,
   type BatchQuestion,
   type BatchValidation,
-  type GeneratedBatch,
-  type GeneratedRequest,
   type ImportContext,
   type ImportIssue,
   type ImportWarning,
@@ -249,32 +247,4 @@ export function validatePaperBatch(
     questions: questionCheck.valid,
     warnings: [...paperCheck.warnings, ...questionCheck.warnings],
   };
-}
-
-/** Generated questions: the same per-question rules plus the requested count, format and topic (CA-24). */
-export function validateGeneratedBatch(
-  batch: GeneratedBatch,
-  request: GeneratedRequest,
-  ctx: ImportContext,
-): BatchValidation {
-  const questionCheck = validateQuestions(batch.questions, request.examBoardId, ctx, null);
-  const issues: ImportIssue[] = [];
-  batch.questions.forEach((question, index) => {
-    const ref = { index, questionNumber: question.number };
-    if (question.format !== request.format)
-      issues.push({ kind: 'generated_mismatch', field: 'format', ...ref });
-    if (!question.topics.some((topic) => topic.topicId === request.topicId)) {
-      issues.push({ kind: 'generated_mismatch', field: 'topic', ...ref });
-    }
-  });
-  issues.push(...questionCheck.issues);
-  if (batch.questions.length !== request.quantity) {
-    issues.push({
-      kind: 'generated_count',
-      expected: request.quantity,
-      found: batch.questions.length,
-    });
-  }
-  if (issues.length > 0) return { ok: false, issues };
-  return { ok: true, questions: questionCheck.valid, warnings: questionCheck.warnings };
 }

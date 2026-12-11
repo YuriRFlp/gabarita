@@ -1,4 +1,3 @@
-import { readAIMode, type AIMode } from '@/modules/ai';
 import { getStudyTarget } from '@/modules/settings';
 import { getPriorityInputs, type PriorityInputs } from '@/modules/topics';
 import type { DbClient } from '@/shared/supabase';
@@ -30,13 +29,7 @@ import {
   parsePracticeQuery,
   type PracticeQuery,
 } from './practice-query-schema';
-import {
-  externalResultsRoute,
-  generateRoute,
-  IMPORT_ROUTE,
-  practiceRoute,
-  type PracticeUrlFilter,
-} from './routes';
+import { externalResultsRoute, practiceRoute, type PracticeUrlFilter } from './routes';
 
 // Server-side reader, deliberately without 'use server': not callable from the client (P-9).
 
@@ -79,7 +72,6 @@ export type Practice =
   | {
       kind: 'practice';
       warnings: ReadonlyArray<string>;
-      aiMode: AIMode;
       topic: { id: string; name: string; courtOnly: boolean; recencyWindowYears: number | null };
       topics: ReadonlyArray<PracticeTopicChoice>;
       /** The filter in force (defaults resolved, rule d). */
@@ -105,9 +97,6 @@ export type Practice =
         allBoardsHref: string | null;
         removeYearCutHref: string | null;
         externalResultHref: string;
-        /** Hidden in AI mode off. */
-        importHref: string | null;
-        generateHref: string | null;
       };
     };
 
@@ -191,16 +180,14 @@ export async function getPractice(
   now: Date,
   random: () => number = Math.random,
 ): Promise<LoadResult<Practice>> {
-  const [inputs, boards, target, aiMode] = await Promise.all([
+  const [inputs, boards, target] = await Promise.all([
     getPriorityInputs(client, userId),
     readExamBoards(client),
     getStudyTarget(client, userId),
-    readAIMode(client, userId),
   ]);
   if (!inputs.ok) return inputs;
   if (!boards.ok) return boards;
   if (!target.ok) return target;
-  if (!aiMode.ok) return aiMode;
 
   const query = parsePracticeQuery(searchParams, {
     topics: inputs.value.topics,
@@ -270,13 +257,11 @@ export async function getPractice(
   const canWiden = !topic.courtOnly && filter.layer === 'courts';
   const allBoardIds = boards.value.map((board) => board.id);
   const hasAllBoards = allBoardIds.every((id) => filter.examBoardIds.includes(id));
-  const aiOn = aiMode.value !== 'off';
   return {
     ok: true,
     value: {
       kind: 'practice',
       warnings,
-      aiMode: aiMode.value,
       topic: {
         id: topic.id,
         name: stored.name,
@@ -315,8 +300,6 @@ export async function getPractice(
             ? practiceRoute({ ...urlFilter, sinceYear: MIN_PRACTICE_YEAR })
             : null,
         externalResultHref: externalResultsRoute({ topicId: topic.id }),
-        importHref: aiOn ? IMPORT_ROUTE : null,
-        generateHref: aiOn ? generateRoute({ topicId: topic.id }) : null,
       },
     },
   };

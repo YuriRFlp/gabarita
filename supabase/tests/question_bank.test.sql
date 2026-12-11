@@ -3,7 +3,14 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(126);
+select plan(125);
+
+-- Personal rows need an existing user (SPEC-007).
+insert into auth.users (id, email, aud, role, instance_id) values
+  ('00000000-0000-0000-0000-00000000000a', 'a@question-bank.test', 'authenticated', 'authenticated',
+   '00000000-0000-0000-0000-000000000000'),
+  ('00000000-0000-0000-0000-00000000000b', 'b@question-bank.test', 'authenticated', 'authenticated',
+   '00000000-0000-0000-0000-000000000000');
 
 -- CA-44: structure
 select has_type('public', 'agency_kind', 'agency_kind exists');
@@ -66,7 +73,8 @@ select fk_ok('public', 'external_results', 'exam_board_id', 'public', 'exam_boar
              'external_results.exam_board_id references exam_boards(id)');
 select is((select array_agg(confdeltype order by conname) from pg_constraint
            where conrelid = 'public.external_results'::regclass and contype = 'f'),
-          array['r', 'r']::"char"[], 'both foreign keys are on delete restrict');
+          array['r', 'r', 'c']::"char"[],
+          'topic and board are on delete restrict; the user (SPEC-007) cascades');
 select has_index('public', 'external_results', 'idx_external_results_user_answered', array['user_id', 'answered_on'],
                  'idx_external_results_user_answered indexes (user_id, answered_on)');
 select ok((select rowsecurity from pg_tables where schemaname = 'public' and tablename = 'external_results'),
@@ -141,8 +149,8 @@ select is((select proconfig from pg_proc where oid = 'public.import_question_bat
           array['search_path=public, pg_temp'], 'import_question_batch has a fixed search_path');
 select ok(not has_function_privilege('anon', 'public.import_question_batch(uuid, jsonb, jsonb)', 'execute'),
           'anon has no execute privilege');
-select ok(has_function_privilege('authenticated', 'public.import_question_batch(uuid, jsonb, jsonb)', 'execute'),
-          'authenticated has execute privilege');
+select ok(not has_function_privilege('authenticated', 'public.import_question_batch(uuid, jsonb, jsonb)', 'execute'),
+          'authenticated has no execute privilege (SPEC-007)');
 
 -- Controlled data. A = ...0a, B = ...0b. Requests ...0007-...: 01 L1, 02 generated, 03 dup, 04 paper repeat,
 -- 05 bad topic, 06 discarded, 07 of B, 08 empty batch.
@@ -200,14 +208,19 @@ select throws_ok($$ select * from import_question_batch('00000000-0000-0000-0007
                  '42501', null, 'anon cannot execute import_question_batch');
 reset role;
 
+-- The application cannot write the bank any more (SPEC-007): the function runs as the database owner from here on.
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+select throws_ok($$ select * from import_question_batch('00000000-0000-0000-0007-000000000001',
+                                                       (select paper from l1), (select questions from l1)) $$,
+                 '42501', null, 'an authenticated user cannot write the bank through the function');
+reset role;
 
 -- CA-19: paper batch
 select lives_ok($$ insert into batch_results
                    select 'l1', * from import_question_batch('00000000-0000-0000-0007-000000000001',
                                                             (select paper from l1), (select questions from l1)) $$,
-                'A imports the paper batch');
+                'the owner imports the paper batch of A');
 select is((select imported_count from batch_results where label = 'l1'), 3, 'the function reports 3 questions');
 select results_eq(
   $$ select p.exam_board_id, p.agency, p.agency_kind::text, p.year, p.position, p.exam_id, p.source_url
@@ -315,18 +328,11 @@ select is_empty($$ select 1 from questions where content_hash in ('v1:test-topic
 select throws_ok($$ select * from import_question_batch('00000000-0000-0000-0007-000000000006', null,
                                                        (select questions from l1)) $$,
                  'GB001', null, 'a discarded request fails with GB001');
-select throws_ok($$ select * from import_question_batch('00000000-0000-0000-0007-000000000007', null,
-     '[{"number": null, "exam_board_id": "fcc", "format": "true_false", "base_text": null, "statement": "De B",
-        "options": null, "answer_key": "C", "annulled": false, "commentary_md": null, "commentary_source": null,
-        "source": "ai_manual", "content_hash": "v1:test-foreign-1", "topics": []}]') $$,
-                 'GB001', null, 'a request of another user fails with GB001 (RLS of ai_requests)');
 select throws_ok($$ select * from import_question_batch('00000000-0000-0000-0007-0000000000ff', null,
                                                        (select questions from l1)) $$,
                  'GB001', null, 'a missing request fails with GB001');
 select throws_ok($$ select * from import_question_batch('00000000-0000-0000-0007-000000000008', null, '[]') $$,
                  '22023', null, 'an empty batch fails with 22023');
-select is_empty($$ select 1 from questions where content_hash = 'v1:test-foreign-1' $$,
-                'the foreign request wrote no question');
 
 reset role;
 select results_eq($$ select status::text, imported_at from ai_requests

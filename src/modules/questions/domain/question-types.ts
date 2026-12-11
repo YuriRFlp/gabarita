@@ -24,7 +24,6 @@ export type BatchOutdated = { reason: string; replacedBy: string; markedOn: stri
 
 /** Parsed by Zod in actions/; the domain checks coherence. Keys mirror the pasted JSON. */
 export type BatchQuestion = {
-  /** null in generated batches. */
   number: number | null;
   format: QuestionFormat;
   baseText: string | null;
@@ -34,7 +33,6 @@ export type BatchQuestion = {
   annulled: boolean;
   topics: ReadonlyArray<{ topicId: string; subtopicName: string | null }>;
   commentaryMd: string | null;
-  /** Always null in generated batches. */
   outdated: BatchOutdated | null;
 };
 export type BatchPaper = {
@@ -53,16 +51,6 @@ export type PaperBatch = {
   questions: ReadonlyArray<BatchQuestion>;
   skipped: ReadonlyArray<SkippedQuestion>;
 };
-export type GeneratedBatch = { questions: ReadonlyArray<BatchQuestion> };
-export type GeneratedRequest = {
-  topicId: string;
-  subtopicId: string | null;
-  examBoardId: string;
-  format: QuestionFormat;
-  quantity: number;
-};
-
-/** Reference data the validation needs, read once per preview. */
 export type ImportContext = {
   examBoards: ReadonlyArray<{ id: string; defaultFormat: QuestionFormat }>;
   exams: ReadonlyArray<{ id: string; examBoardId: string; year: number; court: string }>;
@@ -107,8 +95,6 @@ export type ImportIssue =
   | { kind: 'unknown_exam_board' | 'unknown_exam' | 'exam_mismatch' | 'exam_requires_court' }
   /** Display labels: the JSON number, or the position (1-based) when there is none. */
   | { kind: 'duplicate_in_batch'; numbers: ReadonlyArray<number> }
-  | ({ kind: 'generated_mismatch'; field: 'format' | 'topic' } & QuestionRef)
-  | { kind: 'generated_count'; expected: number; found: number }
   | ({ kind: 'outdated_mark'; problem: OutdatedMarkIssue } & QuestionRef);
 
 export type ImportWarning =

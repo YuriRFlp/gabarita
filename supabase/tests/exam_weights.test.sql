@@ -5,6 +5,13 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(50);
 
+-- Fictitious users A = ...0a and B = ...0b exist in auth.users: personal rows reference it (SPEC-007).
+insert into auth.users (id, email, aud, role, instance_id) values
+  ('00000000-0000-0000-0000-00000000000a', 'a@exam-weights.test', 'authenticated', 'authenticated',
+   '00000000-0000-0000-0000-000000000000'),
+  ('00000000-0000-0000-0000-00000000000b', 'b@exam-weights.test', 'authenticated', 'authenticated',
+   '00000000-0000-0000-0000-000000000000');
+
 -- CA-11: structure
 select has_table('public', 'exam_weights', 'exam_weights exists');
 select col_type_is('public', 'exam_weights', 'user_id', 'uuid', 'exam_weights.user_id is uuid');
@@ -16,7 +23,8 @@ select col_not_null('public', 'exam_weights', 'exam_id', 'exam_weights.exam_id i
 select fk_ok('public', 'exam_weights', 'exam_id', 'public', 'exams', 'id',
              'exam_weights.exam_id references exams(id)');
 select is((select confdeltype from pg_constraint
-           where conrelid = 'public.exam_weights'::regclass and contype = 'f'),
+           where conrelid = 'public.exam_weights'::regclass and contype = 'f'
+             and confrelid = 'public.exams'::regclass),
           'c'::"char", 'the foreign key to exams is on delete cascade');
 select col_type_is('public', 'exam_weights', 'weight', 'numeric(4,3)', 'exam_weights.weight is numeric(4,3)');
 select col_not_null('public', 'exam_weights', 'weight', 'exam_weights.weight is not null');

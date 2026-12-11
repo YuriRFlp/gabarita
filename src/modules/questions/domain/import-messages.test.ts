@@ -107,7 +107,7 @@ describe('describeIssue — CA-61: outdated mark', () => {
   });
 });
 
-describe('describeIssue — coherence messages (CA-4 to CA-9, CA-24)', () => {
+describe('describeIssue — coherence messages (CA-4 to CA-9)', () => {
   it.each<[ImportIssue, string]>([
     [
       { kind: 'response_too_large', maxBytes: 1_000_000 },
@@ -182,15 +182,6 @@ describe('describeIssue — coherence messages (CA-4 to CA-9, CA-24)', () => {
       { kind: 'duplicate_in_batch', numbers: [41, 48] },
       'As questões 41 e 48 têm o mesmo conteúdo.',
     ],
-    [
-      { kind: 'generated_mismatch', field: 'format', ...q(null, 1) },
-      'Questão na posição 2: o formato difere do pedido.',
-    ],
-    [
-      { kind: 'generated_mismatch', field: 'topic', ...q(null, 1) },
-      'Questão na posição 2: não traz o assunto pedido entre os seus assuntos.',
-    ],
-    [{ kind: 'generated_count', expected: 5, found: 4 }, 'Foram pedidas 5 questões; o JSON tem 4.'],
   ])('%j', (issue, message) => {
     expect(describeIssue(issue)).toBe(message);
   });
