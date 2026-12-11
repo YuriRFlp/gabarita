@@ -48,7 +48,7 @@ Código só começa com a spec `aprovada`.
 | [SPEC-019](SPEC-019-data-da-prova-e-reta-final.md) | Data da prova e reta final | aprovada |
 | [SPEC-020](SPEC-020-quando-vale-chutar.md) | Quando vale chutar no Certo/Errado | aprovada |
 | [SPEC-021](SPEC-021-revisao-no-celular-pwa.md) | Revisão no celular como PWA, com fila offline | aprovada |
-| [SPEC-022](SPEC-022-carga-do-banco-de-questoes.md) | Carga do banco de questões por script local (`questions:load`): arquivo de prova 1.1, conversão e plano de carga no domínio, função `load_exam_paper` só do dono do banco, `papers.source_key`, alvo local por padrão e remoto com senha na sessão e confirmação (ADR-026); substitui a importação pela aplicação da SPEC-016; atualização de prova já carregada fica para a fase 2 | aprovada |
+| [SPEC-022](SPEC-022-carga-do-banco-de-questoes.md) | Carga do banco de questões por script local (`questions:load`): arquivo de prova 1.1, conversão e plano de carga no domínio, função `load_exam_paper` só do dono do banco, `papers.source_key`, alvo local por padrão e remoto com senha na sessão e confirmação (ADR-026); substitui a importação pela aplicação da SPEC-016; atualização de prova já carregada fica para a fase 2 | em-implementacao |
 
 ## Renumeração de 2026-12-11
 

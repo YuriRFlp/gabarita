@@ -1,5 +1,6 @@
-import { canonicalQuestionContent } from './content-hash';
-import { validateOutdatedMark } from './outdated';
+// Explicit extensions: scripts/question-bank loads this file with Node's type stripping.
+import { canonicalQuestionContent } from './content-hash.ts';
+import { validateOutdatedMark } from './outdated.ts';
 import {
   OPTION_LETTERS,
   TRUE_FALSE_KEYS,
@@ -10,7 +11,7 @@ import {
   type ImportWarning,
   type PaperBatch,
   type ValidQuestion,
-} from './question-types';
+} from './question-types.ts';
 
 export const MAX_TOPICS_PER_QUESTION = 3;
 export const MIN_OPTIONS = 4;

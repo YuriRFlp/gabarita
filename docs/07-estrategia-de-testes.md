@@ -43,6 +43,8 @@ Derivados de `docs/04-regras-de-estudo.md`; cada um vira teste com nome descriti
 | `npm run backup:verify -- <diretório>` | Ensaio de restauração de um backup no Supabase local (compara contagens com o manifesto) | Sim | Não |
 | `npm run db:test:remote` | pgTAP contra o projeto remoto ligado, depois de cada `db:push` | Sim | Não |
 | `npm run bank:audit-outdated -- --bank <pasta>` | Auditoria de candidatas a questão desatualizada no banco local de provas (SPEC-006 § 10); grava `<pasta>/reports/outdated-candidates.md` e recusa pasta versionada | Não | Não (o teste unitário roda, com fixtures fictícias) |
+| `npm run bank:migrate-schema -- --bank <pasta>` | Converte os arquivos de prova de 1.0 para 1.1 (SPEC-022) | Não | Não (o teste unitário roda) |
+| `npm run questions:load -- --bank <pasta> [--check] [--remote]` | Carga do banco de questões (SPEC-022); `--check` não grava. Casos: carga idempotente por `source_key`, nenhum texto de questão na saída, `marked_on` em Brasília | Sim | Não (os testes rodam com fixtures fictícias) |
 | `npm run check:prod` | Checagem sem credenciais contra produção (redirecionamento, cabeçalhos, cadastro desligado, leitura anônima negada nas 24 tabelas e escrita anônima negada nas 10 de referência) | Não | Não |
 
 Os scripts de implantação e backup (`scripts/push-migrations.ts`, `backup-db.ts`, `verify-backup.ts`, `check-production.ts`) têm testes unitários no `npm test` (executor de comandos e `fetch` injetados: nenhum toca rede, Docker ou o remoto) e, portanto, rodam no CI. A restauração de `backup:verify` tem teste de integração (`scripts/verify-backup.int.test.ts`) no `npm run test:int`.

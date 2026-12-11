@@ -1,6 +1,6 @@
 # SPEC-022 — Carga do banco de questões por script local
 
-**Status:** aprovada · **Criada:** 2026-12-11 · **Atualizada:** 2026-12-11
+**Status:** em-implementacao · **Criada:** 2026-12-11 · **Atualizada:** 2026-12-11
 **Módulo:** `scripts/question-bank/` (novo), `src/modules/questions` (domínio e esquema do arquivo), `supabase/` (migração e pgTAP) · **ADRs relacionados:** ADR-008, ADR-014, ADR-018, ADR-021, ADR-023, ADR-025, [ADR-026](../adr/ADR-026-carga-do-banco-de-questoes-pela-conexao-do-dono.md) (aceito)
 
 ## 1. Objetivo
@@ -82,7 +82,7 @@ O que falta nos arquivos para carregar:
 Se tudo carregar: 442 questões gravadas (450 − 8 com figura), 435 elegíveis para a prática (− 7 anuladas), 26 delas com gabarito preliminar. Com Q1 na recomendação, a primeira carga tem 5 provas, 299 questões gravadas e 293 elegíveis.
 
 ## 4. Critérios de aceite
-Fixtures fictícias em `tests/fixtures/question-bank/papers/` (ADR-025): **P1** (`trt-99-2024-analista-ti`, banca "FCC", 1.1, 8 questões múltipla escolha: 1 e 2 de assunto geral, 3 anulada, 4 com figura, 5 a 8 técnicas classificadas, 7 com assunto de confiança `low`, 8 com `outdated`; um texto-base com comando; caderno em `https://www.trt99.jus.br/…`) e **P2** (`trf-99-2024-analista-ti`, "Cebraspe", 4 itens C/E, gabarito `preliminar`, item 4 com o mesmo conteúdo da questão 6 de P1 depois da normalização). Relógio fixo em `2026-12-11T12:00:00-03:00`.
+Fixtures fictícias em `tests/fixtures/question-bank/papers/` (ADR-025): **P1** (`trt-99-2024-analista-ti`, banca "FCC", 1.1, 8 questões múltipla escolha: 1 e 2 de assunto geral, 3 anulada, 4 com figura, 5 a 8 técnicas classificadas, 7 com assunto de confiança `low`, 8 com `outdated`; um texto-base com comando; caderno em `https://www.trt99.jus.br/…`) e **P2** (`trf-99-2024-analista-ti`, "Cebraspe", 4 itens C/E, gabarito `preliminar`, item 4 com o mesmo enunciado da questão 6 de P1; como o `content_hash` inclui banca, formato e alternativas, o caso "já no banco" é provocado no teste com uma questão gravada antes). Relógio fixo em `2026-12-11T12:00:00-03:00`.
 
 ### 4.1 Arquivo de prova e conversão (domínio e esquema)
 | # | Dado / Quando / Então | Teste |
@@ -180,7 +180,8 @@ export type LoadIssue = FileIssue | ImportIssue | { kind: 'paper_exists_without_
 export type PaperLoadPlan =
   | { kind: 'already_loaded'; sourceKey: string; loadedAt: Date }
   | { kind: 'blocked'; sourceKey: string; issues: ReadonlyArray<LoadIssue> }
-  | { kind: 'nothing_to_load'; sourceKey: string; skipped: ReadonlyArray<SkippedQuestion> }
+  | { kind: 'nothing_to_load'; sourceKey: string; skipped: ReadonlyArray<SkippedQuestion>;
+      alreadyInBank: ReadonlyArray<{ number: number; existingSourceKey: string | null; existingNumber: number | null }> }
   | {
       kind: 'ready'; sourceKey: string; paper: BatchPaper;
       questions: ReadonlyArray<HashedValidQuestion & { outdatedAt: Date | null }>;
@@ -296,3 +297,5 @@ Nenhuma tela. A interface é o terminal, em português:
 |---|---|
 | 2026-12-11 | Criação (rascunho) pelo `arquiteto`, a pedido do dono. Substitui a importação pela aplicação da SPEC-016 e propõe o ADR-026. |
 | 2026-12-11 | Aprovada pelo dono com as recomendações de Q1 a Q6; ADR-026 aceito. |
+| 2026-12-11 | Implementação, três ajustes: o alvo remoto exige o certificado raiz do Supabase em `supabase/prod-ca-2021.crt` para verificar o servidor; o código de saída é 1 se alguma prova ficar bloqueada, também fora do `--check`; `load_exam_paper` exige `source_key` (`22023`). |
+| 2026-12-11 | Correção da fixture P2 (§ 4): provas de bancas diferentes não geram o mesmo `content_hash`. O plano `nothing_to_load` passou a levar `alreadyInBank`. |

@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readLinkedProjectRef, requireDbPassword, scrubSecret } from './remote-env';
+import { readLinkedProjectRef, readPoolerUrl, requireDbPassword, scrubSecret } from './remote-env';
 
 describe('CA-7 — requireDbPassword', () => {
   it('accepts when the variable is set', () => {
@@ -48,6 +48,32 @@ describe('readLinkedProjectRef', () => {
     await mkdir(join(root, 'supabase', '.temp'), { recursive: true });
     await writeFile(join(root, 'supabase', '.temp', 'project-ref'), '\n');
     expect(await readLinkedProjectRef(root)).toBeNull();
+  });
+});
+
+describe('CA-13 — readPoolerUrl', () => {
+  let root: string;
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'gabarita-pooler-'));
+    await mkdir(join(root, 'supabase', '.temp'), { recursive: true });
+  });
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it('devolve o endereço salvo pelo supabase link, sem espaços', async () => {
+    await writeFile(join(root, 'supabase', '.temp', 'pooler-url'), 'postgresql://x@host\n');
+    expect(await readPoolerUrl(root)).toBe('postgresql://x@host');
+  });
+
+  it('devolve null quando o arquivo está vazio', async () => {
+    await writeFile(join(root, 'supabase', '.temp', 'pooler-url'), '\n');
+    expect(await readPoolerUrl(root)).toBeNull();
+  });
+
+  it('devolve null quando o arquivo não existe', async () => {
+    expect(await readPoolerUrl(root)).toBeNull();
   });
 });
 

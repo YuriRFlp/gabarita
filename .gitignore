@@ -72,3 +72,6 @@ secrets
 
 # Question bank: exam content stays local, never in this public repository (ADR-025)
 data/question-bank/
+
+# Supabase root certificate, downloaded by the owner (SPEC-022); db:push requires a clean worktree.
+supabase/prod-ca-2021.crt

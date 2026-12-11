@@ -359,14 +359,14 @@ isOneToOne: false
                   ]
                 },"papers": {
                   Row: {
-                    "agency": string,"agency_kind": Database["public"]['Enums']["agency_kind"],"answer_key_status": Database["public"]['Enums']["answer_key_status"],"created_at": string,"exam_board_id": string,"exam_id": string | null,"id": string,"position": string,"source_url": string | null,"year": number
+                    "agency": string,"agency_kind": Database["public"]['Enums']["agency_kind"],"answer_key_status": Database["public"]['Enums']["answer_key_status"],"created_at": string,"exam_board_id": string,"exam_id": string | null,"id": string,"position": string,"source_key": string | null,"source_url": string | null,"year": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "agency": string,"agency_kind"?: Database["public"]['Enums']["agency_kind"],"answer_key_status"?: Database["public"]['Enums']["answer_key_status"],"created_at"?: string,"exam_board_id": string,"exam_id"?: string | null,"id"?: string,"position": string,"source_url"?: string | null,"year": number
+                    "agency": string,"agency_kind"?: Database["public"]['Enums']["agency_kind"],"answer_key_status"?: Database["public"]['Enums']["answer_key_status"],"created_at"?: string,"exam_board_id": string,"exam_id"?: string | null,"id"?: string,"position": string,"source_key"?: string | null,"source_url"?: string | null,"year": number
                   }
                   Update: {
-                    "agency"?: string,"agency_kind"?: Database["public"]['Enums']["agency_kind"],"answer_key_status"?: Database["public"]['Enums']["answer_key_status"],"created_at"?: string,"exam_board_id"?: string,"exam_id"?: string | null,"id"?: string,"position"?: string,"source_url"?: string | null,"year"?: number
+                    "agency"?: string,"agency_kind"?: Database["public"]['Enums']["agency_kind"],"answer_key_status"?: Database["public"]['Enums']["answer_key_status"],"created_at"?: string,"exam_board_id"?: string,"exam_id"?: string | null,"id"?: string,"position"?: string,"source_key"?: string | null,"source_url"?: string | null,"year"?: number
                   }
                   Relationships: [
                     {
@@ -663,6 +663,11 @@ isOneToOne: false
                            },
 "keepalive":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"load_exam_paper":
+{ Args: { "p_paper": Json,"p_questions": Json }; Returns: {
+              "loaded_count": number,"paper_id": string
+            }[]
                            }
           }
           Enums: {

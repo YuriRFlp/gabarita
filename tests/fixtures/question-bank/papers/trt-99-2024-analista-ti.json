@@ -1,0 +1,319 @@
+{
+  "schema_version": "1.1",
+  "id": "trt-99-2024-analista-ti",
+  "agency_kind": "court",
+  "court_id": "trt99",
+  "court": "TRT-99",
+  "year": 2024,
+  "exam_board": "FCC",
+  "level": "analista",
+  "position": "Analista Judiciário",
+  "specialty": "Tecnologia da Informação",
+  "format": "multiple_choice",
+  "answer_key": {
+    "status": "definitivo"
+  },
+  "sources": [
+    {
+      "file": "caderno.pdf",
+      "kind": "caderno",
+      "url": "https://www.trt99.jus.br/concurso/caderno.pdf"
+    }
+  ],
+  "stimuli": [
+    {
+      "id": "s1",
+      "title": "Texto fictício sobre um sistema inventado",
+      "text": "Um tribunal imaginário mantém um sistema que nunca existiu."
+    }
+  ],
+  "questions": [
+    {
+      "id": "trt-99-2024-analista-ti-q001",
+      "number": 1,
+      "section": "Conhecimentos específicos",
+      "statement": "Enunciado fictício da questão 1 da prova inventada.",
+      "options": [
+        {
+          "key": "A",
+          "text": "Alternativa fictícia A da questão 1."
+        },
+        {
+          "key": "B",
+          "text": "Alternativa fictícia B da questão 1."
+        },
+        {
+          "key": "C",
+          "text": "Alternativa fictícia C da questão 1."
+        },
+        {
+          "key": "D",
+          "text": "Alternativa fictícia D da questão 1."
+        }
+      ],
+      "answer": "B",
+      "status": "valida",
+      "topics": [
+        {
+          "topic_id": "portugues",
+          "subtopic": null,
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null
+    },
+    {
+      "id": "trt-99-2024-analista-ti-q002",
+      "number": 2,
+      "section": "Conhecimentos específicos",
+      "statement": "Enunciado fictício da questão 2 da prova inventada.",
+      "options": [
+        {
+          "key": "A",
+          "text": "Alternativa fictícia A da questão 2."
+        },
+        {
+          "key": "B",
+          "text": "Alternativa fictícia B da questão 2."
+        },
+        {
+          "key": "C",
+          "text": "Alternativa fictícia C da questão 2."
+        },
+        {
+          "key": "D",
+          "text": "Alternativa fictícia D da questão 2."
+        }
+      ],
+      "answer": "B",
+      "status": "valida",
+      "topics": [
+        {
+          "topic_id": "raciocinio_logico",
+          "subtopic": null,
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null
+    },
+    {
+      "id": "trt-99-2024-analista-ti-q003",
+      "number": 3,
+      "section": "Conhecimentos específicos",
+      "statement": "Enunciado fictício da questão 3 da prova inventada.",
+      "options": [
+        {
+          "key": "A",
+          "text": "Alternativa fictícia A da questão 3."
+        },
+        {
+          "key": "B",
+          "text": "Alternativa fictícia B da questão 3."
+        },
+        {
+          "key": "C",
+          "text": "Alternativa fictícia C da questão 3."
+        },
+        {
+          "key": "D",
+          "text": "Alternativa fictícia D da questão 3."
+        }
+      ],
+      "answer": null,
+      "status": "anulada",
+      "topics": [
+        {
+          "topic_id": "banco_dados",
+          "subtopic": "normalização",
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null
+    },
+    {
+      "id": "trt-99-2024-analista-ti-q004",
+      "number": 4,
+      "section": "Conhecimentos específicos",
+      "statement": "Enunciado fictício da questão 4 da prova inventada.",
+      "options": [
+        {
+          "key": "A",
+          "text": "Alternativa fictícia A da questão 4."
+        },
+        {
+          "key": "B",
+          "text": "Alternativa fictícia B da questão 4."
+        },
+        {
+          "key": "C",
+          "text": "Alternativa fictícia C da questão 4."
+        },
+        {
+          "key": "D",
+          "text": "Alternativa fictícia D da questão 4."
+        }
+      ],
+      "answer": "B",
+      "status": "valida",
+      "topics": [
+        {
+          "topic_id": "redes",
+          "subtopic": null,
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null,
+      "has_figure": true
+    },
+    {
+      "id": "trt-99-2024-analista-ti-q005",
+      "number": 5,
+      "section": "Conhecimentos específicos",
+      "statement": "Enunciado fictício da questão 5 da prova inventada.",
+      "options": [
+        {
+          "key": "A",
+          "text": "Alternativa fictícia A da questão 5."
+        },
+        {
+          "key": "B",
+          "text": "Alternativa fictícia B da questão 5."
+        },
+        {
+          "key": "C",
+          "text": "Alternativa fictícia C da questão 5."
+        },
+        {
+          "key": "D",
+          "text": "Alternativa fictícia D da questão 5."
+        }
+      ],
+      "answer": "B",
+      "status": "valida",
+      "topics": [
+        {
+          "topic_id": "banco_dados",
+          "subtopic": "SQL DDL/DML/DCL",
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null,
+      "stimulus_id": "s1",
+      "command": "Com base no texto fictício, julgue a alternativa."
+    },
+    {
+      "id": "trt-99-2024-analista-ti-q006",
+      "number": 6,
+      "section": "Conhecimentos específicos",
+      "statement": "Enunciado fictício da questão 6 da prova inventada.",
+      "options": [
+        {
+          "key": "A",
+          "text": "Alternativa fictícia A da questão 6."
+        },
+        {
+          "key": "B",
+          "text": "Alternativa fictícia B da questão 6."
+        },
+        {
+          "key": "C",
+          "text": "Alternativa fictícia C da questão 6."
+        },
+        {
+          "key": "D",
+          "text": "Alternativa fictícia D da questão 6."
+        }
+      ],
+      "answer": "B",
+      "status": "valida",
+      "topics": [
+        {
+          "topic_id": "redes",
+          "subtopic": null,
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null
+    },
+    {
+      "id": "trt-99-2024-analista-ti-q007",
+      "number": 7,
+      "section": "Conhecimentos específicos",
+      "statement": "Enunciado fictício da questão 7 da prova inventada.",
+      "options": [
+        {
+          "key": "A",
+          "text": "Alternativa fictícia A da questão 7."
+        },
+        {
+          "key": "B",
+          "text": "Alternativa fictícia B da questão 7."
+        },
+        {
+          "key": "C",
+          "text": "Alternativa fictícia C da questão 7."
+        },
+        {
+          "key": "D",
+          "text": "Alternativa fictícia D da questão 7."
+        }
+      ],
+      "answer": "B",
+      "status": "valida",
+      "topics": [
+        {
+          "topic_id": "seg_infra",
+          "subtopic": null,
+          "confidence": "low"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null
+    },
+    {
+      "id": "trt-99-2024-analista-ti-q008",
+      "number": 8,
+      "section": "Conhecimentos específicos",
+      "statement": "Enunciado fictício da questão 8 da prova inventada.",
+      "options": [
+        {
+          "key": "A",
+          "text": "Alternativa fictícia A da questão 8."
+        },
+        {
+          "key": "B",
+          "text": "Alternativa fictícia B da questão 8."
+        },
+        {
+          "key": "C",
+          "text": "Alternativa fictícia C da questão 8."
+        },
+        {
+          "key": "D",
+          "text": "Alternativa fictícia D da questão 8."
+        }
+      ],
+      "answer": "B",
+      "status": "valida",
+      "topics": [
+        {
+          "topic_id": "banco_dados",
+          "subtopic": null,
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": {
+        "reason": "Norma inventada revogada.",
+        "replaced_by": "Norma inventada nova",
+        "marked_on": "2026-11-30"
+      }
+    }
+  ]
+}
