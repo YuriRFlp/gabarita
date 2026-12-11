@@ -130,6 +130,7 @@ Registre no PR da implementação cada CA do checklist marcado e com a data (SPE
    union all select 'external_results', count(*) from public.external_results x where not exists (select 1 from auth.users u where u.id = x.user_id);
    ```
 5. `npm run db:push`: leia o dry-run, confira o alvo e digite o identificador do projeto.
+   - **Se o `supabase/seed.sql` mudou desde a última implantação**, o `db:push` pode não executá-lo de novo (ver a seção 9). Depois do push, cole o arquivo inteiro no SQL Editor do remoto e execute. Ele só insere e atualiza.
 6. `npm run db:test:remote`.
 7. `npm run check:prod` **da branch**, antes do merge, quando a migração mudar o que o anônimo pode fazer (ele confere a escrita anônima nas tabelas de referência).
 8. Merge do PR (dispara a implantação da Vercel).
@@ -159,6 +160,12 @@ O plano gratuito pausa o projeto após 7 dias sem uso (em férias, por exemplo).
 **Ping diário contra a pausa (SPEC-007, P-8).** O cron do `vercel.json` (`0 9 * * *`) chama `GET /api/keepalive` todo dia. A rota exige `Authorization: Bearer <CRON_SECRET>`, executa `keepalive()` no banco com a chave publicável e responde `200 {"ok":true}`; sem o cabeçalho certo responde 401. No plano Hobby o horário tem precisão de uma hora.
 - **Preparação, antes do merge que traz o `vercel.json`:** crie `CRON_SECRET` na Vercel (Settings, Environment Variables, Production), com valor gerado pelo gerenciador de senhas e sem `NEXT_PUBLIC_`. O cron só passa a existir no deploy de produção que contém o `vercel.json`; sem a variável, a primeira chamada recebe 401. Guarde o valor também no gerenciador.
 - **Conferência depois do merge:** no painel da Vercel, Cron Jobs, use o botão "Run" uma vez e confira que a chamada voltou `200`. Nos dias seguintes, o log do cron mostra a execução diária. Se vier 401, a variável não existe em Production ou o deploy é anterior a ela: crie a variável e reimplante.
+- **Sem o botão "Run"** (a rota pode ser conferida pelo terminal; isso não prova que o agendamento está ativo):
+  ```bash
+  read -s CRON_SECRET
+  curl -i -H "Authorization: Bearer $CRON_SECRET" "<PRODUCTION_URL>/api/keepalive"
+  unset CRON_SECRET
+  ```
 - **Se vier 503:** o banco não respondeu; veja se o projeto está pausado (sintoma acima).
 - **Trocar o segredo:** gere um valor novo, atualize `CRON_SECRET` na Vercel e reimplante; a Vercel passa a enviar o novo valor.
 
@@ -209,7 +216,10 @@ O cadastro continua desligado; a única conta além da do dono é uma conta de t
 ## 9. A confirmar na primeira implantação
 
 - **Alvo dos comandos na CLI 3.2.0.** Sem projeto ligado, `npx supabase db push --dry-run --include-seed` mostra `Target: local stack (127.0.0.1:54322)`: a CLI é "Local by default" e só usa o projeto ligado com `--remote` (`--linked` é obsoleto e some na v4). Os scripts `db:push`, `db:test:remote` e `backup` já passam `--remote`. Na primeira implantação, confirme que a linha `Target:` do dry-run aponta o projeto remoto.
-- **O seed é reaplicado a cada push?** A saída do dry-run lista `supabase/seed.sql` como arquivo que seria aplicado ("Would seed these files"), mas não foi possível verificar sem um remoto se a CLI 3.2.0 reaplica o seed a cada `db push --include-seed` ou só quando o arquivo muda. **A confirmar na primeira implantação.** Em qualquer caso, o seed é idempotente (ADR-004), então reaplicar é seguro; a consequência aceita é que ele sobrescreve `exams.target_weight` e `rubrics.definition` no remoto (o JSON é a fonte da verdade).
+- **O seed é reaplicado a cada push? Não se pode contar com isso (verificado em 2026-12-11).** Depois das migrações do banco de questões, o remoto estava sem `court_only` e `recency_window_years` nos assuntos, que vêm do seed: os testes 54 e 55 de `question_bank.test.sql` falharam no `db:test:remote`. Executar o `supabase/seed.sql` no SQL Editor resolveu. A causa provável é a CLI 3.2.0 só atualizar o registro de um seed já aplicado que mudou, sem executá-lo. Por isso, mudança no seed exige a execução manual (seção 3, passo 5). O seed é idempotente (ADR-004); a consequência aceita é que ele sobrescreve `exams.target_weight` e `rubrics.definition` no remoto (o JSON é a fonte da verdade).
 - **Migração da SPEC-005 (`exam_weights`).** Ao aplicá-la, o `db:push` deve listar só `20261119000000_exam_weights_and_target_notice.sql` (e o seed); depois, `db:test:remote` com 22 tabelas e `check:prod` (o anônimo não lê `exam_weights`). Registrar aqui se a CLI 3.2.0 reaplicou o seed sem migração pendente. A SPEC-005 ainda não foi implantada.
-- **Migração da SPEC-007 (estrutura multiusuário).** Ao aplicá-la, o `db:push` deve listar só `20261203000000_reference_read_only_and_user_fks.sql`. Conferir: a consulta de órfãos deu 0 antes; `db:test:remote` passou com 24 tabelas, incluindo `account.test.sql` (que prova o `delete` em `auth.users` com `rollback`; se faltar privilégio no remoto, parar e decidir a alternativa sem `service_role` no Next.js, ADR-014 § A.3) e `keepalive.test.sql`; `check:prod` da branch passou com a escrita anônima negada; `CRON_SECRET` criado na Vercel antes do merge; "Run" do cron deu `200` depois; o ensaio de restauração foi refeito com as FKs entre `public` e `auth` (backup-e-restauracao.md, seção 4). Registrar aqui o resultado.
+- **Migração da SPEC-007 (estrutura multiusuário).** Ao aplicá-la, o `db:push` deve listar só `20261203000000_reference_read_only_and_user_fks.sql`. Conferir: a consulta de órfãos deu 0 antes; `db:test:remote` passou com 24 tabelas, incluindo `account.test.sql` (que prova o `delete` em `auth.users` com `rollback`; se faltar privilégio no remoto, parar e decidir a alternativa sem `service_role` no Next.js, ADR-014 § A.3) e `keepalive.test.sql`; `check:prod` da branch passou com a escrita anônima negada; `CRON_SECRET` criado na Vercel antes do merge; "Run" do cron deu `200` depois; o ensaio de restauração foi refeito com as FKs entre `public` e `auth` (backup-e-restauracao.md, seção 4).
+  - **Resultado (2026-12-11):** migração aplicada antes do merge (a trava de linhas órfãs da própria migração passou). O primeiro `db:test:remote` falhou só nos testes 54 e 55, pelo seed (item acima); depois de executá-lo, passou, assim como o `check:prod` da branch. PR #11 mesclado (`4cea287`) e implantação da Vercel concluída. `/api/keepalive` chamada à mão com o `CRON_SECRET` respondeu `200`.
+  - **Conferido pelo dono depois do merge:** `check:prod` e uso do aplicativo, configuração do Auth no painel (CA-11) e ensaio de restauração.
+  - **Falta conferir:** a execução agendada do cron (a tela de Cron Jobs não foi localizada no painel; procurar a chamada a `/api/keepalive` nos Logs depois das 6h de Brasília).
 - **Região das funções no plano Hobby e Node 26 na Vercel** (seções 2.2 e 2.4): conferir no painel.
