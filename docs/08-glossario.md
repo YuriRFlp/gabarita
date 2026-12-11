@@ -64,7 +64,7 @@ Tradução fixa dos termos usados no código, no banco e no design system (ADR-0
 | contribuição (de um concurso para a prioridade) | contribution | peso_alvo × incidência (SPEC-004) |
 | taxa de acerto firme | firm correct rate | `firm_correct` / `answered` (SPEC-004) |
 | retenção média | average retention | Média da retrievability dos cartões do assunto (SPEC-004); `null` quando o assunto não tem cartões |
-| tipo do órgão | agency kind (`agency_kind`: `court`, `other`) | `court` = órgão do Poder Judiciário, inclusive conselhos (CNJ, CJF, CSJT); `other` = demais órgãos; tribunal de contas é `other` (SPEC-006, ADR-014) |
+| tipo do órgão | agency kind (`agency_kind`: `court`, `other`) | `court` = órgão do Poder Judiciário, inclusive conselhos (CNJ, CJF, CSJT); `other` = demais órgãos; tribunal de contas é `other` (SPEC-006, ADR-020) |
 | banco de questões | question bank | Módulo `questions`; rota `/questions` (SPEC-006) |
 | extração de prova | paper extraction (`paper_extraction`) | Valor de `ai_request_type` |
 | questão inédita | generated question | Descartada ([ADR-018](adr/ADR-018-licenca-do-banco-de-questoes.md), SPEC-006 Emenda 2); os valores continuam no banco |

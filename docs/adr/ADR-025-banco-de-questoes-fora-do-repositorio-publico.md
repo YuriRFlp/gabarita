@@ -1,6 +1,6 @@
-# ADR-019 — Arquivos do banco de questões fora do repositório público
+# ADR-025 — Arquivos do banco de questões fora do repositório público
 
-**Status:** aceito · **Data:** 2026-11-30 · **Origem:** Etapa 0; [SPEC-007](../specs/SPEC-007-extracao-e-importacao-de-arquivos-de-prova.md)
+**Status:** aceito · **Data:** 2026-11-30 · **Origem:** Etapa 0; [SPEC-016](../specs/SPEC-016-extracao-e-importacao-de-arquivos-de-prova.md)
 
 ## Contexto
 O repositório `gabarita` é público (doc 02: o GitHub Actions não tem segredo porque o repositório é público). A pasta `data/question-bank/` está versionada desde o commit `bdbe78c` (2026-11-18), que já está na `main` do remoto: 11 provas com enunciados, textos-base, 11 figuras recortadas dos cadernos, configs de extração com trechos das provas e o relatório de fidelidade.
@@ -28,7 +28,7 @@ O remoto mantém refs `refs/pull/N/head`, que o dono do repositório não conseg
 
 ## Consequências
 - O banco deixa de ter histórico de versões. O backup da SPEC-002 cobre o Postgres, não os arquivos: uma perda de disco sem cópia apaga o trabalho de extração. `git clean -x` também apaga a pasta ignorada.
-- A skill A1 (SPEC-007) escreve no caminho do banco recebido por argumento, que nunca é uma pasta versionada.
+- A skill A1 (SPEC-016) escreve no caminho do banco recebido por argumento, que nunca é uma pasta versionada.
 - O script de auditoria de desatualizadas (SPEC-006, Emenda 1) lê o banco pelo mesmo argumento e grava o relatório dentro dele.
 - Clones antigos precisam ser refeitos, porque os hashes mudam.
-- O ADR-017 vale sem mudança.
+- O ADR-023 vale sem mudança.

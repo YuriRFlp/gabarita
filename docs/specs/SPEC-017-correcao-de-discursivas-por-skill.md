@@ -1,7 +1,7 @@
-# SPEC-008 — Correção de discursivas por skill
+# SPEC-017 — Correção de discursivas por skill
 
 **Status:** aprovada · **Criada:** 2026-11-30 · **Atualizada:** 2026-11-30
-**Módulo:** `ai/skills/essay-grader/` (nova), `src/modules/essays` (novo, fatia mínima do módulo 6), `src/modules/ai`, `scripts/pack-skills.ts` · **ADRs relacionados:** ADR-002, ADR-005, ADR-007, ADR-015, [ADR-016](../adr/ADR-016-skills-de-estudo-no-modo-manual.md) (proposto)
+**Módulo:** `ai/skills/essay-grader/` (nova), `src/modules/essays` (novo, fatia mínima do módulo 6), `src/modules/ai`, `scripts/pack-skills.ts` · **ADRs relacionados:** ADR-002, ADR-005, ADR-007, ADR-021, [ADR-022](../adr/ADR-022-skills-de-estudo-no-modo-manual.md) (proposto)
 
 ## 1. Objetivo
 Corrigir a discursiva do dono pela rubrica da banca, sem nota inflada, usando uma skill do Claude (aplicativo e celular) que aceita a resposta digitada ou a foto da folha manuscrita. A plataforma gera o pacote de entrada (tema, rubrica, limites de linhas, texto), valida a saída com Zod e grava a correção em `essays`, no formato que o futuro painel de evolução por critério (módulo 7) vai ler. É a primeira fatia do módulo 6 (Discursivas).
@@ -10,7 +10,7 @@ Corrigir a discursiva do dono pela rubrica da banca, sem nota inflada, usando um
 | Regra | Origem | Interpretação |
 |---|---|---|
 | Escrita à mão, digitada depois; a plataforma conta linhas e compara com os limites | `docs/04-regras-de-estudo.md` § Discursivas | Com foto, a transcrição conferida pelo dono faz o papel do texto digitado; a contagem da plataforma (`countLines`) é a que vale (pergunta Q3). |
-| Prompt de correção leva texto, tema e rubrica e pede nota em JSON por critério | doc 04 § Discursivas; ADR-002 | O pacote de entrada é o "prompt" da plataforma; as instruções ficam na skill (ADR-016). |
+| Prompt de correção leva texto, tema e rubrica e pede nota em JSON por critério | doc 04 § Discursivas; ADR-002 | O pacote de entrada é o "prompt" da plataforma; as instruções ficam na skill (ADR-022). |
 | Painel mostra a evolução por critério | doc 04 § Discursivas; módulo 7 | Fora: esta spec grava `essays.scores` por id de critério da rubrica, que é o que o painel vai somar. |
 | Rubricas por banca | `docs/03-modelo-de-dados.md` § `rubrics`; seed | Dois tipos de rubrica: por critérios (com `max`, às vezes `deduction_per_error`) e por fórmula (Cebraspe, `NPD = NC − 4 × NE / TL`, variante `− 6`). |
 | Limites de linhas e rubrica do concurso | `exams.essay` (`lines: [mín, máx]`, `rubric`) | Lidos do concurso escolhido. |
@@ -29,7 +29,7 @@ Corrigir a discursiva do dono pela rubrica da banca, sem nota inflada, usando um
   - `/essays/new`: escolher o concurso (dá rubrica e limites), escolher um tema existente ou cadastrar um (título, enunciado, textos de apoio, padrão de resposta opcional), escolher "Digitada" (colar o texto) ou "Foto" (sem texto); "Gerar pacote para a skill" cria a `ai_requests` (`type = 'essay_grading'`) e leva à página da solicitação.
   - `/essays/requests/[requestId]`: pacote com "Copiar" (mesmo `PromptBox` da SPEC-006), instrução ("Abra o Claude com a skill essay-grader, cole o pacote e, se for foto, anexe a imagem"), colar o JSON, prévia (notas por critério, total, contagem de linhas × limites, trechos que tiraram ponto, reescrita, comparação com o padrão), "Gravar correção" e "Descartar".
   - `/essays`: lista das discursivas corrigidas (data, tema, concurso, total, nota por critério em tabela) e o detalhe de cada uma com o feedback.
-- Teste do exemplo da skill contra o esquema (ADR-016).
+- Teste do exemplo da skill contra o esquema (ADR-022).
 
 **Fora:**
 - Painel de evolução por critério com gráfico (módulo 7).
@@ -113,7 +113,7 @@ export function buildEssayGradingInput(input: { prompt: EssayPrompt; rubric: { i
 
 ### 5.3 Banco
 Sem tabela nova (`essays`, `essay_prompts` e `rubrics` existem). Migração `<timestamp>_essay_grading_import.sql`:
-- Função `import_essay_grading(p_ai_request_id uuid, p_prompt jsonb, p_essay jsonb) returns uuid` (ADR-015): trava a solicitação aberta do chamador, insere o tema se `p_prompt` não for nulo (tema novo cadastrado no fluxo), insere `essays` e fecha a solicitação. `security invoker`, `search_path` fixo, `execute` só para `authenticated`.
+- Função `import_essay_grading(p_ai_request_id uuid, p_prompt jsonb, p_essay jsonb) returns uuid` (ADR-021): trava a solicitação aberta do chamador, insere o tema se `p_prompt` não for nulo (tema novo cadastrado no fluxo), insere `essays` e fecha a solicitação. `security invoker`, `search_path` fixo, `execute` só para `authenticated`.
 - `check` novo em `essays`: `(total_score is null) = (graded_at is null)`.
 - RLS: `essays` (dono) e `essay_prompts` (autenticados, ADR-005) já existem. pgTAP: função (permissão, sucesso, desfazer, solicitação alheia), `check`, isolamento de `essays` entre usuários.
 
@@ -125,12 +125,12 @@ Sem tabela nova (`essays`, `essay_prompts` e `rubrics` existem). Migração `<ti
 - Estados: modo `off`; concurso sem discursiva; erro de leitura; JSON inválido (lista de problemas com foco no resumo).
 
 ### 5.5 Mudanças propostas nos docs (aplicadas só após aprovação)
-- **Doc 01, § Fora do MVP:** trocar "Leitura de redação manuscrita por foto (OCR)" por "Leitura de redação manuscrita por foto **na plataforma** (OCR). A transcrição feita pela skill de correção no chat do Claude, conferida pelo dono, está no MVP (SPEC-008)." (depende da Q1).
+- **Doc 01, § Fora do MVP:** trocar "Leitura de redação manuscrita por foto (OCR)" por "Leitura de redação manuscrita por foto **na plataforma** (OCR). A transcrição feita pela skill de correção no chat do Claude, conferida pelo dono, está no MVP (SPEC-017)." (depende da Q1).
 - **Doc 04, § Discursivas:** acrescentar: "A correção pode vir de uma foto da folha: a skill transcreve, o dono confere a transcrição e só então ela corrige; a transcrição conferida vale como o texto digitado." / "Contra nota inflada: para cada critério, a correção lista primeiro o que tirou ponto e depois dá a nota; critério abaixo do máximo sem desconto listado é recusado; havendo padrão de resposta, a comparação é obrigatória; entre duas notas, vale a menor, com o motivo." / "A contagem de linhas que vale é a da plataforma."
 - **Doc 03:** `essays` com o `check` novo e a forma de `scores` (`{criterion_id: nota}`; nas rubricas por fórmula, `{NC, NE, TL}`); função `import_essay_grading`.
 - **Doc 08:** corretor de discursivas → `essay-grader`; pacote de entrada → input pack; transcrição → transcription; trecho que tirou ponto → deduction; desempate → tie break; padrão de resposta → model answer (`model_answer_md`, já existente); comparação com o padrão → model answer comparison; parágrafo reescrito → rewritten paragraph; empacotar skills → `skills:pack`.
 - **Doc 07:** jornada 6 passa a ser a desta spec; casos de domínio de CA-2 a CA-6.
-- **Doc 02:** § Modos de IA, conforme ADR-016.
+- **Doc 02:** § Modos de IA, conforme ADR-022.
 
 ## 6. Plano de testes
 | Nível | O que cobre | Critérios |
@@ -154,10 +154,10 @@ Sem tabela nova (`essays`, `essay_prompts` e `rubrics` existem). Migração `<ti
 | # | Pergunta | Opções | Recomendação | Bloqueia? |
 |---|---|---|---|---|
 | Q1 | A transcrição de foto pela skill contradiz "OCR fora do MVP" (doc 01)? | (a) aceitar, com o texto de § 5.5 no doc 01; (b) só resposta digitada nesta spec | **(a)**: a plataforma não faz OCR nem recebe a imagem; o dono confere a transcrição | **Sim** |
-| Q2 | Esta spec cria a fatia mínima do módulo 6 (telas `/essays`), ou o importador espera a spec do módulo 6? | (a) fatia mínima aqui; (b) só skill, esquema e teste agora | **(a)**: a regra do ADR-016 pede importador junto com a skill; o módulo 6 completo (cronômetro, catálogo) vem depois | Não |
+| Q2 | Esta spec cria a fatia mínima do módulo 6 (telas `/essays`), ou o importador espera a spec do módulo 6? | (a) fatia mínima aqui; (b) só skill, esquema e teste agora | **(a)**: a regra do ADR-022 pede importador junto com a skill; o módulo 6 completo (cronômetro, catálogo) vem depois | Não |
 | Q3 | Qual contagem de linhas vale, a da skill ou a da plataforma? | (a) plataforma, com aviso de divergência; (b) skill | **(a)**, conforme doc 04 | Não |
 | Q4 | Discursiva com várias questões (FCC estudo de caso, AOCP 3 casos, Vunesp 6+1): uma `essays` por questão? | (a) uma por questão; (b) uma por prova | **(a)**: rubrica por questão, painel por critério continua simples | Não |
-| Q5 | Temas: cadastrar à mão aqui e importar dos arquivos de prova depois? | (a) à mão agora; (b) importar `essay` dos arquivos (STJ tem padrão de resposta) nesta spec | **(a)** agora; (b) numa emenda depois da SPEC-007 | Não |
+| Q5 | Temas: cadastrar à mão aqui e importar dos arquivos de prova depois? | (a) à mão agora; (b) importar `essay` dos arquivos (STJ tem padrão de resposta) nesta spec | **(a)** agora; (b) numa emenda depois da SPEC-016 | Não |
 
 ## 9. Histórico
 | Data | Mudança |

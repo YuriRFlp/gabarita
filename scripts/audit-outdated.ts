@@ -14,7 +14,7 @@ export const USAGE =
 
 const REPORT_FILE = join('reports', 'outdated-candidates.md');
 
-// Only what the audit reads; the paper file has many more fields (SPEC-007), kept out on purpose.
+// Only what the audit reads; the paper file has many more fields (SPEC-016), kept out on purpose.
 const paperFileSchema = z.object({
   id: z.string().min(1),
   year: z.number().int(),
@@ -120,7 +120,7 @@ export async function auditOutdated(bank: string, deps: AuditDeps): Promise<Audi
   if (await deps.isVersioned(reportPath)) {
     return {
       ok: false,
-      reason: `Recusado: ${reportPath} seria versionado no repositório público. Use uma pasta fora do Git (ADR-019).`,
+      reason: `Recusado: ${reportPath} seria versionado no repositório público. Use uma pasta fora do Git (ADR-025).`,
     };
   }
 

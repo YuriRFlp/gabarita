@@ -12,7 +12,7 @@ import type { DbClient } from '../../src/shared/supabase/types.ts';
 import { l1Json, L1_EXPECTED_COUNT } from './question-batches.ts';
 import { createAdminClient } from './users.ts';
 
-// Fictitious content only (SPEC-006 § 4, ADR-019). Every statement starts with one of these
+// Fictitious content only (SPEC-006 § 4, ADR-025). Every statement starts with one of these
 // prefixes so the purge below never touches anything else in the local database.
 const FICTITIOUS_STATEMENT_PREFIXES = [
   'Enunciado fictício',

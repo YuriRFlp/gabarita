@@ -1,7 +1,7 @@
-# SPEC-009 — Tutor de erros por skill
+# SPEC-018 — Tutor de erros por skill
 
 **Status:** aprovada · **Criada:** 2026-11-30 · **Atualizada:** 2026-11-30
-**Módulo:** `ai/skills/error-tutor/` (nova), `src/modules/questions` (seleção e importação), `src/modules/review` (novo, só a gravação de cartões `concept`), `src/modules/ai` · **ADRs relacionados:** ADR-002, ADR-003, ADR-005, ADR-015, [ADR-016](../adr/ADR-016-skills-de-estudo-no-modo-manual.md) (proposto)
+**Módulo:** `ai/skills/error-tutor/` (nova), `src/modules/questions` (seleção e importação), `src/modules/review` (novo, só a gravação de cartões `concept`), `src/modules/ai` · **ADRs relacionados:** ADR-002, ADR-003, ADR-005, ADR-021, [ADR-022](../adr/ADR-022-skills-de-estudo-no-modo-manual.md) (proposto)
 
 ## 1. Objetivo
 Explicar, com fonte, as questões que o dono errou ou acertou no chute ou na dúvida, e transformar cada uma em 1 a 3 cartões de conceito curtos. A explicação vem de uma skill do Claude (aplicativo e celular); a plataforma monta o pacote com as questões e as respostas do dono, valida a saída e grava os cartões e o comentário.
@@ -14,11 +14,11 @@ Explicar, com fonte, as questões que o dono errou ou acertou no chute ou na dú
 | Comentário de IA rotulado | SPEC-006, g | `commentary_source = 'ai_manual'`. |
 | Questão desatualizada | SPEC-006 § 10 (Emenda 1) | A skill sugere; a marcação é pela tela do detalhe da prova. Item com sugestão de desatualizada não gera cartão. |
 | Estado FSRS em colunas; fila e agendamento do módulo 3 | ADR-003; doc 01 módulo 3 | Os cartões entram como novos (padrões da tabela). Sem o módulo 3, não aparecem em fila nenhuma (pergunta Q1). |
-| JSON validado pelo Zod do importador; exemplo testado | ADR-016; doc 07 | CA-1, CA-10. |
+| JSON validado pelo Zod do importador; exemplo testado | ADR-022; doc 07 | CA-1, CA-10. |
 
 ## 3. Escopo
 **Dentro:**
-- **Skill `error-tutor`** em `ai/skills/error-tutor/` (`SKILL.md` em português, `examples/input.example.md`, `examples/tutoring.example.json`, fictícios), empacotada por `npm run skills:pack` (SPEC-008). Regras da skill: por que a correta está correta e por que **cada** errada está errada (em Certo/Errado, o ponto exato que torna o item certo ou errado); fonte com artigo, item e versão da norma (ex.: "ISO/IEC 27002:2022, 5.15"), com `certainty` explícita, e "não tenho certeza da fonte" quando for o caso, nunca artigo inventado; assunto e subtópico só da lista recebida; 1 a 3 cartões curtos, atômicos, uma ideia por cartão; se a questão parecer desatualizada por mudança de norma, avisar, preencher `outdated_suggestion` e **não** gerar cartão.
+- **Skill `error-tutor`** em `ai/skills/error-tutor/` (`SKILL.md` em português, `examples/input.example.md`, `examples/tutoring.example.json`, fictícios), empacotada por `npm run skills:pack` (SPEC-017). Regras da skill: por que a correta está correta e por que **cada** errada está errada (em Certo/Errado, o ponto exato que torna o item certo ou errado); fonte com artigo, item e versão da norma (ex.: "ISO/IEC 27002:2022, 5.15"), com `certainty` explícita, e "não tenho certeza da fonte" quando for o caso, nunca artigo inventado; assunto e subtópico só da lista recebida; 1 a 3 cartões curtos, atômicos, uma ideia por cartão; se a questão parecer desatualizada por mudança de norma, avisar, preencher `outdated_suggestion` e **não** gerar cartão.
 - **Seleção** em `/questions/tutor`: lista das respostas dos últimos 30 dias erradas ou certas com `guess`/`doubt`, de questões não anuladas e não desatualizadas, ainda sem tutoria; o dono marca até 10 e gera o pacote.
 - **Importação:** colar o JSON, prévia (explicação por questão, fontes com o selo "Fonte não confirmada" quando incerta, cartões, sugestões de desatualizada com link para o detalhe da prova já com o formulário aberto), "Importar" grava cartões e comentários numa transação.
 - Teste do exemplo da skill contra o esquema.
@@ -58,7 +58,7 @@ Fixtures fictícias: questões **Q1** (múltipla escolha, `banco_dados`, errada 
 | components | `TutoringSelection.tsx`, `TutoringPreview.tsx` (+ testes) | Criar | Telas |
 | app | `src/app/(app)/questions/tutor/page.tsx`, `tutor/[requestId]/page.tsx` | Criar | Rotas finas; link "Revisar erros com o tutor" em `/questions` e na correção da prática |
 | banco | `supabase/migrations/<timestamp>_error_tutoring.sql`, `supabase/tests/error_tutoring.test.sql` | Criar | § 5.3 |
-| testes | `tests/skills/skill-examples.test.ts` (SPEC-008), fábricas | Alterar/Criar | CA-10 |
+| testes | `tests/skills/skill-examples.test.ts` (SPEC-017), fábricas | Alterar/Criar | CA-10 |
 
 ### 5.2 Contratos
 ```ts
@@ -93,7 +93,7 @@ export function validateErrorTutoring(k: ErrorTutoring, ctx: { pack: ReadonlyArr
 ### 5.3 Banco
 Migração `<timestamp>_error_tutoring.sql`:
 - `alter type ai_request_type add value 'error_tutoring'` (não usado na mesma migração).
-- Função `import_error_tutoring(p_ai_request_id uuid, p_cards jsonb, p_commentaries jsonb) returns int` (ADR-015): trava a solicitação aberta, insere os cartões (`user_id` padrão `auth.uid()`), atualiza `commentary_md`/`commentary_source` só onde `commentary_md is null`, fecha a solicitação. `security invoker`, `search_path` fixo, `execute` só para `authenticated`.
+- Função `import_error_tutoring(p_ai_request_id uuid, p_cards jsonb, p_commentaries jsonb) returns int` (ADR-021): trava a solicitação aberta, insere os cartões (`user_id` padrão `auth.uid()`), atualiza `commentary_md`/`commentary_source` só onde `commentary_md is null`, fecha a solicitação. `security invoker`, `search_path` fixo, `execute` só para `authenticated`.
 - RLS: `cards` (dono) e `questions` (autenticados) já existem. pgTAP: valor do enum, função (permissão, sucesso, comentário existente mantido, desfazer, solicitação alheia), cartão de outro usuário invisível.
 
 ### 5.4 Interface
@@ -105,7 +105,7 @@ Migração `<timestamp>_error_tutoring.sql`:
 - **Doc 03:** valor `error_tutoring` em `ai_request_type`; função `import_error_tutoring`.
 - **Doc 08:** tutor de erros → error tutor (`error-tutor`, `error_tutoring`); ponto exato (C/E) → exact point; fonte confirmada / não confirmada → `confirmed` / `uncertain`; sugestão de desatualizada → outdated suggestion.
 - **Doc 07:** casos do domínio de CA-2 a CA-4.
-- **Doc 02:** § Modos de IA, conforme ADR-016.
+- **Doc 02:** § Modos de IA, conforme ADR-022.
 
 ## 6. Plano de testes
 | Nível | O que cobre | Critérios |

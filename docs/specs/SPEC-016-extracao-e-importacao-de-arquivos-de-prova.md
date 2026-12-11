@@ -1,7 +1,9 @@
-# SPEC-007 — Extração de provas por skill e importação dos arquivos de prova
+# SPEC-016 — Extração de provas por skill e importação dos arquivos de prova
 
-**Status:** aprovada · **Criada:** 2026-11-30 · **Atualizada:** 2026-11-30
-**Módulo:** `.claude/skills/exam-extractor/` (nova), `src/modules/questions` (importador), `scripts/`, `tools/question-bank/` (scripts genéricos, ADR-019) · **ADRs relacionados:** ADR-002, ADR-007, ADR-015, [ADR-016](../adr/ADR-016-skills-de-estudo-no-modo-manual.md), [ADR-017](../adr/ADR-017-arquivos-de-prova-como-area-de-preparacao.md), [ADR-019](../adr/ADR-019-banco-de-questoes-fora-do-repositorio-publico.md) (propostos)
+**Status:** aprovada · **Criada:** 2026-11-30 · **Atualizada:** 2026-12-11
+**Módulo:** `.claude/skills/exam-extractor/` (nova), `src/modules/questions` (importador), `scripts/`, `tools/question-bank/` (scripts genéricos, ADR-025) · **ADRs relacionados:** ADR-002, ADR-007, ADR-021, [ADR-022](../adr/ADR-022-skills-de-estudo-no-modo-manual.md), [ADR-023](../adr/ADR-023-arquivos-de-prova-como-area-de-preparacao.md), [ADR-025](../adr/ADR-025-banco-de-questoes-fora-do-repositorio-publico.md) (propostos)
+
+> **Relação com a [SPEC-022](SPEC-022-carga-do-banco-de-questoes.md) (aprovada em 2026-12-11).** A importação pela aplicação (CA-9 a CA-11) e a atualização por reimportação na aplicação (CA-12 a CA-15) deixaram de valer com a Emenda 2 da SPEC-006 e passam a ser substituídas pela carga por script local (`npm run questions:load`), feita pelo dono do banco (ADR-026, proposto). Quando a SPEC-022 for aprovada, ela também assume `examPaperFileSchema`, `bank:migrate-schema`, `examPaperToBatch` e `papers.source_key` (mesma forma), e o `bank:validate` vira `questions:load -- --check`. Continuam aqui: a skill `exam-extractor` (modos extrair e classificar, relatório), o JSON Schema gerado para o `flatten.py`, o teste do exemplo da skill e a mudança dos scripts Python para `tools/question-bank/`. A Q1 abaixo (fonte não oficial com aviso) é anterior ao ADR-018, que exige fonte oficial; ver a Q1 da SPEC-022.
 
 ## 1. Objetivo
 Transformar em skill do Claude Code o fluxo que gerou as 900 questões de `data/question-bank` (configs por prova, `layout.py`, `build_mc.py`, `build_cebraspe.py`, `keys.py`, `check_fidelity.py`, `flatten.py`) e criar o caminho que falta: do arquivo de prova até o banco, pela mesma validação, prévia, amostra e função de importação da SPEC-006. Inclui classificar por assunto as provas já extraídas (hoje com `topic_ids` vazio) e levar ao banco as mudanças oficiais posteriores (gabarito definitivo, anulação, desatualizada).
@@ -9,14 +11,14 @@ Transformar em skill do Claude Code o fluxo que gerou as 900 questões de `data/
 ## 2. Regras de origem
 | Regra | Origem | Interpretação |
 |---|---|---|
-| Importação manual e assistida, uma prova por lote; validação, amostra, atomicidade | SPEC-006 § 3, § 4.1, § 4.2; ADR-015 | O arquivo de prova é convertido no mesmo `PaperBatch` e passa pelas mesmas funções (ADR-017). |
-| Questões só no banco depois de importadas (P3) | SPEC-006 § 2.1 | O arquivo é área de preparação (ADR-017). |
+| Importação manual e assistida, uma prova por lote; validação, amostra, atomicidade | SPEC-006 § 3, § 4.1, § 4.2; ADR-021 | O arquivo de prova é convertido no mesmo `PaperBatch` e passa pelas mesmas funções (ADR-023). |
+| Questões só no banco depois de importadas (P3) | SPEC-006 § 2.1 | O arquivo é área de preparação (ADR-023). |
 | Assuntos gerais e questões com figura ficam fora | SPEC-006 § 2, decisão o | O conversor manda essas questões para `skipped` (`general_topic`, `figure`). |
 | Só provas oficiais, gravando `source_url` https; não copiar de agregadores | SPEC-006 § 5.6; Zod de § 5.2 | **Conflito com os arquivos atuais** (pergunta Q1). |
-| Só cargos de TI | SPEC-006 § 5.5; ADR-014 | **Conflito** com `trt4-2022-tecnico-administrativa` (pergunta Q3). |
+| Só cargos de TI | SPEC-006 § 5.5; ADR-020 | **Conflito** com `trt4-2022-tecnico-administrativa` (pergunta Q3). |
 | Estado do gabarito, desatualizada | SPEC-006 § 10 (Emenda 1) | O arquivo já tem `answer_key.status`; ganha `outdated` por questão. |
-| Skills no modo manual; saída validada pelo Zod do importador; exemplo testado | ADR-016 | A1 registra `ai_requests` na importação. |
-| Conteúdo fictício em exemplos e fixtures; caminho do banco por argumento | ADR-019 | A skill nunca escreve no repositório público. |
+| Skills no modo manual; saída validada pelo Zod do importador; exemplo testado | ADR-022 | A1 registra `ai_requests` na importação. |
+| Conteúdo fictício em exemplos e fixtures; caminho do banco por argumento | ADR-025 | A skill nunca escreve no repositório público. |
 
 ## 3. Escopo
 **Dentro:**
@@ -28,14 +30,14 @@ Transformar em skill do Claude Code o fluxo que gerou as 900 questões de `data/
 - **Validação do banco em lote:** `npm run bank:validate -- --bank <dir>` roda o Zod e as regras do domínio que não dependem do banco de dados (numeração, formato × gabarito, assuntos conhecidos da taxonomia em `data/seed/`).
 - **Importador do arquivo de prova** na aplicação: em `/questions/import`, opção "Importar arquivo de prova (.json)"; conversão `examPaperToBatch`; mesma prévia, amostra e confirmação da SPEC-006 (CA-15 a CA-22).
 - **Atualização por reimportação:** arquivo cuja prova já existe (`papers.source_key`) mostra a prévia de **mudanças permitidas** (estado do gabarito, gabarito e anulação de questão, marca de desatualizada) e as aplica numa função atômica, que também regrava `answers.correct` do usuário nas questões cujo gabarito mudou.
-- Teste unitário do exemplo da skill contra o esquema (ADR-016).
+- Teste unitário do exemplo da skill contra o esquema (ADR-022).
 
 **Fora:**
 - Rodar a extração dentro da aplicação ou na Vercel (só no Claude Code local).
 - Questões com figura e de assunto geral (seguem a SPEC-006).
-- Importar a discursiva do arquivo (`essay`) em `essay_prompts`: vai para a SPEC-008 (pergunta Q7).
+- Importar a discursiva do arquivo (`essay`) em `essay_prompts`: vai para a SPEC-017 (pergunta Q7).
 - Corrigir enunciado ou alternativa de questão já importada (SPEC-006, p).
-- Mover os arquivos de `data/question-bank` e reescrever o histórico (Etapa 0, ADR-019), que é pré-requisito, não entrega desta spec.
+- Mover os arquivos de `data/question-bank` e reescrever o histórico (Etapa 0, ADR-025), que é pré-requisito, não entrega desta spec.
 
 ## 4. Critérios de aceite
 Fixtures: banco fictício `tests/fixtures/question-bank/` com a prova **P1** (banca `fcc`, órgão "TRT-99", 2024, 6 questões múltipla escolha: 1 e 2 de assunto geral, 3 anulada, 4 com figura, 5 e 6 técnicas; um texto-base com comando) e **P2** (Cebraspe C/E, 4 itens, dois cargos com caderno comum: 2 itens com `duplicate_of`).
@@ -86,7 +88,7 @@ Fixtures: banco fictício `tests/fixtures/question-bank/` com a prova **P1** (ba
 | data | `import-batch.ts`, `questions-repository.ts` (+ `.int.test.ts`) | Alterar | `source_key` no lote; `findPaperBySourceKey`; `applyPaperUpdate` (`rpc`) |
 | components | `ImportStartView.tsx`, `ImportPreview.tsx`, `PaperUpdatePreview.tsx` (+ testes) | Alterar/Criar | Campo de arquivo; prévia de atualização |
 | scripts | `scripts/question-bank/validate.ts`, `generate-schema.ts`, `migrate-schema.ts` (+ testes); `package.json` (`bank:validate`, `bank:schema`, `bank:migrate-schema`) | Criar | CA-2 a CA-4 |
-| tools | `tools/question-bank/*.py` | Mover (ADR-019) | Scripts genéricos; recebem `--bank` |
+| tools | `tools/question-bank/*.py` | Mover (ADR-025) | Scripts genéricos; recebem `--bank` |
 | banco | `supabase/migrations/<timestamp>_paper_source_key_and_update.sql`, `supabase/tests/paper_update.test.sql` | Criar | § 5.3 |
 | testes | `tests/fixtures/question-bank/` (P1, P2, P1'), `tests/skills/skill-examples.test.ts` | Criar | Fixtures fictícias; exemplo × esquema |
 
@@ -135,9 +137,9 @@ Os valores `valida`/`anulada`/`definitivo`/`preliminar` do formato 1.0 ficam com
 
 ### 5.3 Banco
 Migração nova `<timestamp>_paper_source_key_and_update.sql` (depois da Emenda 1):
-- `alter table papers add column source_key text unique` (anulável; `check (source_key ~ '^[a-z0-9]+(-[a-z0-9]+)*$')`), comentário "id do arquivo de prova (ADR-017)".
+- `alter table papers add column source_key text unique` (anulável; `check (source_key ~ '^[a-z0-9]+(-[a-z0-9]+)*$')`), comentário "id do arquivo de prova (ADR-023)".
 - `import_question_batch`: `create or replace` com a mesma assinatura, lendo `p_paper ->> 'source_key'` (opcional).
-- Função nova `apply_paper_update(p_ai_request_id uuid, p_paper_id uuid, p_changes jsonb) returns int` (`security invoker`, `search_path` fixo, `execute` só para `authenticated`, ADR-015): trava a `ai_requests` aberta, aplica as mudanças da lista fechada, regrava `answers.correct` das respostas não em branco do chamador nas questões com gabarito novo (a RLS de `answers` limita ao dono), fecha a solicitação. Erros `GB001` (solicitação), `GB002` (mudança fora da lista), `23514`.
+- Função nova `apply_paper_update(p_ai_request_id uuid, p_paper_id uuid, p_changes jsonb) returns int` (`security invoker`, `search_path` fixo, `execute` só para `authenticated`, ADR-021): trava a `ai_requests` aberta, aplica as mudanças da lista fechada, regrava `answers.correct` das respostas não em branco do chamador nas questões com gabarito novo (a RLS de `answers` limita ao dono), fecha a solicitação. Erros `GB001` (solicitação), `GB002` (mudança fora da lista), `23514`.
 - RLS: nenhuma tabela nova. pgTAP: coluna e `check`, função (permissão, sucesso, desfazer, só respostas do chamador, anulada).
 - Implantação aditiva (coluna anulável, função nova, função com mesma assinatura).
 
@@ -147,11 +149,11 @@ Migração nova `<timestamp>_paper_source_key_and_update.sql` (depois da Emenda 
 - **Relatório final da skill** (no terminal do Claude Code, em português): (1) prova e caminho do arquivo; (2) gabarito: preliminar/definitivo, data, fonte; (3) anuladas (números e justificativa); (4) `answer_changed_from` (número: antes → depois); (5) candidatas a desatualizada (número, padrão, relevância), **sem marcar**; (6) classificação: por questão, assunto/subtópico e confiança, com as de confiança baixa no topo; (7) "Conferir manualmente": tudo com `needs_manual_check`, reconstrução manual e fidelidade abaixo de 100%; (8) comando para importar.
 
 ### 5.5 Mudanças propostas nos docs (aplicadas só após aprovação)
-- **Doc 03:** `papers.source_key` ("id do arquivo de prova de origem, único; casa o arquivo com a prova na reimportação, ADR-017"); função `apply_paper_update` (parâmetros, lista fechada de mudanças, regravação de `answers.correct` do chamador, erros `GB001`, `GB002`); a migração nova na lista; em "Carga inicial", a frase "O seed não escreve em `papers`…" ganha "As provas entram pela importação da aplicação, a partir do JSON colado (SPEC-006) ou do arquivo de prova (SPEC-007)".
+- **Doc 03:** `papers.source_key` ("id do arquivo de prova de origem, único; casa o arquivo com a prova na reimportação, ADR-023"); função `apply_paper_update` (parâmetros, lista fechada de mudanças, regravação de `answers.correct` do chamador, erros `GB001`, `GB002`); a migração nova na lista; em "Carga inicial", a frase "O seed não escreve em `papers`…" ganha "As provas entram pela importação da aplicação, a partir do JSON colado (SPEC-006) ou do arquivo de prova (SPEC-016)".
 - **Doc 04:** nenhuma regra nova; § Questões desatualizadas (Emenda 1 da SPEC-006) ganha: "Quando o gabarito definitivo chega, a reimportação do arquivo da prova atualiza o estado, os gabaritos e as anulações, e recorrige as respostas já gravadas."
 - **Doc 08:** arquivo de prova → paper file (`exam_paper`); chave de origem da prova → `source_key`; atualização por reimportação → paper update; conferir manualmente → `needs_manual_check`; confiança da classificação → classification confidence (`high`, `medium`, `low`); comando (do bloco de questões) → command; skill de extração → `exam-extractor`.
 - **Doc 07:** casos "arquivo de prova convertido no mesmo lote", "reimportação só aplica a lista fechada", "regravação das respostas"; comandos `bank:*` na tabela de comandos (não rodam no CI os que exigem `--bank`).
-- **Doc 02:** § Modos de IA, conforme ADR-016.
+- **Doc 02:** § Modos de IA, conforme ADR-022.
 
 ## 6. Plano de testes
 | Nível | O que cobre | Critérios |
@@ -168,24 +170,25 @@ Migração nova `<timestamp>_paper_source_key_and_update.sql` (depois da Emenda 
 - **Dependências Python** (`pdfplumber`, `jsonschema`, `poppler-utils`) só na máquina do dono; fora do CI. O CI testa só a parte TypeScript.
 - **Mapeamento de banca por nome** quebra com grafia nova: problema bloqueante explícito, não palpite.
 - **Regravar `answers.correct`** muda o domínio passado: é o comportamento certo (a resposta foi corrigida contra o gabarito errado), mas fica visível na prévia ("N respostas suas serão recorrigidas").
-- Descartadas: dois esquemas à mão; importar `questions.jsonl` por script; skill gerando o JSON da SPEC-006 direto (ADR-017). Atualização por edição na interface: contraria a decisão p e duplicaria o caminho do arquivo.
+- Descartadas: dois esquemas à mão; importar `questions.jsonl` por script; skill gerando o JSON da SPEC-006 direto (ADR-023). Atualização por edição na interface: contraria a decisão p e duplicaria o caminho do arquivo.
 
 ## 8. Perguntas em aberto
 
-> **Respondidas pelo dono em 2026-11-30.** Q1 e Q3 a Q8: vale a recomendação. Q2: **não haverá repositório novo**; o banco fica numa pasta local ignorada pelo Git ([ADR-019](../adr/ADR-019-banco-de-questoes-fora-do-repositorio-publico.md)).
+> **Respondidas pelo dono em 2026-11-30.** Q1 e Q3 a Q8: vale a recomendação. Q2: **não haverá repositório novo**; o banco fica numa pasta local ignorada pelo Git ([ADR-025](../adr/ADR-025-banco-de-questoes-fora-do-repositorio-publico.md)).
 | # | Pergunta | Opções | Recomendação | Bloqueia? |
 |---|---|---|---|---|
 | Q1 | Fontes não oficiais e ausentes: cadernos de `trt3-2022` e `trt4-2015` vêm de agregador (pciconcursos); `trt4-2022` (3 provas) sem link do caderno; `tst-2023` sem nenhuma URL. A SPEC-006 exige fonte oficial e `source_url` https. | (a) buscar os links oficiais antes de importar; (b) aceitar `source_url` do agregador com nota; (c) tornar `source_url` opcional no arquivo e na prévia, com aviso "Fonte não oficial" | **(a)** onde existir (sites da banca e do tribunal); para o que não existir mais, **(c)** com aviso, registrado como exceção à SPEC-006 § 5.6 | **Sim** |
-| Q2 | Onde fica o banco (Etapa 0, ADR-019)? | Ver ADR-019 | Decidido: pasta local ignorada pelo Git + histórico reescrito antes desta spec, sem repositório novo | **Sim** |
-| Q3 | `trt4-2022-tecnico-administrativa` (cargo não é de TI) entra? | (a) não importar; (b) importar só as questões técnicas (Noções de Informática) | **(a)**, coerente com "só cargos de TI" (ADR-014) | Não |
+| Q2 | Onde fica o banco (Etapa 0, ADR-025)? | Ver ADR-025 | Decidido: pasta local ignorada pelo Git + histórico reescrito antes desta spec, sem repositório novo | **Sim** |
+| Q3 | `trt4-2022-tecnico-administrativa` (cargo não é de TI) entra? | (a) não importar; (b) importar só as questões técnicas (Noções de Informática) | **(a)**, coerente com "só cargos de TI" (ADR-020) | Não |
 | Q4 | Mapear `command` (547 questões) para `base_text` junto com o estímulo (CA-7)? | (a) juntar; (b) prefixar ao enunciado; (c) coluna nova | **(a)**: o comando é contexto comum, como o texto-base; muda o `content_hash` de forma estável | Não |
 | Q5 | `position` com especialidade (CA-6)? Sem isso, as duas provas do STJ colidem na chave única de `papers`. | (a) `position – specialty`; (b) coluna `specialty` | **(a)**, sem migração | Não |
 | Q6 | Confiança baixa na classificação bloqueia ou só avisa? | (a) bloqueia até confirmar; (b) aviso + amostra obrigatória | **(b)** (CA-8) | Não |
-| Q7 | A discursiva dos arquivos (`essay.prompt`, `answer_standard`) vira `essay_prompts`? | (a) aqui; (b) na SPEC-008; (c) depois | **(b)**: a SPEC-008 já cria temas; reaproveita o arquivo | Não |
-| Q8 | Scripts Python genéricos vão para `tools/question-bank/` no repositório público? | (a) sim; (b) ficam na pasta local | **(a)** (ADR-019): não têm texto de prova e versionam junto com a skill | Não |
+| Q7 | A discursiva dos arquivos (`essay.prompt`, `answer_standard`) vira `essay_prompts`? | (a) aqui; (b) na SPEC-017; (c) depois | **(b)**: a SPEC-017 já cria temas; reaproveita o arquivo | Não |
+| Q8 | Scripts Python genéricos vão para `tools/question-bank/` no repositório público? | (a) sim; (b) ficam na pasta local | **(a)** (ADR-025): não têm texto de prova e versionam junto com a skill | Não |
 
 ## 9. Histórico
 | Data | Mudança |
 |---|---|
 | 2026-11-30 | Criação (rascunho) pelo `arquiteto`. |
 | 2026-11-30 | Perguntas respondidas e spec aprovada pelo dono. |
+| 2026-12-11 | Nota de relação com a SPEC-022: a importação e a atualização pela aplicação serão substituídas pela carga por script local; a skill continua nesta spec. |
