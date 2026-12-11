@@ -1,6 +1,6 @@
 # SPEC-006 — Banco de questões
 
-**Status:** em-implementacao · **Criada:** 2026-11-19 · **Atualizada:** 2026-12-11
+**Status:** concluida · **Criada:** 2026-11-19 · **Atualizada:** 2026-12-12
 **Módulo:** `src/modules/questions` (novo), `src/modules/ai` (novo, só o modo manual), `src/modules/topics` (leitura da prioridade por banca), `src/shared/ui`, `design/` · **ADRs relacionados:** ADR-002, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-010, ADR-011, ADR-013; [ADR-020](../adr/ADR-020-tipo-do-orgao-em-papers.md) (aceito); [ADR-021](../adr/ADR-021-escrita-em-lote-por-funcao-sql.md) (aceito)
 
 > **Atenção:** a [Emenda 2](#11-emenda-2--banco-somente-leitura-para-a-aplicação-2026-12-10) (§ 11) retira as questões inéditas e as escritas no banco de questões feitas pela aplicação. Onde o texto anterior disser o contrário, vale a emenda.
@@ -1151,7 +1151,10 @@ Entregas, um PR cada: (1) prática, correção, menu, links no detalhe do assunt
 
 A parte de resultados externos da jornada 10 entra na entrega 2 em `journey-10-external-results.spec.ts`; a entrega 3 acrescenta `journey-10-question-bank.spec.ts` (ou junta os dois).
 
+Com a entrega 3, o item "Questões" abre o banco (`/questions`), que ganha o botão "Praticar" (primário) para a prática, já que o menu deixa de levá-la direto.
+
 ### 12.6 Histórico
 | Data | Mudança |
 |---|---|
 | 2026-12-11 | Emenda redigida a partir da revisão pedida pelo dono. |
+| 2026-12-12 | Entrega 3: botão "Praticar" na página do banco; aviso informativo de gabarito preliminar no detalhe da prova; sem concurso ativo com peso a cobertura mostra um texto no lugar da tabela. O estado "banco vazio" da jornada 10 fica só no teste de componente: esvaziar o banco local compartilhado afetaria as outras specs. Spec concluída. |
