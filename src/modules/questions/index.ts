@@ -48,7 +48,9 @@ export type {
 } from './domain';
 
 export { ExternalResultsView } from './components/ExternalResultsView';
+export { PaperDetailView } from './components/PaperDetailView';
 export { PracticeView } from './components/PracticeView';
+export { QuestionBankView } from './components/QuestionBankView';
 export { getExport, EXPORT_SCHEMA_VERSION, type QuestionBankExport } from './actions/get-export';
 export {
   getExternalResults,

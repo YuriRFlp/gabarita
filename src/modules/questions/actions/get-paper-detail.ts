@@ -20,17 +20,7 @@ export type PaperDetail = {
   paper: StoredPaper & { examBoardName: string };
   totals: { questions: number; annulled: number; outdated: number };
   questions: ReadonlyArray<PaperDetailQuestion>;
-  /** "Questão 42 marcada como desatualizada" after ?marked=, or the unmark message. */
-  notice: string | null;
-  /** ?mark=<questionId>: the question whose form is open (CA-68). */
-  markingQuestionId: string | null;
-  /** ?confirm=unmark&id=: the question whose unmark is being confirmed. */
-  confirmUnmarkQuestionId: string | null;
 };
-
-function single(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
 
 function excerpt(statement: string): string {
   const flat = statement.replace(/\s+/g, ' ').trim();
@@ -41,7 +31,6 @@ function excerpt(statement: string): string {
 export async function getPaperDetail(
   client: DbClient,
   paperId: string,
-  searchParams: Record<string, string | string[] | undefined> = {},
 ): Promise<LoadResult<PaperDetail | null>> {
   if (!z.uuid().safeParse(paperId).success) return { ok: true, value: null };
   const [detail, boards] = await Promise.all([
@@ -59,12 +48,6 @@ export async function getPaperDetail(
     annulled: question.annulled,
     outdated: question.outdated,
   }));
-  const known = (id: string | undefined) => questions.find((question) => question.id === id);
-  const marked = known(single(searchParams.marked));
-  const unmarked = known(single(searchParams.unmarked));
-  const label = (question: PaperDetailQuestion) =>
-    question.number === null ? 'Questão' : `Questão ${question.number}`;
-
   return {
     ok: true,
     value: {
@@ -81,16 +64,6 @@ export async function getPaperDetail(
         outdated: questions.filter((question) => question.outdated !== null).length,
       },
       questions,
-      notice: marked
-        ? `${label(marked)} marcada como desatualizada`
-        : unmarked
-          ? `${label(unmarked)} não está mais marcada como desatualizada`
-          : null,
-      markingQuestionId: known(single(searchParams.mark))?.id ?? null,
-      confirmUnmarkQuestionId:
-        single(searchParams.confirm) === 'unmark'
-          ? (known(single(searchParams.id))?.id ?? null)
-          : null,
     },
   };
 }
