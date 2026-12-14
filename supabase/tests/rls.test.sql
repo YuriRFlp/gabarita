@@ -1,10 +1,10 @@
 -- RLS, grants and user foreign keys on every public table, and security_invoker on the views
--- (SPEC-001, CA-6; SPEC-005, CA-14; SPEC-007, CA-1 to CA-4; ADR-014).
+-- (SPEC-001, CA-6; SPEC-005, CA-14; SPEC-007, CA-1 to CA-4; SPEC-023, CA-28; ADR-014).
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(464);
+select plan(465);
 
 -- Classification lists, the same as scripts/public-tables.ts (SPEC-007, CA-3 and CA-7).
 -- A new table in public that is not in exactly one list makes the catalog tests fail.
@@ -481,7 +481,7 @@ select ok(
   (select 'security_invoker=true' = any(reloptions) from pg_class
    where oid = format('public.%I', v)::regclass),
   format('%s has security_invoker = true', v))
-from unnest(array['v_question_coverage', 'v_topic_performance', 'v_topic_priority']) v;
+from unnest(array['v_question_card_candidates', 'v_question_coverage', 'v_topic_performance', 'v_topic_priority']) v;
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
