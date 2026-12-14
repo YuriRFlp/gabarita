@@ -15,7 +15,7 @@ function withCount(result: Result): Result {
   return { ...result, count: result.data.length };
 }
 
-/** Implements only the chain readTopicMapSource uses: from().select() with an optional eq(). */
+/** Implements only the chains of the topic map readers: the source and the retention cards. */
 export function createFakeTopicsClient(options: FakeTopicsClientOptions = {}): DbClient {
   const from = (table: string) => {
     const settle = (): Promise<Result> =>
@@ -25,6 +25,9 @@ export function createFakeTopicsClient(options: FakeTopicsClientOptions = {}): D
     const builder = {
       select: () => builder,
       eq: () => builder,
+      gt: () => builder,
+      order: () => builder,
+      range: () => builder,
       then: (resolve: (value: Result) => unknown, reject: (reason: unknown) => unknown) =>
         settle().then(resolve, reject),
     };

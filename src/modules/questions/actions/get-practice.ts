@@ -1,3 +1,4 @@
+import { getQuestionCardStatus, type QuestionCardStatus } from '@/modules/review';
 import { getStudyTarget } from '@/modules/settings';
 import { getPriorityInputs, type PriorityInputs } from '@/modules/topics';
 import type { DbClient } from '@/shared/supabase';
@@ -56,6 +57,8 @@ export type PracticeFeedback = PracticeQuestion & {
   commentaryByAI: boolean;
   /** Show "Gabarito preliminar: pode mudar após os recursos" (CA-65). */
   preliminaryKey: boolean;
+  /** Which card notice the correction shows; null = none (SPEC-023 CA-5, CA-8). */
+  cardStatus: QuestionCardStatus | null;
 };
 
 export type PracticeTopicChoice = { id: string; name: string; eligibleCount: number };
@@ -124,6 +127,7 @@ function toFeedback(
     confidence: ConfidenceLevel | null;
   },
   question: StoredQuestion,
+  cardStatus: QuestionCardStatus | null,
 ): PracticeFeedback {
   return {
     ...toPracticeQuestion(names, question),
@@ -136,6 +140,7 @@ function toFeedback(
     commentaryByAI:
       question.commentarySource === 'ai_manual' || question.commentarySource === 'ai_api',
     preliminaryKey: question.paper?.answerKeyStatus === 'preliminary',
+    cardStatus,
   };
 }
 
@@ -260,6 +265,22 @@ export async function getPractice(
     }
   }
 
+  let feedback: PracticeFeedback | null = null;
+  if (answered.value) {
+    const { answer, question: stored } = answered.value;
+    const cardStatus = await getQuestionCardStatus(client, userId, {
+      question: {
+        id: stored.id,
+        source: stored.source,
+        annulled: stored.annulled,
+        outdated: stored.outdated !== null,
+        answerKeyStatus: stored.paper?.answerKeyStatus ?? null,
+      },
+      answer,
+    });
+    feedback = toFeedback(names, answer, stored, cardStatus);
+  }
+
   const urlFilter = urlFilterOf(query, topic.id);
   const canWiden = !topic.courtOnly && filter.layer === 'courts';
   const allBoardIds = boards.value.map((board) => board.id);
@@ -293,7 +314,7 @@ export async function getPractice(
       },
       question,
       shownAt: now.toISOString(),
-      feedback: answered.value && toFeedback(names, answered.value.answer, answered.value.question),
+      feedback,
       nextHref: practiceRoute(urlFilter),
       emptyState: {
         widenToOtherAgenciesHref: canWiden

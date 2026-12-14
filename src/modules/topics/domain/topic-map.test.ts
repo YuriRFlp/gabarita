@@ -234,6 +234,31 @@ describe('buildTopicMap — entries', () => {
     expect(entry?.urgency).toBeCloseTo(0.28 * 0.4, 12);
   });
 
+  it('averages the firm correct rate with the topic average retention when there is one', () => {
+    const source = makeSource({
+      topics: [makeTopic({ id: 'redes' }), makeTopic({ id: 'so' })],
+      performance: [makePerformance('redes', 10, 6), makePerformance('so', 10, 6)],
+      averageRetention: new Map([['redes', 0.8]]),
+    });
+
+    const map = buildTopicMap(source, query({ sort: 'name' }));
+    const byId = new Map(map.entries.map((entry) => [entry.topic.id, entry.mastery]));
+
+    expect(byId.get('redes')).toMatchObject({ kind: 'measured', averageRetention: 0.8 });
+    expect(byId.get('redes')?.value).toBeCloseTo(0.7, 12);
+    expect(byId.get('so')).toMatchObject({ kind: 'measured', value: 0.6, averageRetention: null });
+  });
+
+  it('shows the average retention in the topic detail', () => {
+    const source = makeSource({
+      topics: [makeTopic({ id: 'redes' })],
+      performance: [makePerformance('redes', 10, 6)],
+      averageRetention: new Map([['redes', 0.87]]),
+    });
+
+    expect(buildTopicDetail(source, 'redes')?.mastery).toMatchObject({ averageRetention: 0.87 });
+  });
+
   it('gives a topic without a performance row mastery no_answers and urgency equal to priority', () => {
     const source = makeSource({
       topics: [makeTopic({ id: 'redes' })],

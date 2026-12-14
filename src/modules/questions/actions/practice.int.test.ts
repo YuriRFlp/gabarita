@@ -176,14 +176,14 @@ describe('CA-33 — answering a multiple choice question', () => {
     ]);
   });
 
-  it('creates no card (module 3 does that)', async () => {
+  it('creates the review card of a wrong answer (SPEC-023 CA-3)', async () => {
     await answer(ids[41]!, { intent: 'answer', answer: 'C', confidence: 'guess' });
 
     const { count } = await admin
       .from('cards')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userA.id);
-    expect(count).toBe(0);
+    expect(count).toBe(1);
   });
 
   it('answers "Escolha a confiança" and stores nothing when no confidence is chosen', async () => {

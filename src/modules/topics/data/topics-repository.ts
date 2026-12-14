@@ -26,7 +26,7 @@ function toIncidenceValue(value: number): IncidenceValue | null {
 export async function readTopicMapSource(
   client: DbClient,
   userId: string,
-): Promise<LoadResult<TopicMapSource>> {
+): Promise<LoadResult<Omit<TopicMapSource, 'averageRetention'>>> {
   try {
     const [topics, exams, incidences, performance, weights] = await Promise.all([
       client

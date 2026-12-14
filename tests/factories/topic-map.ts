@@ -69,6 +69,7 @@ export function makeSource(overrides: Partial<TopicMapSource> = {}): TopicMapSou
     incidences: [],
     performance: [],
     weightOverrides: [],
+    averageRetention: new Map(),
     ...overrides,
   };
 }

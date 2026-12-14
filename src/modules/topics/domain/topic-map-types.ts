@@ -63,4 +63,6 @@ export type TopicMapSource = {
   performance: ReadonlyArray<TopicPerformance>;
   /** The user's exam_weights rows; empty = default weights (ADR-011). */
   weightOverrides: ReadonlyArray<ExamWeightOverride>;
+  /** Mean retrievability (0 to 1) per topic from review; absent topic = no reviewed card. */
+  averageRetention: ReadonlyMap<string, number>;
 };

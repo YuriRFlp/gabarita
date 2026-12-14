@@ -40,11 +40,22 @@ describe('AppShell', () => {
   it('gives every item an icon and no number', () => {
     pathname.mockReturnValue('/');
     renderShell();
-    for (const name of ['Início', 'Mapa do edital', 'Questões', 'Configurações']) {
+    for (const name of ['Início', 'Mapa do edital', 'Questões', 'Revisão', 'Configurações']) {
       const link = screen.getByRole('link', { name });
       expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
       expect(link).not.toHaveTextContent(/\d/);
     }
+  });
+
+  it('links to Revisão between Questões and Configurações and marks it current', () => {
+    pathname.mockReturnValue('/review');
+    renderShell();
+    const names = screen.getAllByRole('link').map((link) => link.textContent);
+    expect(names.indexOf('Revisão')).toBe(names.indexOf('Questões') + 1);
+    expect(names.indexOf('Configurações')).toBeGreaterThan(names.indexOf('Revisão'));
+    const link = screen.getByRole('link', { name: 'Revisão' });
+    expect(link).toHaveAttribute('href', '/review');
+    expect(link).toHaveAttribute('aria-current', 'page');
   });
 
   it('marks Questões as current on its sub-routes', () => {

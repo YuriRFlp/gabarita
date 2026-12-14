@@ -46,7 +46,7 @@ afterEach(() => {
 async function loadSource(client: DbClient, userId: string): Promise<TopicMapSource> {
   const result = await readTopicMapSource(client, userId);
   if (!result.ok) throw new Error('readTopicMapSource failed');
-  return result.value;
+  return { ...result.value, averageRetention: new Map() };
 }
 
 /** Postgres round(numeric, 3): half away from zero, on exact decimals. */

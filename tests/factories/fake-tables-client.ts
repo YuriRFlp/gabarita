@@ -24,7 +24,7 @@ function withCount(result: Result): Result {
   return { ...result, count: result.data.length };
 }
 
-/** Any chain of select/eq/upsert/update/delete/maybeSingle resolves to the configured result. */
+/** Any chain of select, filters, paging and writes resolves to the configured result. */
 export function createFakeTablesClient(options: FakeTablesClientOptions = {}): FakeTablesClient {
   const user = options.user === undefined ? { id: 'fake-user' } : options.user;
   const writes: Record<string, unknown[]> = {};
@@ -43,6 +43,10 @@ export function createFakeTablesClient(options: FakeTablesClientOptions = {}): F
     const builder = {
       select: () => builder,
       eq: () => builder,
+      gt: () => builder,
+      gte: () => builder,
+      order: () => builder,
+      range: () => builder,
       upsert: (payload: unknown) => {
         record('upsert', payload);
         return builder;

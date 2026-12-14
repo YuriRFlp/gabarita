@@ -47,6 +47,11 @@ export type {
   VolumeWindow,
 } from './domain';
 
+/** Read-only pieces of a question, for the review card (SPEC-023). */
+export { CommentaryMarkdown } from './components/CommentaryMarkdown';
+export { QuestionChoices, spokenAnswer } from './components/QuestionChoices';
+export { QuestionSheet } from './components/QuestionSheet';
+export { originLabel } from './actions/display';
 export { ExternalResultsView } from './components/ExternalResultsView';
 export { PaperDetailView } from './components/PaperDetailView';
 export { PracticeView } from './components/PracticeView';
