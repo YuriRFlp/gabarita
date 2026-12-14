@@ -31,6 +31,7 @@ const FEEDBACK: PracticeFeedback = {
   commentaryMd: 'Comentário **fictício** <img src=x onerror=alert(1)>',
   commentaryByAI: true,
   preliminaryKey: true,
+  cardStatus: null,
 };
 
 function running(changes: Partial<Running> = {}): Running {
@@ -200,5 +201,38 @@ describe('PracticeView', () => {
     );
     expect(screen.getByText('1 questão')).toBeInTheDocument();
     expect(screen.getByText(/Assuntos gerais/)).toBeInTheDocument();
+  });
+});
+
+describe('PracticeView — card notice (SPEC-023 CA-5, CA-8)', () => {
+  const withStatus = (cardStatus: PracticeFeedback['cardStatus']) =>
+    running({ question: null, feedback: { ...FEEDBACK, preliminaryKey: false, cardStatus } });
+
+  it.each([
+    ['created', 'Cartão criado para revisão.'],
+    ['existing', 'Esta questão já tem cartão na revisão.'],
+  ] as const)('says the card was %s, with a link to the review', (status, text) => {
+    renderView(withStatus(status));
+
+    expect(screen.getByText(text).closest('.gb-notice')).toHaveClass('gb-notice--info');
+    expect(screen.getByRole('link', { name: 'Abrir a revisão' })).toHaveAttribute(
+      'href',
+      '/review',
+    );
+  });
+
+  it('says the card waits for the final answer key, without a link', () => {
+    renderView(withStatus('awaiting_final_key'));
+
+    expect(
+      screen.getByText('O cartão desta questão será criado quando o gabarito for definitivo.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Abrir a revisão' })).not.toBeInTheDocument();
+  });
+
+  it('shows no card notice when there is none', () => {
+    renderView(withStatus(null));
+
+    expect(screen.queryByText(/[Cc]artão/)).not.toBeInTheDocument();
   });
 });

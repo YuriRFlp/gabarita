@@ -608,7 +608,21 @@ isOneToOne: false
                 }
           }
           Views: {
-            "v_question_coverage": {
+            "v_question_card_candidates": {
+                  Row: {
+                    "annulled": boolean,"answer_key_status": Database["public"]['Enums']["answer_key_status"] | null,"blank_count": number | null,"correct_certain_count": number | null,"correct_doubt_count": number | null,"correct_guess_count": number | null,"last_answered_at": string | null,"outdated": boolean | null,"question_id": string,"source": Database["public"]['Enums']["content_source"],"user_id": string,"wrong_count": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "answers_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "questions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"v_question_coverage": {
                   Row: {
                     "agency_kind": Database["public"]['Enums']["agency_kind"] | null,"annulled": boolean,"exam_board_id": string,"outdated": boolean | null,"question_count": number | null,"reviewed": boolean | null,"source": Database["public"]['Enums']["content_source"],"topic_id": string
                   }
@@ -653,7 +667,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "delete_my_account":
+            "apply_review_events":
+{ Args: { "p_events": Json }; Returns: {
+              "event_id": string,"status": string
+            }[]
+                           },
+"delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "import_question_batch":

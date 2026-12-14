@@ -46,6 +46,7 @@ export function makeEntry(options: {
   incidences?: ReadonlyArray<IncidenceValue>;
   performance?: Omit<TopicPerformance, 'topicId'>;
   exams?: ReadonlyArray<Exam>;
+  averageRetention?: number;
 }): TopicMapEntry {
   const id = options.id ?? 'pdpj_stack';
   const exams = options.exams ?? EXAMS;
@@ -71,7 +72,7 @@ export function makeEntry(options: {
   const priority = computeTopicPriority(id, exams, incidences);
   const mastery = computeMastery(
     options.performance ? { topicId: id, ...options.performance } : undefined,
-    null,
+    options.averageRetention ?? null,
   );
   return { topic, priority, mastery, urgency: computeUrgency(priority.priority, mastery.value) };
 }

@@ -67,8 +67,7 @@ function buildEntry(
   performance: TopicPerformance | undefined,
 ): TopicMapEntry {
   const priority = computeTopicPriority(topic.id, exams, source.incidences);
-  // Average retention is not computed until module 3 (SPEC-004 P-4).
-  const mastery = computeMastery(performance, null);
+  const mastery = computeMastery(performance, source.averageRetention.get(topic.id) ?? null);
   const subtopics = [...topic.subtopics].sort(
     (a, b) => a.sortOrder - b.sortOrder || compareIds(a.id, b.id),
   );

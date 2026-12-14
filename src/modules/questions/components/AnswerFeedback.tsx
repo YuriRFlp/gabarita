@@ -1,10 +1,12 @@
 import { CircleCheck, CircleMinus, CircleX, Sparkles } from 'lucide-react';
-import { Notice, Option, Tag } from '@/shared/ui';
+import Link from 'next/link';
+import { REVIEW_ROUTE } from '@/modules/review';
+import { Notice, Tag } from '@/shared/ui';
 import type { PracticeFeedback } from '../actions/get-practice';
 import { CommentaryMarkdown } from './CommentaryMarkdown';
 import { NextQuestionLink } from './NextQuestionLink';
+import { QuestionChoices, spokenAnswer } from './QuestionChoices';
 import { QuestionSheet } from './QuestionSheet';
-import { RichText } from './RichText';
 
 const RESULTS = {
   correct: { label: 'Acertou', Icon: CircleCheck },
@@ -14,17 +16,22 @@ const RESULTS = {
 
 const STATUS_ID = 'answer-result';
 
-const CONFIDENCE_LABELS = { guess: 'Chute', doubt: 'Dúvida', certain: 'Certeza' } as const;
+const CARD_NOTICES = {
+  created: 'Cartão criado para revisão.',
+  existing: 'Esta questão já tem cartão na revisão.',
+  awaiting_final_key: 'O cartão desta questão será criado quando o gabarito for definitivo.',
+} as const;
 
-const TRUE_FALSE_LABELS: Record<string, string> = { C: 'Certo', E: 'Errado' };
-
-type Review = { result: 'correct' | 'wrong'; status: string } | Record<string, never>;
-
-function reviewOf(feedback: PracticeFeedback, letter: string): Review {
-  if (letter === feedback.answerKey) return { result: 'correct', status: 'Gabarito' };
-  if (letter === feedback.answer) return { result: 'wrong', status: 'Sua resposta' };
-  return {};
+function CardNotice({ status }: { status: keyof typeof CARD_NOTICES }) {
+  return (
+    <Notice kind="info">
+      <p>{CARD_NOTICES[status]}</p>
+      {status === 'awaiting_final_key' ? null : <Link href={REVIEW_ROUTE}>Abrir a revisão</Link>}
+    </Notice>
+  );
 }
+
+const CONFIDENCE_LABELS = { guess: 'Chute', doubt: 'Dúvida', certain: 'Certeza' } as const;
 
 /** The correction of an answer (CA-36, CA-65): never color alone. */
 export function AnswerFeedback({
@@ -35,11 +42,7 @@ export function AnswerFeedback({
   nextHref: string;
 }) {
   const { label, Icon } = RESULTS[feedback.result];
-  const trueFalse = feedback.format === 'true_false';
-  const spoken = (letter: string) => (trueFalse ? (TRUE_FALSE_LABELS[letter] ?? letter) : letter);
-  const choices = trueFalse
-    ? ['C', 'E'].map((letter) => ({ letter, text: TRUE_FALSE_LABELS[letter]! }))
-    : (feedback.options ?? []);
+  const spoken = (letter: string) => spokenAnswer(feedback.format, letter);
   const detail = [
     feedback.answer === null ? null : `Você marcou ${spoken(feedback.answer)}`,
     feedback.confidence === null
@@ -52,20 +55,12 @@ export function AnswerFeedback({
   return (
     <>
       <QuestionSheet question={feedback}>
-        <ul className="gb-question-sheet__options">
-          {choices.map((choice) => (
-            <li key={choice.letter}>
-              <Option
-                mode="review"
-                letter={choice.letter}
-                spokenPrefix={trueFalse ? null : undefined}
-                {...reviewOf(feedback, choice.letter)}
-              >
-                <RichText source={choice.text} inOption />
-              </Option>
-            </li>
-          ))}
-        </ul>
+        <QuestionChoices
+          format={feedback.format}
+          options={feedback.options}
+          answerKey={feedback.answerKey}
+          answer={feedback.answer}
+        />
       </QuestionSheet>
       <section className="gb-answer-feedback" aria-label="Correção">
         <p
@@ -85,6 +80,7 @@ export function AnswerFeedback({
         {feedback.answerKey === null ? null : (
           <p className="gb-answer-feedback__key">Gabarito: {spoken(feedback.answerKey)}</p>
         )}
+        {feedback.cardStatus === null ? null : <CardNotice status={feedback.cardStatus} />}
         {feedback.commentaryMd === null ? null : (
           <div className="gb-answer-feedback__commentary">
             <h2 className="gb-answer-feedback__title">

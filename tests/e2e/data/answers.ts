@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../../../src/shared/supabase/database.types.ts';
 import { isLocalUrl, readLocalSupabase } from '../../../scripts/local-supabase.ts';
 import { createAnswers, createQuestion, deleteQuestion, type AnswerSpec } from '#factories/answers';
+import { createCard } from '#factories/cards';
 
 function adminClient() {
   const { url, secretKey } = readLocalSupabase();
@@ -29,5 +30,25 @@ export async function answerTopics(
   const admin = adminClient();
   const questionId = await createQuestion(admin, topicIds);
   await createAnswers(admin, userId, questionId, answers);
+  return () => deleteQuestion(admin, questionId);
+}
+
+/**
+ * SEVENTY_PERCENT_ANSWERS plus a reviewed card of the same question, last seen exactly one
+ * stability ago: FSRS gives it 90% of retrievability by definition.
+ */
+export async function answerAndReviewTopic(
+  userId: string,
+  topicId: string,
+): Promise<() => Promise<void>> {
+  const admin = adminClient();
+  const questionId = await createQuestion(admin, [topicId]);
+  await createAnswers(admin, userId, questionId, SEVENTY_PERCENT_ANSWERS);
+  const stabilityDays = 10;
+  await createCard(admin, userId, {
+    question_id: questionId,
+    stability: stabilityDays,
+    last_review: new Date(Date.now() - stabilityDays * 86_400_000).toISOString(),
+  });
   return () => deleteQuestion(admin, questionId);
 }

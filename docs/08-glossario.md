@@ -27,6 +27,17 @@ Tradução fixa dos termos usados no código, no banco e no design system (ADR-0
 | revisão (log FSRS) | review log / `review_logs` | Módulo de revisão: `review` |
 | fila de revisão | review queue | |
 | conceito | concept | |
+| nota de revisão (Errei, Difícil, Bom, Fácil) | `rating` | Valores `1`–`4`; não confundir com "nota" = `score` (SPEC-023) |
+| aprendizado, reaprendizado | learning, relearning | Estados 1 e 3 de `cards.state` |
+| aprender adiante | learn ahead | `LEARN_AHEAD_MINUTES`: mostra o cartão em aprendizado antes da hora quando a fila acaba |
+| cartão novo, cartão atrasado | new card, overdue card | |
+| cartão pendente | pending card | Resposta que pede cartão ainda não criado (`planPendingCards`, `syncPendingCards`) |
+| candidata a cartão | card candidate (`v_question_card_candidates`) | |
+| suspensão derivada | derived suspension | Cartão fora da fila por regra, sem gravar `suspended` (`isCardReviewable`) |
+| probabilidade de lembrar | retrievability | |
+| mostrar resposta | reveal | Parâmetro `?reveal=1` |
+| evento de revisão | review event | Uma avaliação enviada a `apply_review_events` |
+| trava pela última revisão | expected last review (`expected_last_review`) | |
 | frente / verso | front / back | |
 | material, resumo, anotação | material / `materials`, summary, note | |
 | ciclo, etapa | cycle, stage | |
@@ -298,6 +309,7 @@ Termos novos da direção visual "Folha de prova" e do mapa do edital (SPEC-004 
 | alternativa (componente, SPEC-006) | `Option` (`mode="review"`; `result`: `correct`, `wrong`); `gb-option__letter`, `gb-option--selected`, `--static` |
 | campo de texto longo, botão de copiar, escolha de confiança | `TextareaField` (`gb-field__textarea`), `CopyButton` (`gb-copy-button`), `ConfidencePicker` (`gb-confidence`) |
 | folha da questão, correção, filtros da prática, cobertura, lacunas, passos da importação (estilos) | `gb-question-sheet`, `gb-answer-feedback`, `gb-practice-filters`, `gb-coverage`, `gb-coverage-gaps`, `gb-import-steps` |
+| notas da revisão, tela de revisão (estilos, SPEC-023) | `gb-rating` (`__button`, `__button--again`, `__interval`), `gb-review` (`__counts`, `__title`, `__tags`, `__back`, `__text`) |
 | mapa do edital (estilos) | `gb-topic-map` (`__count`), `gb-topic-filters`, `gb-topic-list` (`__name`, `__count`, `__tags`), `gb-topic-detail__*`, `gb-subtopics`, `gb-contributions`, `gb-detail-mastery`, `gb-back-link` |
 
 ## Scripts e arquivos

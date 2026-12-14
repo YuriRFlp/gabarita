@@ -840,6 +840,31 @@ pre.gb-rich__block { padding: var(--space-3); border: 1px solid var(--border); b
 }
 .gb-import-steps [aria-current="step"] { font-weight: 700; color: var(--graphite); }
 
+/* Review (/review): queue counts in the page header, then the card; the back adds the answer below the
+   sheet. The headings take focus when the card changes. */
+.gb-review { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.gb-review > .gb-page-header { margin-bottom: var(--space-2); }
+.gb-review__counts { display: grid; justify-items: end; gap: var(--space-1); margin: 0; }
+.gb-review__status { margin: 0; font: 700 15px/22px var(--font-text); }
+.gb-review__status:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.gb-review__current { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.gb-review__tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.gb-review__title { margin: 0; font: 800 20px/26px var(--font-display); letter-spacing: -0.01em; }
+.gb-review__title:focus-visible { outline: 3px solid transparent; box-shadow: var(--focus-shadow); }
+.gb-review__back { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding-top: var(--space-4); border-top: 1px solid var(--rule); }
+.gb-review__text { max-width: 64ch; margin: 0; font: 400 17px/27px var(--font-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Rating buttons: 2 x 2 below 1024 px, one row from 1024 px; each shows its next interval. "Errei" is the
+   only one with a tone, and it also has an icon (never color alone). */
+.gb-rating { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.gb-rating__form { display: grid; }
+.gb-rating__button { justify-content: center; min-width: 0; min-height: 44px; padding: var(--space-2); line-height: 22px; text-align: center; }
+.gb-rating__button--again,
+.gb-rating__button--again:hover { background: var(--error-bg); border-color: var(--error-vivid); color: var(--error); }
+.gb-rating__button--again:hover { border-color: var(--error); }
+.gb-rating__interval { font-weight: 400; font-variant-numeric: tabular-nums; }
+@media (min-width: 1024px) { .gb-rating { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
 @media (prefers-reduced-motion: no-preference) {
   .gb-button, .gb-option, .gb-segmented__option, .gb-shell__link { transition: background-color .12s, border-color .12s; }
 }

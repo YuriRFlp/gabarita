@@ -31,6 +31,8 @@ Derivados de `docs/04-regras-de-estudo.md`; cada um vira teste com nome descriti
 - **Questão desatualizada e gabarito preliminar (SPEC-006 § 10):** questão desatualizada fora da prática, da cobertura e da taxa de acerto firme; desmarcar devolve; gabarito preliminar continua na prática; data da marca no futuro de Brasília é rejeitada; candidatas da auditoria com relevância pelo ano da prova, sem diferença de caixa e acento.
 - **Mapa do edital (SPEC-004):** prioridade como soma de `peso_alvo × incidência` dos concursos ativos; domínio sem respostas (0), com respostas e sem cartões (taxa de acerto firme) e com cartões (média das duas partes); urgência; filtros e ordenações do mapa (`src/modules/topics/domain/`). Nos pgTAP, `topic_views.test.sql` cobre os mesmos números do lado do banco (ver abaixo).
 
+- **Revisão espaçada (SPEC-023):** resposta em branco cria cartão; cartão existente não duplica; anulada, desatualizada e preliminar; novos por dia na virada do dia em Brasília; vencimento de revisão no último instante do dia e no primeiro do seguinte; aprendizado no instante exato; aprender adiante no limite de 20 min; notas 1 a 4 contra a `ts-fsrs` com `now` injetado; retenção sem cartão revisado (`src/modules/review/domain/`). Integração em `src/modules/review/**/*.int.test.ts` (cartão da resposta, reconciliação, fila, nota e retenção).
+
 ## Comandos e onde cada nível roda
 
 | Comando | Nível | Precisa de Docker | Roda no CI |
@@ -74,15 +76,15 @@ O CI (`.github/workflows/ci.yml`) roda `lint`, `typecheck`, `format:check`, `tes
 ## Jornadas E2E críticas
 
 1. Login e acesso negado sem sessão.
-2. Responder questão → ver correção → cartão criado em caso de erro.
-3. Fila de revisão do dia → avaliar cartão → próximo vencimento atualizado.
+2. Responder questão → ver correção → cartão criado em caso de erro (`journey-02-practice.spec.ts`; com a SPEC-023: aviso de cartão na correção, o cartão aparece em `/review`, e prova preliminar não cria cartão).
+3. Fila de revisão do dia → avaliar cartão → próximo vencimento atualizado (SPEC-023, `tests/e2e/journey-03-review.spec.ts`: usuário descartável, cartões por `tests/factories/cards.ts` com `due` no passado; contagens, mostrar resposta, "Bom" e o próximo, conflito entre duas abas, sem JavaScript, fila concluída, sem cartões, teclado, axe nos dois temas, 360 px).
 4. Plano do dia gerado → iniciar e concluir sessão (planejado × realizado).
 5. Simulado completo → nota por disciplina conforme a banca.
 6. Discursiva: gerar prompt (modo manual) → colar resposta → nota por critério.
 7. Tema claro e escuro; viewport de celular (360 px).
-8. Mapa do edital e casca nova (SPEC-004, `tests/e2e/journey-08-topic-map.spec.ts`): navegação para `/topics` com os 38 assuntos; usuário sem respostas (aviso, "Sem respostas") e com respostas (percentual e urgência seguindo o domínio); filtros na URL, inclusive sem JavaScript; estado vazio com "Limpar filtros"; matriz de incidência e detalhe do assunto (`/topics/pdpj_stack`, `/topics/seg_infra`) e o 404 em português; teclado; axe sem violações sérias nos dois temas; celular (sem rolagem lateral, alvos de 44 px); barra lateral a partir de 1024 px; login redesenhado. Usa o objeto de página `tests/e2e/pages/TopicMapPage.ts` e respostas criadas por `tests/e2e/data/answers.ts`.
+8. Mapa do edital e casca nova (SPEC-004, `tests/e2e/journey-08-topic-map.spec.ts`): navegação para `/topics` com os 38 assuntos; usuário sem respostas (aviso, "Sem respostas") e com respostas (percentual e urgência seguindo o domínio); filtros na URL, inclusive sem JavaScript; estado vazio com "Limpar filtros"; matriz de incidência e detalhe do assunto, com a retenção média quando há cartão revisado (SPEC-023) (`/topics/pdpj_stack`, `/topics/seg_infra`) e o 404 em português; teclado; axe sem violações sérias nos dois temas; celular (sem rolagem lateral, alvos de 44 px); barra lateral a partir de 1024 px; login redesenhado. Usa o objeto de página `tests/e2e/pages/TopicMapPage.ts` e respostas criadas por `tests/e2e/data/answers.ts`.
 9. Configurações e pesos dos concursos (SPEC-005, `tests/e2e/journey-09-settings.spec.ts`, com usuário descartável): tabela de pesos padrão, total ao vivo, erro de soma, "Ajustar os demais e salvar", efeito na prioridade do mapa e do detalhe, restaurar padrão com confirmação, concurso-alvo e edital publicado, aviso de pesos fechado que volta só se os pesos mudarem, alternador de tema só em Aparência, teclado, axe nos dois temas e celular de 360 px.
-10. Banco de questões (SPEC-006 com a Emenda 2, `tests/e2e/journey-10-question-bank.spec.ts`, a escrever com as telas): banco vazio e com questões, cobertura e lacunas, detalhe da prova, exportação; lançar resultado externo a partir do detalhe do assunto e ver volume e domínio mudarem; teclado, axe nos dois temas, 360 px. A jornada 2 (`journey-02-practice.spec.ts`) ganha a faixa "Gabarito preliminar" na correção; o trecho "cartão criado em caso de erro" fica para o módulo 3.
+10. Banco de questões (SPEC-006 com a Emenda 2, `tests/e2e/journey-10-question-bank.spec.ts`, a escrever com as telas): banco vazio e com questões, cobertura e lacunas, detalhe da prova, exportação; lançar resultado externo a partir do detalhe do assunto e ver volume e domínio mudarem; teclado, axe nos dois temas, 360 px. A jornada 2 (`journey-02-practice.spec.ts`) ganha a faixa "Gabarito preliminar" na correção; o trecho "cartão criado em caso de erro" entra com a SPEC-023.
 
 ## Regras de escrita dos testes
 

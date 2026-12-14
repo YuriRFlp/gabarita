@@ -44,7 +44,9 @@ export function paperLabel(
 /** CA-36: "FCC · TRT-99 · 2024 · questão 43" or "Questão inédita gerada por IA, revisada". */
 export function originLabel(
   names: ReadonlyMap<string, string>,
-  question: Pick<StoredQuestion, 'paper' | 'number' | 'source' | 'reviewedAt'>,
+  question: Pick<StoredQuestion, 'number' | 'source' | 'reviewedAt'> & {
+    paper: Pick<StoredPaper, 'examBoardId' | 'agency' | 'year'> | null;
+  },
 ): string {
   if (question.paper) {
     const label = paperLabel(names, question.paper);

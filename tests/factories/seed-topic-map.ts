@@ -81,5 +81,6 @@ export function seedTopicMapSource(): TopicMapSource {
     ),
     performance: [],
     weightOverrides: [],
+    averageRetention: new Map(),
   };
 }

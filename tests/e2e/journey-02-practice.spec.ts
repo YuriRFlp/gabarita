@@ -1,4 +1,5 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { readCardsOf, setPaperStatus } from '#factories/cards';
 import {
   MC_TOPIC,
   OTHER_AGENCY_TOPIC,
@@ -7,54 +8,22 @@ import {
   seedPracticeBank,
 } from './data/practice.ts';
 import { HomePage } from './pages/HomePage.ts';
-import { LoginPage } from './pages/LoginPage.ts';
+import { ReviewPage } from './pages/ReviewPage.ts';
+import { accountTest, clearStudyData } from './support/account.ts';
 import { expectNoSeriousA11yViolations } from './support/axe.ts';
 import { hasFocusIndicator } from './support/focus.ts';
 import { scrollWidth, smallTouchTargets } from './support/layout.ts';
 import { BASE_URL } from './support/session.ts';
 import { setThemeInDatabase } from './support/theme.ts';
-import {
-  adminClient,
-  createDisposableUser,
-  deleteDisposableUser,
-  type DisposableUser,
-} from './support/users.ts';
+import { adminClient } from './support/users.ts';
 
-const NO_SESSION = { cookies: [], origins: [] };
 const practicePath = (topic: string) => `/questions/practice?topic=${topic}`;
-
-type Session = Awaited<ReturnType<import('@playwright/test').BrowserContext['storageState']>>;
-type Account = { user: DisposableUser; session: Session };
-
-// One user and one login for the file (local Supabase limits sign-ins); answers are cleared per test.
-const test = base.extend<object, { account: Account }>({
-  account: [
-    async ({ browser }, provide) => {
-      const user = await createDisposableUser();
-      const context = await browser.newContext({ storageState: NO_SESSION, baseURL: BASE_URL });
-      const page = await context.newPage();
-      const login = new LoginPage(page);
-      await login.open();
-      await login.login(user.email, user.password);
-      await expect(new HomePage(page).heading).toBeVisible();
-      const session = await context.storageState();
-      await context.close();
-      await provide({ user, session });
-      await adminClient().from('answers').delete().eq('user_id', user.id);
-      await deleteDisposableUser(user);
-    },
-    { scope: 'worker' },
-  ],
-  storageState: async ({ account }, provide) => {
-    await provide(account.session);
-  },
-});
+const test = accountTest;
 
 test.beforeAll(seedPracticeBank);
 test.afterAll(purgePracticeBank);
 test.beforeEach(async ({ account }) => {
-  const { error } = await adminClient().from('answers').delete().eq('user_id', account.user.id);
-  if (error) throw error;
+  await clearStudyData(account.user.id);
 });
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -110,7 +79,7 @@ test.describe('Journey 2 — practice by topic', () => {
     await expect(page.getByText('Gabarito preliminar: pode mudar')).toBeVisible();
   });
 
-  test('CA-49 — "Questões" in the navigation opens the practice and stays current', async ({
+  test('CA-49 — "Questões" in the navigation opens the bank and stays current on its sub-routes', async ({
     page,
   }) => {
     const home = new HomePage(page);
@@ -120,7 +89,11 @@ test.describe('Journey 2 — practice by topic', () => {
     await home.openMenuIfPresent();
     await link.click();
 
-    await expect(page).toHaveURL('/questions/practice');
+    await expect(page).toHaveURL('/questions');
+    await home.openMenuIfPresent();
+    await expect(link).toHaveAttribute('aria-current', 'page');
+
+    await page.goto('/questions/practice');
     await home.openMenuIfPresent();
     await expect(link).toHaveAttribute('aria-current', 'page');
   });
@@ -179,16 +152,16 @@ test.describe('Journey 2 — practice by topic', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Acertou' })).toBeVisible();
   });
 
-  test('CA-51, CA-52 — no serious axe violation, no sideways scroll and 44 px targets', async ({
-    page,
-    account,
-    isMobile,
-  }) => {
-    try {
-      for (const theme of ['light', 'dark'] as const) {
+  // One test per theme: each one runs several axe scans, too many for a single test timeout.
+  for (const theme of ['light', 'dark'] as const) {
+    test(`CA-51, CA-52 — ${theme} theme: no serious axe violation, no sideways scroll and 44 px targets`, async ({
+      page,
+      account,
+      isMobile,
+    }) => {
+      try {
         await setThemeInDatabase(theme, account.user);
-        await page.goto('/questions');
-        await expect(page).toHaveURL('/questions/practice');
+        await page.goto('/questions/practice');
         await expectNoSeriousA11yViolations(page);
 
         await page.goto(practicePath(MC_TOPIC));
@@ -206,9 +179,94 @@ test.describe('Journey 2 — practice by topic', () => {
         await expect(page.getByRole('status').filter({ hasText: 'Errou' })).toBeVisible();
         await expectNoSeriousA11yViolations(page);
         if (isMobile) expect(await scrollWidth(page)).toBeLessThanOrEqual(360);
+      } finally {
+        await setThemeInDatabase('system', account.user);
       }
+    });
+  }
+
+  test('CA-8 — a wrong answer creates one card, announced with a link to it in the review', async ({
+    page,
+    account,
+  }) => {
+    const statement = 'Enunciado fictício de outro órgão.';
+    const path = `${practicePath(OTHER_AGENCY_TOPIC)}&layer=all_agencies`;
+    const answerWrong = async () => {
+      await page.goto(path);
+      await pickOption(page, 'Alternativa fictícia A');
+      await pickOption(page, 'Certeza');
+      await respond(page).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Errou' })).toBeVisible();
+    };
+
+    await answerWrong();
+    await expect(page.getByText('Cartão criado para revisão.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Abrir a revisão' })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+
+    await answerWrong();
+    await expect(page.getByText('Esta questão já tem cartão na revisão.')).toBeVisible();
+    await expect(page.getByText('Cartão criado para revisão.')).toHaveCount(0);
+    expect(await readCardsOf(adminClient(), account.user.id)).toHaveLength(1);
+
+    await page.getByRole('link', { name: 'Abrir a revisão' }).click();
+
+    const review = new ReviewPage(page);
+    await expect(page).toHaveURL('/review');
+    await expect(review.counts).toHaveText('Aprendendo 0 · Para revisar 0 · Novos 1');
+    await expect(page.getByText(statement)).toBeVisible();
+    await expect(page.getByText('Novo', { exact: true })).toBeVisible();
+  });
+
+  test('CA-8 — a correct answer with certainty shows no card notice and creates no card', async ({
+    page,
+    account,
+  }) => {
+    await page.goto(practicePath(MC_TOPIC));
+    await pickOption(page, 'Alternativa fictícia B');
+    await pickOption(page, 'Certeza');
+    await respond(page).click();
+
+    await expect(page.getByRole('status').filter({ hasText: 'Acertou' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Abrir a revisão' })).toHaveCount(0);
+    await expect(page.getByText(/Cartão|cartão/)).toHaveCount(0);
+    expect(await readCardsOf(adminClient(), account.user.id)).toEqual([]);
+  });
+
+  test('CA-5 — a preliminary key creates no card until the paper is final', async ({
+    page,
+    account,
+  }) => {
+    const admin = adminClient();
+    const paper = await admin.from('papers').select('id').eq('agency', 'TRF-97').single();
+    if (paper.error) throw paper.error;
+
+    await page.goto(practicePath(TRUE_FALSE_TOPIC));
+    await pickOption(page, 'Errado');
+    await pickOption(page, 'Certeza');
+    await respond(page).click();
+
+    await expect(page.getByRole('status').filter({ hasText: 'Errou' })).toBeVisible();
+    await expect(
+      page.getByText('O cartão desta questão será criado quando o gabarito for definitivo.'),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Abrir a revisão' })).toHaveCount(0);
+
+    const review = new ReviewPage(page);
+    await review.open();
+    await expect(page.getByText('Você ainda não tem cartões.')).toBeVisible();
+    expect(await readCardsOf(admin, account.user.id)).toEqual([]);
+
+    try {
+      await setPaperStatus(admin, paper.data.id, 'final');
+      await review.open();
+
+      await expect(page.getByText('Item fictício da prática.')).toBeVisible();
+      await expect(page.getByText('Novo', { exact: true })).toBeVisible();
+      await expect(review.counts).toHaveText('Aprendendo 0 · Para revisar 0 · Novos 1');
+      expect(await readCardsOf(admin, account.user.id)).toHaveLength(1);
     } finally {
-      await setThemeInDatabase('system', account.user);
+      await setPaperStatus(admin, paper.data.id, 'preliminary');
     }
   });
 });

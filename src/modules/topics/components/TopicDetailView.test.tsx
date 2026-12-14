@@ -128,6 +128,16 @@ describe('TopicDetailView', () => {
     expect(screen.getAllByText(/^70\s?%$/).length).toBeGreaterThan(0);
   });
 
+  it('shows the average retention and the mastery with it when there are cards — SPEC-023 CA-25', () => {
+    renderDetail(
+      makeEntry({ performance: { answered: 4, firmCorrect: 3 }, averageRetention: 0.87 }),
+    );
+    expect(screen.getByText(/Retenção média: 87\s?%\./)).toBeInTheDocument();
+    expect(screen.queryByText(/ainda não calculada/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sem cartões/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Domínio: 81\s?%/)).toBeInTheDocument();
+  });
+
   it('uses singular forms for one answer', () => {
     renderDetail(makeEntry({ performance: { answered: 1, firmCorrect: 1 } }));
     expect(screen.getByText(/1 resposta, 1 acerto firme/)).toBeInTheDocument();

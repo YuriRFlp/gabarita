@@ -23,6 +23,7 @@ domínio = 0,5 × taxa_de_acerto_firme + 0,5 × retenção_média
 - **Retenção média**: média da probabilidade de lembrar (retrievability do FSRS) dos cartões do assunto, calculada na aplicação.
 - Assunto sem respostas tem domínio 0.
 - Assunto com respostas e **nenhum cartão** (a retenção média não existe) tem domínio igual à taxa de acerto firme. Com cartões, vale a fórmula acima, mesmo que a retenção média seja 0. Implementado em `src/modules/topics/domain/mastery.ts` (SPEC-004).
+- A retenção média considera os cartões já revisados e revisáveis; sem nenhum, vale a regra de assunto sem cartões. Cartão nunca revisado não entra. O cartão `question` conta em cada assunto da questão; o `concept`, no assunto do subtópico (SPEC-023).
 
 ## Escolha do assunto da vez
 
@@ -39,7 +40,7 @@ O assunto com maior urgência entra no ciclo, com as exceções:
 
 Disponibilidade configurada: [3 h por dia, todos os dias]. Ordem fixa, dentro das horas do dia:
 
-1. **Revisões vencidas** (cartões com `due` até agora), até 40% do tempo do dia.
+1. **Revisões vencidas** (ver "Revisão (FSRS)" para quando um cartão vence), até 40% do tempo do dia.
 2. **Ciclo do assunto da vez**: leitura [15 min] → questões [o restante] → cartões dos erros.
 3. Tempo de revisão não usado volta para o ciclo.
 
@@ -85,6 +86,7 @@ Seleção de questões de um assunto técnico (prática avulsa; o encaixe no cic
 | Questão errada | Cria cartão do tipo `question` (se ainda não existir) |
 | Questão certa com confiança "chute" (`guess`) ou "dúvida" (`doubt`) | Cria cartão do tipo `question` |
 | Questão certa com "certeza" (`certain`) | Nenhum cartão |
+| Resposta em branco | Cria cartão do tipo `question` (se ainda não existir) |
 | Questão desatualizada ou anulada | Nenhum cartão |
 | Questão de prova com gabarito preliminar | Nenhum cartão enquanto o gabarito for preliminar |
 | Resultado externo | Nenhum cartão (não há questão guardada) |
@@ -92,11 +94,18 @@ Seleção de questões de um assunto técnico (prática avulsa; o encaixe no cic
 
 O limite de cartões novos por dia [20] vale para a fila de revisão, não para a criação.
 
+As respostas gravadas antes do módulo 3 e as de provas que passaram a definitivas geram seus cartões na abertura da revisão, uma vez, sem duplicar.
+
 ## Revisão (FSRS)
 
 - Biblioteca `ts-fsrs`, retenção desejada [0,90].
 - Notas: 1 Errei, 2 Difícil, 3 Bom, 4 Fácil.
 - Cada revisão atualiza `cards` e grava uma linha em `review_logs`.
+- Cartões de questão desatualizada ou anulada saem da fila e da retenção enquanto a marca existir, sem gravar `cards.suspended`.
+- Um cartão em revisão vence no dia do vencimento (Brasília); em aprendizado ou reaprendizado, no horário.
+- Passos curtos de aprendizagem da biblioteca (1 e 10 min; reaprendizado 10 min). Quando não há mais nada na fila, o cartão em aprendizado que vence em até [20 min] é mostrado antes da hora (aprender adiante).
+- O limite de novos é contado pelos cartões novos avaliados no dia. A ordem da fila é: aprendizado e reaprendizado, revisões, novos.
+- A fila não tem teto de quantidade até o módulo 4 (planejador), que distribui o tempo do dia.
 
 ## Simulados
 

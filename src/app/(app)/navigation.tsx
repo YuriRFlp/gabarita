@@ -1,4 +1,4 @@
-import { House, ListChecks, MapIcon, Settings } from 'lucide-react';
+import { House, Layers, ListChecks, MapIcon, Settings } from 'lucide-react';
 import type { NavigationItem, SecondaryNavigationItem } from '@/shared/ui';
 
 export const NAVIGATION_ITEMS: ReadonlyArray<NavigationItem> = [
@@ -12,6 +12,11 @@ export const NAVIGATION_ITEMS: ReadonlyArray<NavigationItem> = [
     label: 'Questões',
     href: '/questions',
     icon: <ListChecks aria-hidden="true" strokeWidth={2} />,
+  },
+  {
+    label: 'Revisão',
+    href: '/review',
+    icon: <Layers aria-hidden="true" strokeWidth={2} />,
   },
 ];
 

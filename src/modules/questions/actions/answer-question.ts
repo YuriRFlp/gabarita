@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { createCardForAnswer } from '@/modules/review';
 import { insertAnswer, readQuestion } from '../data/questions-repository';
 import {
   PRACTICE_LAYERS,
@@ -65,8 +66,8 @@ function urlFilterOf(form: {
 
 /**
  * "Responder" (intent answer) and "Deixar em branco" (intent blank) of the practice (CA-33 to
- * CA-35): grades in the domain, stores the answer without session or mock exam and no card
- * (module 3), then shows the correction through ?answer=<id> keeping the filter.
+ * CA-35): grades in the domain, stores the answer without session or mock exam, creates its review
+ * card when docs/04 asks for one, then shows the correction through ?answer=<id> keeping the filter.
  */
 export async function answerQuestion(_previous: FormState, formData: FormData): Promise<FormState> {
   const entries: Record<string, string | undefined> = {};
@@ -115,6 +116,18 @@ export async function answerQuestion(_previous: FormState, formData: FormData): 
     answeredAt: now,
   });
   if (!inserted.ok) return formError(SAVE_FAILED_MESSAGE);
+
+  // A failure here does not undo the answer: opening /review creates the card (SPEC-023 CA-4).
+  await createCardForAnswer(client, userId, {
+    question: {
+      id: stored.id,
+      source: stored.source,
+      annulled: stored.annulled,
+      outdated: stored.outdated !== null,
+      answerKeyStatus: stored.paper?.answerKeyStatus ?? null,
+    },
+    answer: { ...graded.value, answeredAt: now },
+  });
 
   revalidatePath('/topics', 'layout');
   const filter = urlFilterOf(parsed.data) ?? { topicId: stored.topics[0]?.topicId ?? '' };
