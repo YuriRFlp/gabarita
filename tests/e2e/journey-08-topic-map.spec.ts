@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { answerTopics } from './data/answers.ts';
+import { answerAndReviewTopic, answerTopics } from './data/answers.ts';
 import { TEST_USER } from './data/test-user.ts';
 import { HomePage } from './pages/HomePage.ts';
 import { LoginPage } from './pages/LoginPage.ts';
@@ -369,6 +369,41 @@ test.describe('Journey 8 — a user with answers', () => {
       await expect(section).toContainText('Retenção média: ainda não calculada.');
       await expect(section).toContainText('Sem cartões, o domínio é a taxa de acerto firme.');
       await expect(page.getByText('Prioridade 100% · Urgência 30% · Domínio: 70%')).toBeVisible();
+    } finally {
+      await context.close();
+      await cleanup();
+      await deleteDisposableUser(user);
+    }
+  });
+
+  test('CA-25 — a reviewed card brings the average retention into the mastery', async ({
+    browser,
+    baseURL,
+  }) => {
+    const user = await createDisposableUser();
+    const cleanup = await answerAndReviewTopic(user.id, 'pdpj_stack');
+    const context = await browser.newContext({ baseURL, storageState: NO_SESSION });
+    try {
+      const page = await context.newPage();
+      const loginPage = new LoginPage(page);
+      await loginPage.open();
+      await loginPage.login(user.email, user.password);
+      await expect(new HomePage(page).heading).toBeVisible();
+
+      await page.goto(PDPJ_PATH);
+
+      // Mastery = 0.5 x 70% firm accuracy + 0.5 x 90% retention.
+      const section = page.getByRole('region', { name: 'Domínio' });
+      await expect(section).toContainText('Retenção média: 90%.');
+      await expect(section).toContainText('80%');
+      await expect(section).not.toContainText('ainda não calculada');
+      await expect(section).not.toContainText('Sem cartões');
+      await expect(page.getByText('Prioridade 100% · Urgência 20% · Domínio: 80%')).toBeVisible();
+      await expectNoSeriousA11yViolations(page);
+
+      const map = new TopicMapPage(page);
+      await map.open('?sort=priority');
+      await expect(map.listRow(PDPJ)).toContainText('80%');
     } finally {
       await context.close();
       await cleanup();
