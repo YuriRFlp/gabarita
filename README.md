@@ -10,7 +10,7 @@ O princípio central: em concurso, o que conta é **o quanto você lembra na hor
 
 ## Estado atual
 
-Fundação da aplicação concluída ([SPEC-001](docs/specs/SPEC-001-fundacao-da-aplicacao.md)); implantação em andamento ([SPEC-002](docs/specs/SPEC-002-implantacao.md), runbooks em `docs/operacao/`); primeiro módulo do MVP, o Mapa do edital, implementado ([SPEC-004](docs/specs/SPEC-004-mapa-do-edital.md)); próximos passos: demais módulos.
+Fundação da aplicação concluída ([SPEC-001](docs/specs/SPEC-001-fundacao-da-aplicacao.md)); implantação concluída ([SPEC-002](docs/specs/SPEC-002-implantacao.md), runbooks em `docs/operacao/`); primeiro módulo do MVP, o Mapa do edital, implementado ([SPEC-004](docs/specs/SPEC-004-mapa-do-edital.md)); próximos passos: demais módulos.
 
 | Item | Situação |
 |---|---|
@@ -21,6 +21,8 @@ Fundação da aplicação concluída ([SPEC-001](docs/specs/SPEC-001-fundacao-da
 | Implantação (Vercel + Supabase remoto), backup e runbooks | ✅ SPEC-002 |
 | Mapa do edital (módulo 01): lista, matriz de incidência e detalhe do assunto, com prioridade, domínio e urgência | ✅ SPEC-004 |
 | Configurações: concurso-alvo, edital publicado, tema e pesos dos concursos na prioridade dos assuntos | ✅ SPEC-005 |
+| Banco de questões (módulo 02): prática por assunto, resultados externos, cobertura e carga por script local | ✅ SPEC-006 e SPEC-022 |
+| Revisão espaçada (módulo 03): cartões dos erros e fila diária em `/review` com FSRS | ✅ SPEC-023 (falta implantar) |
 | Demais módulos do MVP | ⏳ próximas specs |
 
 ## Estrutura do repositório

@@ -1,6 +1,6 @@
 # SPEC-023 — Revisão espaçada (módulo 3): cartões dos erros e fila diária com FSRS
 
-**Status:** aprovada · **Criada:** 2026-12-14 · **Atualizada:** 2026-12-14
+**Status:** concluida · **Criada:** 2026-12-14 · **Atualizada:** 2026-12-14
 **Módulo:** `src/modules/review` (novo); alterações em `src/modules/questions` (criação do cartão ao responder, aviso na correção) e `src/modules/topics` (retenção média no domínio) · **ADRs relacionados:** ADR-003, ADR-007, ADR-014, ADR-021, ADR-024
 
 ## 1. Objetivo
@@ -139,7 +139,7 @@ Instante de referência nos exemplos: **`now` = 2026-12-15 12h00 UTC (09h00 em B
 | deps | `package.json` | Alterar | `ts-fsrs` com versão exata |
 | testes | `tests/factories/cards.ts`; `tests/e2e/journey-03-review.spec.ts`, `tests/e2e/pages/ReviewPage.ts`; `journey-02-practice.spec.ts`, `journey-08-topic-map.spec.ts` | Criar/Alterar | § 6 |
 
-Dependências entre módulos: `questions/actions` → `review` (`index.ts`); `topics/actions` → `review` (`index.ts`); `review/domain` → `@/modules/questions/domain` (calendário e tipos). `review` não importa o `index.ts` de `questions` fora de `components/` (só `QuestionSheet` e `CommentaryMarkdown`), então não há ciclo entre `actions/`.
+Dependências entre módulos: `questions/actions` → `review` (`index.ts`); `topics/actions` → `review` (`index.ts`); `review/domain` → `@/modules/questions/domain` (calendário e tipos). `review` não importa o `index.ts` de `questions` fora de `components/`, então não há ciclo entre as camadas `actions/` em si. Há ciclo entre os dois `index.ts`: `questions/index.ts` → `questions/actions` → `review/index.ts` → `review/components` → `questions/index.ts`. Ele é seguro porque os valores importados só são usados em tempo de execução das funções, nunca na avaliação do módulo (testes e build passam); código novo nos dois módulos não pode usar uma importação do outro no nível do módulo.
 
 ### 5.2 Contratos
 
@@ -207,10 +207,10 @@ export function buildReviewQueue(input: {
 export type FsrsSettings = { desiredRetention: number };
 export type ScheduledReview = { card: FsrsCardState; log: ReviewLogEntry };
 export function scheduleReview(
-  card: FsrsCardState, rating: Rating, now: Date, settings: FsrsSettings,
+  cardId: string, card: FsrsCardState, rating: Rating, now: Date, settings: FsrsSettings,
 ): ScheduledReview;
 export function previewIntervals(
-  card: FsrsCardState, now: Date, settings: FsrsSettings,
+  cardId: string, card: FsrsCardState, now: Date, settings: FsrsSettings,
 ): Record<Rating, { due: Date; label: string }>;
 export function formatInterval(from: Date, to: Date): string;
 
@@ -224,7 +224,7 @@ export function averageRetentionByTopic(
 ): ReadonlyMap<string, number>;
 ```
 
-Parâmetros da `ts-fsrs` montados só em `scheduling.ts`: `request_retention` do usuário, `enable_fuzz: true` (a semente da biblioteca deriva do cartão e do instante da revisão, então o resultado é determinístico; conferir na versão instalada e, se não for, desligar o *fuzz*), `enable_short_term` conforme Q6 (padrão da biblioteca: passos de 1 e 10 min, reaprendizado de 10 min), `maximum_interval` no padrão da biblioteca até a SPEC-019. **Encaixe da SPEC-019:** ela acrescenta a `FsrsSettings` o teto (`maximum_interval`, nunca 0, porque a biblioteca troca 0 por 36.500) e passa o `due` por `capDueBeforeExam` dentro de `scheduleReview`; nenhuma outra função muda.
+Parâmetros da `ts-fsrs` montados só em `scheduling.ts`: `request_retention` do usuário, `enable_fuzz: true` com a semente `GenSeedStrategyWithCardId` (id do cartão + `reps`). A semente padrão da `ts-fsrs` 5.4.2 usa o instante da revisão, e o intervalo gravado sairia diferente do mostrado no botão (CA-29). Com o id, a prévia e a gravação coincidem enquanto o número de dias decorridos for o mesmo (a biblioteca conta os dias em UTC: a exceção é uma nota dada depois da virada de um cartão mostrado antes dela, às 21h em Brasília), `enable_short_term` conforme Q6 (padrão da biblioteca: passos de 1 e 10 min, reaprendizado de 10 min), `maximum_interval` no padrão da biblioteca até a SPEC-019. **Encaixe da SPEC-019:** ela acrescenta a `FsrsSettings` o teto (`maximum_interval`, nunca 0, porque a biblioteca troca 0 por 36.500) e passa o `due` por `capDueBeforeExam` dentro de `scheduleReview`; nenhuma outra função muda.
 
 ```ts
 // review/actions/rate-card-schema.ts
@@ -387,3 +387,7 @@ Bloqueavam a aprovação: **Q2, Q3, Q4 e Q5**.
 |---|---|
 | 2026-12-14 | Criação (rascunho) pelo `arquiteto`, a partir do recorte proposto ao dono: cartão automático da prática, fila diária com `ts-fsrs` e decisão sobre o teto da SPEC-019 (fica para a entrega seguinte). |
 | 2026-12-14 | Aprovada pelo dono com a recomendação em todas as perguntas (Q1 a Q12). Status `aprovada`. |
+| 2026-12-14 | Implementação iniciada. `ts-fsrs` fixado em 5.4.2, e não na 6.0.1: a spec usa a série 5 (CA-24, `get_retrievability`); migrar para a 6 é decisão à parte. |
+| 2026-12-14 | Ajustes da implementação da aplicação, sem mudar regra: (a) o sucesso da nota redireciona para `/review?rated=1`, porque o redirecionamento de uma Server Action remonta a árvore no Next, e o "Nota registrada" e o foco no próximo cartão dependem da URL; (b) `ReviewQueue.next` de aprendizado traz `count`, para a mensagem de CA-13 e CA-31c; (c) `questions` exporta também `QuestionChoices`, `spokenAnswer` e `originLabel`, para o cartão não repetir as alternativas e o cabeçalho; (d) o repositório ganhou `readCard`, `readLastAnswer` e `readQuestionCardCreatedAt`; `domain/` ganhou `answerCardFacts` e `studyDayStart`. |
+| 2026-12-14 | Ajustes da revisão de código: (a) a semente do *fuzz* passa a ser o id do cartão + `reps`, e `scheduleReview` e `previewIntervals` recebem `cardId` (§ 5.2), para o intervalo gravado ser o mostrado (CA-29); (b) aceito: se a leitura da retenção falhar, o mapa do edital e o detalhe do assunto mostram o erro de leitura, em vez de um domínio sem retenção; (c) registrado o ciclo entre os `index.ts` de `questions` e `review` (§ 5.1); (d) `TopicMapSource.averageRetention` é obrigatório (mapa vazio quando não há cartão revisado). |
+| 2026-12-14 | Revisão de código aprovada sem bloqueantes. Integração (276) e E2E (303 aprovados, 30 pulados) passaram depois das correções. Status `concluida`. Pendente só a implantação em produção (migração antes do merge), feita pelo dono. |

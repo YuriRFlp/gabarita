@@ -4,10 +4,15 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/). Data
 
 ## [Não lançado]
 
+### Conhecido
+- Testes unitários e de componente instáveis com a máquina sem memória: três falharam numa rodada de 2026-12-14 (nomes não capturados) e passaram na seguinte; `ExternalResultForm.test.tsx` (foco no aviso de erro) já havia falhado uma vez sob cobertura (observado na SPEC-023).
+
 ### Alterado
 - Filtro padrão da prática (SPEC-006, Emenda 3): sem edital publicado, entram todas as bancas.
 
 ### Adicionado
+- Revisão espaçada, aplicação (SPEC-023): rota `/review` com a fila do dia (contagens, limite de novos, aprender adiante), "Mostrar resposta" e as notas "Errei", "Difícil", "Bom" e "Fácil" com o próximo intervalo (`ts-fsrs` 5.4.2); item "Revisão" na barra lateral. A prática cria o cartão ao responder e avisa na correção; abrir a revisão cria os cartões das respostas já gravadas e das provas que passaram a definitivas. O mapa do edital e o detalhe do assunto passam a usar a retenção média no domínio.
+- Revisão espaçada, camada de banco (SPEC-023, ADR-021): migração `20261214000000_review_queue.sql` com a restrição única `cards_user_id_question_id_key (user_id, question_id)` no lugar do índice parcial `uq_cards_question` (o `upsert` do PostgREST passa a poder usá-la), o índice `idx_answers_user_question`, a visão `v_question_card_candidates` (`security_invoker`; respostas sem cartão agrupadas por usuário e questão) e a função `apply_review_events(p_events)` (`security invoker`, só `authenticated`), que atualiza `cards` e insere `review_logs` numa transação, idempotente pelo `id` do evento e com trava em `last_review` (`applied`, `already_applied`, `stale`, `not_found`). pgTAP `review.test.sql` (CA-20, CA-21, CA-23, CA-26, CA-27) e `rls.test.sql` com 4 visões (CA-28).
 - Banco de questões (SPEC-006, terceira entrega): `/questions` com total, volume, lacunas prioritárias, tabela de cobertura por assunto e banca e provas carregadas; detalhe somente leitura da prova em `/questions/papers/[paperId]` (gabarito, anuladas e desatualizadas) e exportação `GET /questions/export` (JSON anexo, sem dados pessoais). O item "Questões" passa a abrir o banco, não mais a prática.
 - Resultados externos e volume (SPEC-006, segunda entrega): rota `/questions/external` com resumo de volume de 7 e 30 dias, formulário de lançamento (só o resultado, sem enunciado), lista dos 50 lançamentos mais recentes e exclusão com confirmação na página; link "Lançar resultado externo" no detalhe do assunto técnico. O lançamento entra no domínio do assunto (`v_topic_performance`).
 - Prática por assunto (SPEC-006, primeira entrega): rota `/questions/practice` com filtros, resposta com confiança, "Deixar em branco" em Certo/Errado e correção; item "Questões" na navegação e "Praticar este assunto" no detalhe do assunto. Enunciados com bloco de código, tabela e `__sublinhado__`; comentário em Markdown (`react-markdown`).
