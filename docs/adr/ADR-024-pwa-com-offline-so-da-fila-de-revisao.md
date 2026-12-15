@@ -1,6 +1,6 @@
 # ADR-024 — PWA com offline só da fila de revisão e sincronização idempotente
 
-**Status:** aceito · **Data:** 2026-11-30 · **Origem:** [SPEC-021](../specs/SPEC-021-revisao-no-celular-pwa.md)
+**Status:** aceito, substituído em parte pelo [ADR-027](ADR-027-casca-offline-e-trava-pela-base-na-fila-offline.md) (itens 2, 4 e 6) · **Data:** 2026-11-30 · **Origem:** [SPEC-021](../specs/SPEC-021-revisao-no-celular-pwa.md)
 
 ## Contexto
 O dono quer revisar cartões no celular, inclusive sem conexão (ônibus, metrô), com o Gabarita instalado na tela inicial. A aplicação é Next.js 16 (App Router), renderizada no servidor, com sessão do Supabase em cookies (`@supabase/ssr`), `proxy.ts` que barra quem não tem sessão e RLS como única autorização (ADR-005). Não há cliente do Supabase no navegador. O ADR-001 descartou IndexedDB como **armazenamento principal**; aqui ele seria só um cache temporário.
