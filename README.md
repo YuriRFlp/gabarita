@@ -23,8 +23,18 @@ Fundação da aplicação concluída ([SPEC-001](docs/specs/SPEC-001-fundacao-da
 | Configurações: concurso-alvo, edital publicado, tema e pesos dos concursos na prioridade dos assuntos | ✅ SPEC-005 |
 | Banco de questões (módulo 02): prática por assunto, resultados externos, cobertura e carga por script local | ✅ SPEC-006 e SPEC-022 |
 | Revisão espaçada (módulo 03): cartões dos erros e fila diária em `/review` com FSRS | ✅ SPEC-023 |
-| Revisão no celular: app instalável (PWA) e revisão sem conexão | ✅ SPEC-021 (falta implantar) |
+| Revisão no celular: app instalável (PWA) e revisão sem conexão | ✅ SPEC-021 |
 | Demais módulos do MVP | ⏳ próximas specs |
+
+## Conta de demonstração
+
+Para conhecer as telas, acesse <https://gabarita-three.vercel.app> e entre com:
+
+| E-mail | Senha |
+|---|---|
+| `test@gabarita.local` | `Teste@123456` |
+
+É uma conta compartilhada: o que um visitante registra, os outros veem. Não guarde nela nada pessoal.
 
 ## Estrutura do repositório
 

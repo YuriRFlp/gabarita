@@ -8,6 +8,7 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/). Data
 - Testes unitários e de componente instáveis com a máquina sem memória: três falharam numa rodada de 2026-12-14 (nomes não capturados) e passaram na seguinte; `ExternalResultForm.test.tsx` (foco no aviso de erro) já havia falhado uma vez sob cobertura (observado na SPEC-023).
 
 ### Alterado
+- Avisos (`gb-notice`) passam a ter folga própria acima e abaixo, para não encostarem em botões e entre si.
 - "Sair" com revisões não enviadas (SPEC-021, Emenda 1): antes de apagar os dados do aparelho, tenta enviar as revisões feitas sem conexão (até 10 s, mostrando "Enviando revisões…"); se sobrar alguma, pergunta "Sair sem enviar as revisões?" dizendo quantas serão perdidas e por quê, e "Cancelar" (ou Esc) mantém a sessão e os dados. Componente `ConfirmDialog` no design system (`<dialog>` nativo, classes `gb-dialog`), entrada `src/modules/review/client.ts` e `sendEvents` com sinal de cancelamento.
 - Filtro padrão da prática (SPEC-006, Emenda 3): sem edital publicado, entram todas as bancas.
 
