@@ -12,6 +12,11 @@ export class HomePage {
   /** The theme toggle lives only in Settings > Aparência (ADR-012); the shell must never have one. */
   readonly themeGroup: Locator;
   readonly logoutButton: Locator;
+  /** "Sair" while it sends what was reviewed offline (SPEC-021 § 10). */
+  readonly sendingButton: Locator;
+  readonly leaveDialog: Locator;
+  readonly cancelLeaveButton: Locator;
+  readonly confirmLeaveButton: Locator;
 
   constructor(readonly page: Page) {
     this.heading = page.getByRole('heading', { level: 1, name: 'Início' });
@@ -23,7 +28,12 @@ export class HomePage {
       .getByRole('navigation', { name: 'Preferências' })
       .getByRole('link', { name: 'Configurações' });
     this.themeGroup = page.getByRole('group', { name: 'Tema' });
-    this.logoutButton = page.getByRole('button', { name: 'Sair' });
+    // Exact: the confirmation has a "Sair e apagar" button of its own.
+    this.logoutButton = page.getByRole('button', { name: 'Sair', exact: true });
+    this.sendingButton = page.getByRole('button', { name: 'Enviando revisões…' });
+    this.leaveDialog = page.getByRole('dialog', { name: 'Sair sem enviar as revisões?' });
+    this.cancelLeaveButton = this.leaveDialog.getByRole('button', { name: 'Cancelar' });
+    this.confirmLeaveButton = this.leaveDialog.getByRole('button', { name: 'Sair e apagar' });
   }
 
   async open() {
@@ -67,9 +77,14 @@ export class HomePage {
     }).toPass();
   }
 
-  async logout() {
+  /** Presses "Sair" without waiting for where it leads. */
+  async pressLogout() {
     await this.openMenuIfPresent();
     await this.logoutButton.click();
+  }
+
+  async logout() {
+    await this.pressLogout();
     await this.page.waitForURL('**/login');
   }
 }

@@ -1,8 +1,10 @@
 # SPEC-021 — Revisão no celular como PWA, com fila offline
 
-**Status:** concluida · **Criada:** 2026-11-30 · **Atualizada:** 2026-12-16
+**Status:** concluida · **Emenda 1 (§ 10):** aprovada em 2026-12-16 · **Criada:** 2026-11-30 · **Atualizada:** 2026-12-16
 **Módulo:** `src/app/manifest.ts`, `public/sw.js`, `src/app/(app)/review/offline`, `src/app/api/review`, `src/modules/review` (retrato, fila local, sincronização), `src/modules/questions` (`client.ts`), `src/modules/auth` (acesso às rotas e saída), `src/proxy.ts`, `next.config.ts` · **ADRs relacionados:** ADR-001, ADR-003, ADR-010, ADR-014, ADR-021, [ADR-024](../adr/ADR-024-pwa-com-offline-so-da-fila-de-revisao.md) (aceito), [ADR-027](../adr/ADR-027-casca-offline-e-trava-pela-base-na-fila-offline.md) (aceito; substitui em parte o ADR-024)
 
+> **Emenda 1 (aprovada em 2026-12-16, § 10):** "Sair" com revisões não enviadas tenta enviá-las e, se sobrar alguma, pede confirmação antes de apagar. Prevalece sobre o CA-16 e a § 7 no que disserem o contrário.
+>
 > **Revisão de 2026-12-15.** A versão aprovada em 2026-11-30 foi escrita antes do módulo 3. Esta revisão a ajusta ao que a SPEC-023 entregou (PR #20): reaproveita `apply_review_events` sem migração, reproduz no cliente a regra real da fila pelo domínio, separa a casca offline da `/review` com dado pessoal e corrige rotas, proxy e cabeçalhos. Contrato e escopo mudaram (ADR-027, rotas, estados da sincronização, `questions/client.ts`), por isso a spec volta a `rascunho` para nova aprovação. Mudanças na § 9 e divergências na § 8.
 
 ## 1. Objetivo
@@ -31,7 +33,7 @@ Instalar o Gabarita na tela inicial do celular e revisar a fila de cartões sem 
 - **Sincronização** `POST /api/review/sync`: idempotente, eventos do mesmo cartão em ordem de `reviewedAt`, conflito pela regra da Q5, resultado por evento; disparada ao abrir `/review` ou `/review/offline` com rede, no evento `online` e pelo botão "Enviar agora".
 - **Acesso:** `/sw.js` e `/manifest.webmanifest` fora do `matcher` do `proxy.ts`; `decideAccess` com a decisão `unauthorized` (401) para `/api/*` sem sessão, fora de `OPEN_ROUTES`.
 - **Cabeçalhos** de `/sw.js` no `next.config.ts`, além dos `SECURITY_HEADERS` globais.
-- **Limpeza:** "Sair" apaga o IndexedDB e os caches `gabarita-*` antes de encerrar a sessão; retrato e pendentes de outro `userId` são apagados ao abrir.
+- **Limpeza:** "Sair" apaga o IndexedDB e os caches `gabarita-*` antes de encerrar a sessão; retrato e pendentes de outro `userId` são apagados ao abrir. Com revisões não enviadas, vale a Emenda 1 (§ 10).
 - **`src/modules/questions/client.ts`** com as peças da questão seguras para o navegador (ADR-027 item 3, Q7).
 
 **Fora:**
@@ -75,7 +77,7 @@ Instante de referência: **`now` = 2026-12-15 12h00 UTC (09h00 em Brasília)**. 
 | CA-13 | Com sessão, abrir `/review` registra o service worker (escopo `/`), guarda no cache `gabarita-offline-*` o documento `/review/offline` e os arquivos de `/_next/static/` que ele referencia, e grava o retrato no IndexedDB com o `userId`. | E2E (Chromium) |
 | CA-14 | Sem rede (`context.setOffline(true)`): recarregar `/review` ou `/review?card=<id>&reveal=1` leva a `/review/offline`, que mostra o aviso "Sem conexão: revisando o que foi baixado às <hora>." e o primeiro cartão da fila local, o mesmo que a `/review` online mostraria para os mesmos dados; abrir `/topics` sem rede leva a `/review/offline` com "Sem conexão: só a revisão funciona offline." | E2E (Chromium) |
 | CA-15 | Na casca offline, "Mostrar resposta" é um botão que mostra o verso sem rede, com os intervalos de `previewIntervals` no instante do clique; avaliar 3 cartões grava 3 eventos pendentes (`id` uuid, `cardId`, `rating`, `reviewedAt`, `expectedLastReview`) e mostra "3 revisões aguardando envio" com "Enviar agora". Sem nada no retrato: "Nada foi baixado para revisar sem conexão. Abra a Revisão com internet." Retrato todo revisado: "Você revisou tudo o que foi baixado." | E2E (Chromium) · componente |
-| CA-16 | "Sair" apaga o banco IndexedDB `gabarita` e os caches `gabarita-*` antes de encerrar a sessão; entrar com outro usuário e abrir `/review` não mostra nada do anterior (retrato de outro `userId` é apagado) e, se havia pendentes do anterior, mostra "N revisões de outra conta foram descartadas." | E2E · unitário |
+| CA-16 | Quando "Sair" segue adiante (sem revisões não enviadas ou depois da confirmação da Emenda 1, CA-20 a CA-27), apaga o banco IndexedDB `gabarita` e os caches `gabarita-*` antes de encerrar a sessão; entrar com outro usuário e abrir `/review` não mostra nada do anterior (retrato de outro `userId` é apagado) e, se havia pendentes do anterior, mostra "N revisões de outra conta foram descartadas." "Cancelar" na confirmação não apaga nada. *(Redação da Emenda 1; a entregue apagava sem tentar enviar nem perguntar.)* | E2E · unitário |
 | CA-17 | O Cache Storage só contém `/review/offline` e arquivos de `/_next/static/`: depois de navegar por `/review`, `/review?card=<id>&reveal=1`, `/topics`, `/questions` e `/settings` e de sincronizar, não há entrada dessas rotas nem de `/api/*`; o HTML guardado de `/review/offline` não contém o enunciado de nenhum cartão do retrato nem o e-mail do usuário. | E2E (Chromium) |
 | CA-18 | Casca offline acessível: um único `h1` "Revisão"; operável por teclado (Tab até "Mostrar resposta", Enter, foco no título do verso, Tab até a nota, Enter); axe sem violações sérias nos dois temas; 360 px sem rolagem lateral; avisos com texto, não só cor. | E2E |
 | CA-19 | A `/review` online da SPEC-023 não muda: a jornada 3 continua verde, inclusive sem JavaScript (link GET de "Mostrar resposta", formulário por nota, `?rated=1`). | E2E (jornada 3) · componente |
@@ -321,7 +323,7 @@ A SPEC-023 § 5.2 fixou o encaixe: a SPEC-019 acrescenta o teto a `FsrsSettings`
 - **Limite de novos entre aparelhos:** novos introduzidos em outro aparelho depois do retrato não entram na conta offline; o limite de 20 pode ser passado naquele dia. Aceito: o limite é da fila, não uma trava de escrita (SPEC-023).
 - **Relógio do aparelho:** `reviewedAt` vem do celular; adiantado além de 5 minutos é `rejected` (Q8); atrasado só desloca o agendamento.
 - **Casca com retrato de outra conta:** o documento não tem dado pessoal, mas a casca mostra o retrato que estiver no aparelho, sem saber quem está com a sessão. Depois de "Sair" não sobra retrato. Se a sessão expirar sem "Sair" e outra pessoa usar o mesmo navegador, `/review/offline` mostra os cartões da conta anterior até essa pessoa abrir `/review` com rede, quando retrato e pendentes são apagados (CA-16). Envios feitos da casca nesse intervalo vão com a sessão nova e voltam `not_found` pela RLS.
-- **"Sair" com pendentes:** as revisões não enviadas são apagadas sem aviso (CA-16; mantido em 2026-12-16).
+- **"Sair" com pendentes:** na entrega de 2026-12-16, as revisões não enviadas eram apagadas sem aviso. Pela Emenda 1 (§ 10), "Sair" tenta enviá-las e só apaga o que sobrar depois de uma confirmação que diz quantas serão perdidas; "Cancelar" mantém sessão e dados. Risco que continua: quem confirma perde essas revisões de vez (não há lixeira), e o que for avaliado em outra aba enquanto a confirmação está aberta também se perde (§ 10.6).
 - **Casca com dado pessoal:** o HTML de `/review/offline` não pode trazer cartão nem e-mail (CA-17); o tema do momento do download vai junto (aceito).
 - **Fontes offline:** as fontes referenciadas só dentro dos CSS podem faltar no cache; vale a fonte de reserva. Ler os CSS no SW resolveria, ao custo de mais código.
 - **Ciclo de importação** entre `questions` e `review` (SPEC-023 § 5.1): `questions/client.ts` não importa `review`, então não cria ciclo novo.
@@ -373,3 +375,185 @@ A SPEC-023 § 5.2 fixou o encaixe: a SPEC-019 acrescenta o teto a `FsrsSettings`
 | 2026-12-15 | Aprovada pelo dono com a recomendação em Q5 a Q9 e o ADR-027 aceito. Status `aprovada`. |
 | 2026-12-16 | Implementação, status `em-implementacao`. § 5.1 e § 5.2 registram arquivos, exports, contratos e textos criados: `settleSnapshot` e `updateMany` (cartões enviados não voltam à fila offline), `PRACTICE_ROUTE` em `questions/client.ts`, 403 para `POST` sem `Origin`, host por `x-forwarded-host`, 401 em todo `/api` fechado, datas do retrato, marca de limpeza entre abas. § 7: retrato de outra conta na casca e "Sair" com pendentes. Correções da revisão de código: nota offline validada, evento ilegível não derruba a fila, limpeza propagada entre abas. ADR-027 aceito (cabeçalho, § 2, D-3). |
 | 2026-12-16 | Revisão de código aprovada com ressalvas. E2E no código final: 338 passaram, 30 pulados e 1 falhou, o CA-17 no celular, por corrida no teste; corrigida, a jornada 11 passou 3 vezes seguidas (109). Status `concluida`. Pendentes, com o dono: implantação e checklist manual (Android e iOS). |
+| 2026-12-16 | **Emenda 1 (proposta)** pelo `arquiteto`, a pedido do dono: "Sair" com revisões não enviadas tenta enviá-las e, se sobrar alguma, pede confirmação dizendo quantas serão perdidas; "Cancelar" mantém sessão e dados (§ 10, CA-20 a CA-30, Q10 a Q14). CA-16, § 3 (Limpeza) e § 7 ("Sair" com pendentes) reescritos para apontar para a emenda. A spec segue `concluida`; a emenda aguarda aprovação do dono, como as emendas da SPEC-006. Nenhuma migração, nenhum ADR novo (o item 7 do ADR-024 continua valendo: sair ainda apaga os dados do aparelho). |
+| 2026-12-16 | Emenda 1 aprovada pelo dono com as recomendações (Q10 b, Q11 10 s, Q12 a, Q13 a, Q14 a). Status `em-implementacao`. |
+| 2026-12-16 | Emenda 1 implementada: `sendBeforeLogout` e `unsentReviewsWarning` (`review/client.ts`), `readStoredPending`, `sendEvents` com sinal, `LogoutButton` com `beforeLeave` ligado por `src/app/(app)/logout-control.tsx`, `ConfirmDialog` (`gb-dialog` em `design/components.css`), `ref` no `Button`, polyfill de `<dialog>` em `vitest.setup.ts`. Correções da revisão de código: o diálogo vai para o `document.body` por portal (dentro do menu fechado do celular abria invisível e deixava a página inerte); "Cancelar" reabre o menu (`useShellMenu`) para o foco voltar a um "Sair" visível; Esc do diálogo não fecha o menu; sem motivo na confirmação quando o envio não falhou e a sobra veio de outra aba (§ 10.6); tipos `UnsentReason`/`UnsentReviews` declarados em `sync-messages.ts`, sem ciclo de importação; § 10.5 com os arquivos reais. |
+| 2026-12-16 | Emenda 1 revisada e aprovada pelo `revisor-codigo`; status `concluida`. |
+
+## 10. Emenda 1 — "Sair" com revisões não enviadas (2026-12-16)
+
+> **Status da emenda:** aprovada pelo dono em 2026-12-16, com as recomendações de Q10 a Q14 (redigida pelo `arquiteto`). As seções 1 a 9 continuam valendo como entregues; a emenda prevalece sobre o CA-16 (já reescrito) e sobre a § 5.1, linha `LogoutButton.tsx` ("apaga IndexedDB e caches e só então envia o formulário"). Os critérios novos começam em CA-20.
+
+### 10.1 Motivo
+Na entrega, "Sair" chama `clearOfflineData` e encerra a sessão: as revisões feitas sem conexão e ainda não enviadas somem sem aviso. O dono pediu: com pendentes, tentar enviar primeiro; se sobrar alguma (sem rede, erro, sessão expirada), pedir confirmação dizendo quantas serão perdidas; "Cancelar" mantém a sessão e os dados; sem pendentes, sair como hoje.
+
+É emenda, não spec nova: muda um comportamento da mesma funcionalidade, reaproveita o envio que já existe (`sendEvents`, `settlePending`, `settle`) e não toca banco, rotas nem regra de agendamento.
+
+### 10.2 Regras de origem
+| Regra | Origem | Interpretação |
+|---|---|---|
+| Sair apaga os dados offline do aparelho | ADR-024 item 7; CA-16 | Continua: o que muda é o que acontece **antes** de apagar. Não contradiz o ADR, por isso não há ADR novo. |
+| Envio idempotente, em lotes de 200, em ordem de `reviewedAt`, parando na primeira falha | CA-10, CA-11; `sync-client.ts` (`sendEvents`) | O envio do "Sair" é o mesmo `sendEvents`. Um evento que talvez tenha chegado ao servidor (resposta perdida, envio interrompido) e é reenviado depois volta `already_applied`. |
+| Status final (`applied`, `already_applied`, `stale`, `not_found`, `removed`, `rejected`) sai da fila; sem resposta (rede, 401, 503) fica | CA-7, CA-12; `offline-queue.ts` (`settle`) | **Não enviada** = evento que continua na fila depois de `settle`. Os de status final não contam: reenviar não muda a resposta. |
+| Pendentes de outro `userId` são descartados | Q4 (a); CA-16 | Para o "Sair", ver Q10. |
+| "Sair" e respostas a caminho | § 5.2 (`watchOfflineClearing`) | Se outra aba saiu durante o envio, nada é regravado. |
+| Mobile-first, AA, sem JavaScript funcional | doc 06 § Interface; doc 05 | Sem JavaScript não há dado offline (o service worker e a fila exigem JavaScript); o formulário posta direto, como hoje. |
+| Fronteiras de camadas | doc 06 § Regras de dependência; ADR-027 item 3; `eslint.config.mjs` | `auth` não importa `review`. A composição fica na camada `app`, que liga o `LogoutButton` de `auth` à verificação exportada por `@/modules/review/client`. |
+
+### 10.3 Comportamento
+1. Toque em "Sair" (JavaScript ativo). O `LogoutButton` impede o envio do formulário e chama a verificação recebida por propriedade.
+2. A verificação lê a fila guardada. **Vazia, inexistente ou ilegível:** responde "nada a perder" sem nenhuma requisição, e a saída segue como hoje (CA-16).
+3. **Com eventos:** o botão passa a "Enviando revisões…" (desabilitado, `aria-busy`), e a fila vai a `POST /api/review/sync` por `sendEvents`, com prazo total de [10 s] (Q11) por `AbortController`. As respostas são gravadas por `settlePending` (tira da fila e leva ao retrato, como no envio normal).
+4. **Nada sobrou na fila:** sai sem perguntar (apaga e encerra).
+5. **Sobrou:** abre a confirmação com a quantidade que sobrou e o motivo (sem conexão ou erro; sessão expirada; prazo esgotado). "Cancelar" (ou Esc) fecha, devolve o foco a "Sair" e não apaga nada; a sessão continua. "Sair e apagar" segue a saída de hoje.
+6. **Outra aba saiu durante o envio** (`watchOfflineClearing`): não grava resultado e sai sem perguntar (a sessão e os dados já se foram).
+7. **Falha inesperada na verificação** (rejeição): sai como hoje e registra no console. Sair é mais importante que conservar a fila, e uma fila que não se lê também não se envia.
+
+### 10.4 Critérios de aceite
+| # | Dado / Quando / Então | Teste |
+|---|---|---|
+| CA-20 | Dado um aparelho sem fila guardada (banco `gabarita` inexistente, fila vazia ou de leitura impossível), quando toca "Sair", então não há `POST /api/review/sync` nem confirmação, o botão não mostra "Enviando revisões…", os dados são apagados e a sessão termina (CA-16). | componente (`unsent-reviews`, `LogoutButton`) · E2E |
+| CA-21 | Dado 3 revisões pendentes e rede, quando toca "Sair", então o botão mostra "Enviando revisões…" desabilitado com `aria-busy="true"`, os 3 eventos vão num `POST`, `review_logs` ganha as 3 linhas com os mesmos `id`, não aparece confirmação e a sessão termina com IndexedDB e caches `gabarita-*` apagados. | E2E (jornada 11) · componente |
+| CA-22 | Dado 2 pendentes e o envio sem sucesso (rede caída ou `POST` respondendo 503), quando toca "Sair", então abre um diálogo modal (`role="dialog"`, `aria-modal`, título por `aria-labelledby`, texto por `aria-describedby`) com o título "Sair sem enviar as revisões?", o texto "2 revisões feitas neste aparelho ainda não foram enviadas e serão apagadas se você sair. Não foi possível enviá-las agora; cancele para tentar de novo com internet." e os botões "Cancelar" (com o foco inicial) e "Sair e apagar"; até a escolha, nada foi apagado e a sessão continua. Com 1: "1 revisão feita neste aparelho ainda não foi enviada e será apagada se você sair. Não foi possível enviá-la agora; cancele para tentar de novo com internet." | componente · E2E (503 por `page.route`) |
+| CA-23 | Dado pendentes e o `POST` respondendo 401 (sessão expirada), quando toca "Sair", então a confirmação diz "N revisões feitas neste aparelho ainda não foram enviadas e serão apagadas se você sair. Sua sessão expirou; cancele e entre de novo para enviá-las." (singular: "…enviá-la."). | componente |
+| CA-24 | Dado 250 pendentes, o primeiro lote (200) respondido e o segundo com 503, quando toca "Sair", então os 200 respondidos saem da fila (e os aplicados avançam no retrato, § 5.2) e a confirmação conta **50**; "Cancelar" deixa exatamente esses 50 na fila. Dado um lote com 1 `applied`, 1 `already_applied`, 1 `stale`, 1 `removed`, 1 `rejected` e 1 `not_found`, quando toca "Sair", então nenhum conta como não enviado e a saída segue sem confirmação (Q12). | componente (`unsent-reviews` com IndexedDB falso e `fetch` falso) |
+| CA-25 | Dado pendentes e um `POST` que não responde, quando toca "Sair", então aos [10 s] (Q11) a requisição é abortada e a confirmação conta todos os eventos sem resposta, com o motivo "O envio não terminou a tempo; cancele para tentar de novo com internet."; se o servidor tiver gravado o lote, "Cancelar" e um novo envio devolvem `already_applied`, sem linha duplicada. | componente (relógio falso) · integração (reenvio, já coberto pelo CA-10) |
+| CA-26 | Dado a confirmação aberta, quando escolhe "Cancelar" ou aperta Esc, então o diálogo fecha, o foco volta a "Sair", `clearOfflineData` e `logout` não são chamados, IndexedDB e caches continuam iguais, `/review` mostra "N revisões aguardando envio" e um novo toque em "Sair" refaz o fluxo desde o envio. Quando escolhe "Sair e apagar", então `clearOfflineData` e depois `logout` são chamados uma vez cada, nessa ordem. | componente · E2E |
+| CA-27 | Dado o fluxo em andamento (enviando, confirmação aberta ou saindo), quando toca "Sair" de novo, aperta Enter de novo ou toca duas vezes seguidas, então há um único envio, uma única confirmação e uma única chamada de `logout`. | componente |
+| CA-28 | Dado uma verificação que rejeita (erro inesperado), quando toca "Sair", então a saída segue como hoje (apaga e encerra) e o erro vai ao console. Dado o `LogoutButton` sem a propriedade de verificação, então o comportamento é o de hoje. Dado o JavaScript desligado, então o formulário posta direto e a sessão termina (sem dado offline a perder). | componente · E2E (sem JavaScript, jornada 1 ou 11) |
+| CA-29 | Dado a fila guardada de outra conta (A) e a sessão de B, quando B toca "Sair", então (pela recomendação da Q10) os eventos vão com a sessão de B, voltam `not_found` pela RLS, saem da fila e a saída segue sem confirmação; nada é gravado em `review_logs`. Dado outra aba que sai durante o envio, então o resultado não é gravado e a saída segue sem confirmação. | componente · integração (`not_found` alheio já coberto pelo CA-8 e pelos testes da rota) |
+| CA-30 | A confirmação passa no axe sem violações sérias nos dois temas, cabe em 360 px sem rolagem lateral, prende o Tab dentro do diálogo enquanto aberto e comunica a perda por texto (não só por cor). | E2E (jornada 11) · componente |
+
+### 10.5 Design técnico
+**Composição (sem `auth` → `review`).** O `LogoutButton` ganha uma propriedade opcional de verificação, genérica (não fala de revisão). `review` exporta, por `@/modules/review/client` (segunda entrada pública, ADR-027 item 3, regra `CLIENT_ENTRY` do ESLint), uma função com a mesma forma. Um componente de cliente novo na camada `app` liga as duas, porque o `layout.tsx` do grupo `(app)` é de servidor e não pode passar função como propriedade. O `index.ts` de `review` não serve aqui: puxa código de servidor e quebraria o build de um componente de cliente (a mesma razão da Q7).
+
+O `layout.tsx` também é renderizado dentro da casca `/review/offline` guardada no cache, por isso **o `userId` não vai para a propriedade** (seria dado pessoal no HTML guardado, CA-17, e ficaria velho depois de uma troca de conta). A verificação usa o dono gravado na própria fila.
+
+| Camada | Arquivo | Criar/Alterar | Responsabilidade |
+|---|---|---|---|
+| components (review) | `src/modules/review/components/unsent-reviews.ts` (+ teste) | Criar | `sendBeforeLogout`: lê a fila guardada, envia com prazo, grava as respostas, devolve o que sobrou e o motivo; `unsentReviewsWarning`: monta os textos para o `LogoutButton` |
+| components (review) | `src/modules/review/components/sync-client.ts` (+ teste) | Alterar | `sendEvents(events, { signal })`: abortado conta como falha `unavailable` e para no lote em curso |
+| components (review) | `src/modules/review/components/offline-store.ts` (+ teste) | Alterar | `readStoredPending()`: a fila como está, com o dono, sem filtrar por `userId` |
+| components (review) | `src/modules/review/components/sync-messages.ts` (+ teste) | Alterar | Textos da § 10.7 (singular e plural) |
+| módulo (review) | `src/modules/review/client.ts` | Criar | Exporta `unsentReviewsWarning` (e nada de servidor) |
+| components (auth) | `src/modules/auth/components/LogoutButton.tsx` (+ teste) | Alterar | Propriedade `beforeLeave`; estados `idle`, `checking`, `confirming`, `leaving`; trava de duplo toque; `ConfirmDialog` |
+| módulo (auth) | `src/modules/auth/index.ts` | Alterar | Exporta os tipos `LeaveCheck` e `LeaveWarning` |
+| shared | `src/shared/ui/ConfirmDialog.tsx` (+ teste), `src/shared/ui/index.ts`, estilos `gb-dialog` em `design/components.css` (importado por `src/shared/ui/styles/global.css`, como os demais componentes) | Criar/Alterar | Diálogo de confirmação com `<dialog>` nativo e `showModal()` (Q14), tokens do doc 05; renderizado por `createPortal` em `document.body` (fora do menu do celular, que fica `display: none` fechado) |
+| shared | `src/shared/ui/Button.tsx` | Alterar | Propriedade `ref` (foco inicial em "Cancelar") |
+| shared | `src/shared/ui/Shell.tsx` | Alterar | `useShellMenu().reveal()`: reabre o menu do celular para "Sair" receber o foco depois de "Cancelar" (CA-26) |
+| testes | `vitest.setup.ts` | Alterar | Polyfill de `showModal()` e `close()`, que o jsdom não implementa |
+| app | `src/app/(app)/logout-control.tsx` | Criar | `'use client'`: `<LogoutButton beforeLeave={unsentReviewsWarning} />` |
+| app | `src/app/(app)/layout.tsx` | Alterar | `actions={<LogoutControl />}` |
+| testes | `tests/e2e/journey-11-offline-review.spec.ts`, `tests/e2e/pages/` (objeto da casca com a confirmação) | Alterar | CA-20 a CA-22, CA-26, CA-28, CA-30 |
+| domain, data, actions, banco, rotas, `sw.js` | — | — | Nenhuma mudança: "não enviada" já é o que `settle` deixa na fila |
+
+**Contratos:**
+```ts
+// auth/components/LogoutButton.tsx (types re-exported by auth/index.ts)
+/** What the user must accept before leaving. */
+export type LeaveWarning = {
+  title: string; description: string; confirmLabel: string; cancelLabel: string;
+};
+/**
+ * Runs before the session ends. Resolves to null when nothing would be lost. `busy` changes the
+ * button label while the check does slow work.
+ */
+export type LeaveCheck = (report: { busy: (label: string) => void }) => Promise<LeaveWarning | null>;
+export function LogoutButton(props: { beforeLeave?: LeaveCheck }): React.JSX.Element;
+
+// review/components/unsent-reviews.ts
+export const LOGOUT_SYNC_TIMEOUT_MS = 10_000; // Q11
+// Types declared in sync-messages.ts and re-exported here, so the two files do not import each other.
+export type UnsentReason = 'unavailable' | 'unauthenticated' | 'timeout';
+// null: the send had no failure, and what is left came in from another tab meanwhile.
+export type UnsentReviews = { count: number; reason: UnsentReason | null };
+/** Never rejects; null when the queue is empty, unreadable, fully answered or cleared meanwhile. */
+export function sendBeforeLogout(options?: {
+  timeoutMs?: number; onSending?: () => void;
+}): Promise<UnsentReviews | null>;
+/** Same shape as auth's LeaveCheck, without importing auth. */
+export function unsentReviewsWarning(report: { busy: (label: string) => void }): Promise<{
+  title: string; description: string; confirmLabel: string; cancelLabel: string;
+} | null>;
+
+// review/components/sync-client.ts
+export function sendEvents(
+  events: ReadonlyArray<PendingReview>, options?: { signal?: AbortSignal },
+): Promise<{ results: SyncResponse['results']; failure: SyncFailureReason | null }>;
+
+// review/components/offline-store.ts
+export function readStoredPending(): Promise<StoredPendingQueue | null>;
+
+// shared/ui/ConfirmDialog.tsx
+export function ConfirmDialog(props: {
+  open: boolean; title: string; description: string; confirmLabel: string; cancelLabel: string;
+  onConfirm: () => void; onCancel: () => void;
+}): React.JSX.Element;
+```
+
+**Fluxo de `sendBeforeLogout`:** `watchOfflineClearing()` → `readStoredPending()` (falha ou `null` → `null`) → sem eventos → `null` → `onSending()` → `sendEvents(eventos, { signal })` com `AbortController` e `setTimeout(timeoutMs)` → se `cleared()` → `null` → `settlePending(dono da fila, results)`; se gravar falhar, a contagem sai de `settle(eventos, results)` em memória → `queue.length === 0` → `null`; senão `{ count, reason }`, com `reason = 'timeout'` se o sinal abortou, `'unauthenticated'` para 401, `'unavailable'` para as demais falhas e `null` quando o envio não falhou e a sobra veio de outra aba. Não há `router.refresh()` nem novo retrato: a página vai embora.
+
+**Fluxo do `LogoutButton`:** `onSubmit` com estado `idle` → `preventDefault` → `checking` → `beforeLeave({ busy })` → `null` → `leaving`: `clearOfflineData()` (falha registrada, segue) e `requestSubmit()` liberado uma vez (o `useRef` de hoje); `LeaveWarning` → `confirming` com `ConfirmDialog`; "Cancelar" → `idle` e foco em "Sair"; "Sair e apagar" → `leaving`. Rejeição de `beforeLeave` → `leaving`. Qualquer `submit` fora de `idle` é ignorado (CA-27). Sem `beforeLeave`, vai direto a `leaving`.
+
+**Estados da interface:**
+| Estado | Botão | Diálogo |
+|---|---|---|
+| `idle` | "Sair" | fechado |
+| `checking` sem envio (leitura do IndexedDB, milissegundos) | "Sair", desabilitado, `aria-busy` | fechado |
+| `checking` enviando | "Enviando revisões…", desabilitado, `aria-busy` | fechado |
+| `confirming` | "Sair", desabilitado (atrás do modal) | aberto, foco em "Cancelar" |
+| `leaving` | "Sair", desabilitado | fechado |
+
+### 10.6 Casos de borda
+- **Lote parcial:** `sendEvents` para na primeira falha; o que foi respondido sai da fila e o resto é contado (CA-24).
+- **Status final** (`stale`, `removed`, `rejected`, `not_found`): já saíram da fila, não serão reenviados e não contam; a saída não para para avisar (Q12).
+- **Outra conta** na fila: Q10; recomendação no CA-29.
+- **Envio lento ou travado:** prazo de [10 s] (Q11); o abortado pode ter sido gravado, e a idempotência cobre o reenvio depois de "Cancelar" (CA-25).
+- **Duplo toque, Enter repetido:** estado único no `LogoutButton` (CA-27).
+- **Envio de fundo ao mesmo tempo** (`usePendingSync` em `/review` ou na casca): dois envios dos mesmos eventos se resolvem pela idempotência (`already_applied`) e `settle` ignora id já tirado da fila.
+- **Avaliação em outra aba durante o envio:** o envio não falhou, mas a fila não ficou vazia. A confirmação diz só a quantidade, sem motivo (`reason: null`): "Não foi possível enviá-las agora" seria falso.
+- **Menu do celular fechado durante o envio** (botão Menu, link ou Esc): o diálogo vai para o `document.body` e aparece mesmo assim; "Cancelar" reabre o menu e devolve o foco a "Sair", visível (CA-26).
+- **Avaliação em outra aba com a confirmação aberta:** a contagem é a do momento em que o diálogo abriu; "Sair e apagar" apaga também o que entrou depois. Aceito: a janela é pequena e exige duas abas (§ 7).
+- **Outra aba sai durante o envio:** `watchOfflineClearing`, sai sem perguntar (CA-29).
+- **Sem JavaScript:** formulário posta direto; não há fila sem JavaScript (CA-28).
+- **IndexedDB indisponível** (navegação privada, cota): leitura falha → sai como hoje (CA-20).
+- **Sem rede depois de "Sair e apagar":** os dados são apagados, mas a Server Action `logout` não chega ao servidor e a sessão não termina. Já acontecia na entrega (sem confirmação); ver Q13.
+
+### 10.7 Textos da interface
+| Situação | Texto |
+|---|---|
+| Botão durante o envio | "Enviando revisões…" |
+| Título da confirmação | "Sair sem enviar as revisões?" |
+| Quantidade (plural / singular) | "N revisões feitas neste aparelho ainda não foram enviadas e serão apagadas se você sair." / "1 revisão feita neste aparelho ainda não foi enviada e será apagada se você sair." |
+| Motivo: sem conexão ou erro | "Não foi possível enviá-las agora; cancele para tentar de novo com internet." (singular "enviá-la") |
+| Motivo: sessão expirada | "Sua sessão expirou; cancele e entre de novo para enviá-las." (singular "enviá-la") |
+| Motivo: prazo | "O envio não terminou a tempo; cancele para tentar de novo com internet." |
+| Botões | "Cancelar" e "Sair e apagar" |
+
+A descrição do diálogo é a quantidade seguida do motivo, numa só região ligada por `aria-describedby`. "Sair e apagar" usa a variante `secondary` do `Button` e "Cancelar" a `primary`: não há variante de perigo no design system, e o texto já diz a consequência.
+
+### 10.8 Plano de testes
+| Nível | O que cobre | Critérios |
+|---|---|---|
+| Componente | `LogoutButton` com verificação falsa (nada a perder, aviso, rejeição, ausente, duplo toque, Esc, foco, ordem `clear` → `logout`); `ConfirmDialog` (papéis, rótulos, foco inicial, Esc, foco de volta); `unsent-reviews` com `fake-idb` e `fetch` falso (vazio sem requisição, todos aplicados, 503, rede caída, 401, 250 com o 2º lote falhando, status finais, fila de outra conta, relógio falso para o prazo, limpeza em outra aba); `sendEvents` com sinal abortado; `readStoredPending`; textos no singular e no plural | CA-20 a CA-29 |
+| Integração | Nada novo: reenvio idempotente (CA-10) e `not_found` alheio (CA-8 e testes da rota) já cobertos | CA-25, CA-29 |
+| E2E (Chromium) | **Jornada 11:** revisar 2 offline, reconectar com `/api/review/sync` respondendo 503 por `page.route`, "Sair" → confirmação com "2 revisões…", "Cancelar" → sessão ativa e "2 revisões aguardando envio"; "Sair" → "Sair e apagar" → login, IndexedDB e caches vazios, nenhuma linha nova em `review_logs`; com rede normal, "Sair" envia, não pergunta e as linhas existem; axe nos dois temas e 360 px com o diálogo aberto; "Sair" sem JavaScript | CA-20 a CA-22, CA-26, CA-28, CA-30 |
+| pgTAP | Nenhum | — |
+
+### 10.9 Mudanças propostas nos docs (só depois da aprovação)
+- **Doc 02, § Segurança:** "Sair da conta apaga os dados offline do aparelho; antes, tenta enviar as revisões pendentes e, se sobrar alguma, pede confirmação."
+- **Doc 04, § Revisão (FSRS):** "Ao sair da conta com revisões feitas sem conexão ainda não enviadas, o Gabarita tenta enviá-las; o que não puder ser enviado só é apagado depois de o dono confirmar."
+- **Doc 05:** padrão do diálogo de confirmação (Q14).
+- **Doc 07:** casos da jornada 11 da § 10.8 e casos-limite do "Sair" (lote parcial, prazo, duplo toque).
+- **Doc 08:** revisão não enviada → unsent review.
+
+### 10.10 Perguntas em aberto da emenda
+Nenhuma bloqueia a implementação se valer a recomendação; a emenda precisa da aprovação do dono.
+
+| # | Pergunta | Opções | Recomendação | Bloqueia? |
+|---|---|---|---|---|
+| Q10 | Fila guardada de outra conta (sessão expirou, outra pessoa entrou e não abriu `/review`) quando a conta atual toca "Sair" | (a) não enviar nem contar, e apagar ao sair; exige saber o dono da sessão no navegador (campo `ownerId` no `POST` com resposta 409, ou rota de sessão nova); (b) enviar com a sessão atual: a RLS devolve `not_found`, os eventos saem da fila e a saída segue sem perguntar; (c) contar à parte na confirmação ("N revisões de outra conta…") | **(b)**: o resultado é o mesmo da Q4 (a), descartar, sem mudar contrato de rota nem pôr o `userId` no HTML da casca; nada é gravado na conta errada. Custo: requisições inúteis, e quem sai não fica sabendo do descarte | Não |
+| Q11 | Prazo do envio antes de sair | 5 s, 10 s, 20 s | **10 s**: cobre até 200 eventos numa rede móvel ruim sem prender demais quem quer sair; o restante vai para a confirmação | Não |
+| Q12 | Revisões ignoradas no envio do "Sair" (`stale`, `removed`, `rejected`, `not_found`) | (a) não avisar; (b) incluir as frases do CA-12 na confirmação, quando ela aparecer; (c) sempre parar para avisar antes de sair | **(a)**: são respostas finais do servidor, nada que a pessoa faça muda o resultado, e sair não as perde; (c) acrescenta um passo à saída sem escolha real | Não |
+| Q13 | Sem rede, "Sair e apagar" apaga os dados mas a sessão não termina (a Server Action não chega ao servidor); isso já ocorria na entrega | (a) fora desta emenda: registrar, conferir no E2E o que a tela mostra e tratar numa correção própria se ela quebrar; (b) nesta emenda: sem rede, a confirmação avisa que a sessão só termina com internet e desabilita "Sair e apagar"; (c) nesta emenda: apagar os dados e esperar a rede para concluir a saída | **(a)**: o pedido é não perder revisões sem aviso, e isso a emenda resolve; a saída sem rede é outro problema, que existe hoje com ou sem pendentes | Não |
+| Q14 | Forma da confirmação | (a) `ConfirmDialog` em `src/shared/ui` com `<dialog>` nativo (modal, foco preso, Esc), no design system; (b) `window.confirm` do navegador | **(a)**: texto e foco sob controle ("Cancelar" como padrão), mesma aparência nos dois temas, testável com axe; (b) não tem custo, mas no app instalado do iOS fica fora da identidade e não permite escolher o botão padrão | Não |

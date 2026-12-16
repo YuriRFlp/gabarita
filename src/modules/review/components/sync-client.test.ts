@@ -70,6 +70,41 @@ describe('sendEvents (CA-11)', () => {
   });
 });
 
+describe('sendEvents with a signal (SPEC-021 CA-25)', () => {
+  it('passes the signal to fetch and stops at the batch it aborts', async () => {
+    const controller = new AbortController();
+    const fetcher = vi.fn(async (url: string, init: RequestInit) => {
+      controller.abort();
+      return init.signal?.aborted
+        ? Promise.reject(new DOMException('aborted', 'AbortError'))
+        : applyAll(url, init);
+    });
+    vi.stubGlobal('fetch', fetcher);
+
+    const sent = await sendEvents(events(201), { signal: controller.signal });
+
+    expect(sent).toEqual({ results: [], failure: 'unavailable' });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0]?.[1].signal).toBe(controller.signal);
+  });
+
+  it('keeps the answered batches and sends nothing more once aborted', async () => {
+    const controller = new AbortController();
+    const fetcher = vi.fn(async (url: string, init: RequestInit) => {
+      const response = applyAll(url, init);
+      controller.abort();
+      return response;
+    });
+    vi.stubGlobal('fetch', fetcher);
+
+    const sent = await sendEvents(events(201), { signal: controller.signal });
+
+    expect(sent.failure).toBe('unavailable');
+    expect(sent.results).toHaveLength(200);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('fetchSnapshot', () => {
   it('returns the validated snapshot', async () => {
     vi.stubGlobal('fetch', async () => Response.json(makeSnapshot(1)));

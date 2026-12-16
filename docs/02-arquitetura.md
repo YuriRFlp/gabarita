@@ -61,5 +61,5 @@ Cada interação fica registrada em `ai_requests`, com prompt, resposta bruta e 
 - **Chaves de API** nunca no front-end nem no repositório; apenas em variável de ambiente do servidor.
 - **RLS** ativa em todas as tabelas (ver ADR-014, que substitui o ADR-005).
 - **Rotas `/api/*`:** sem sessão respondem 401 em JSON, sem redirecionar para o login (exceto as de `OPEN_ROUTES`). As de `/api/review/*` usam `Cache-Control: no-store`; o `POST` recusa `Origin` ausente ou de outro site (403) e tipo que não seja `application/json` (415).
-- **Dados no aparelho:** só o retrato e as revisões pendentes, no IndexedDB. Sair da conta apaga o IndexedDB e os caches `gabarita-*` antes de encerrar a sessão, inclusive pendentes ainda não enviados; dados de outra conta são apagados ao abrir a revisão com rede.
+- **Dados no aparelho:** só o retrato e as revisões pendentes, no IndexedDB. Sair da conta apaga os dados offline do aparelho (IndexedDB e caches `gabarita-*`) antes de encerrar a sessão; antes, tenta enviar as revisões pendentes e, se sobrar alguma, pede confirmação (SPEC-021, Emenda 1). Dados de outra conta são apagados ao abrir a revisão com rede.
 - **Senha do banco** usada só na sessão do terminal, por scripts locais (migração, backup e carga do banco de questões, ADR-008 e ADR-026). A chave `service_role` do Supabase não é usada, na aplicação nem nos scripts.

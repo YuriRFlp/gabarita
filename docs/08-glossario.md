@@ -45,6 +45,7 @@ Tradução fixa dos termos usados no código, no banco e no design system (ADR-0
 | reaplicar pendentes | replay (`replayPendingReviews`) | Recalcula no aparelho, só para a tela, o estado dos cartões do retrato com as revisões pendentes |
 | fila offline | offline review queue (`buildOfflineReviewQueue`) | `buildReviewQueue` sobre os cartões reaplicados |
 | sincronização | sync (`reconcileReviewEvents`, `SyncPlan`, rota `/api/review/sync`) | Envio das revisões pendentes ao servidor, que decide o status de cada uma (`SyncStatus`) |
+| revisão não enviada | unsent review (`UnsentReviews`, `sendBeforeLogout`) | Pendente que continua na fila depois do envio feito ao tocar "Sair" (sem rede, erro, sessão expirada ou prazo esgotado); só é apagada com a confirmação do dono (SPEC-021, Emenda 1) |
 | revisão ignorada | ignored review | Pendente retirada da fila sem gravar: `stale` (avaliada em outro lugar), `removed` (saiu da revisão), `rejected` (relógio adiantado), `not_found` |
 | tolerância do relógio adiantado | future tolerance (`FUTURE_TOLERANCE_MINUTES`) | `reviewedAt` mais de 5 min depois do `now` do servidor é `rejected` |
 | service worker | service worker (`public/sw.js`) | |
@@ -320,6 +321,7 @@ Termos novos da direção visual "Folha de prova" e do mapa do edital (SPEC-004 
 | alternativa (componente, SPEC-006) | `Option` (`mode="review"`; `result`: `correct`, `wrong`); `gb-option__letter`, `gb-option--selected`, `--static` |
 | campo de texto longo, botão de copiar, escolha de confiança | `TextareaField` (`gb-field__textarea`), `CopyButton` (`gb-copy-button`), `ConfidencePicker` (`gb-confidence`) |
 | folha da questão, correção, filtros da prática, cobertura, lacunas, passos da importação (estilos) | `gb-question-sheet`, `gb-answer-feedback`, `gb-practice-filters`, `gb-coverage`, `gb-coverage-gaps`, `gb-import-steps` |
+| diálogo de confirmação | `ConfirmDialog`; classes `gb-dialog`, `__title`, `__description`, `__actions` |
 | notas da revisão, tela de revisão (estilos, SPEC-023) | `gb-rating` (`__button`, `__button--again`, `__interval`), `gb-review` (`__counts`, `__title`, `__tags`, `__back`, `__text`) |
 | mapa do edital (estilos) | `gb-topic-map` (`__count`), `gb-topic-filters`, `gb-topic-list` (`__name`, `__count`, `__tags`), `gb-topic-detail__*`, `gb-subtopics`, `gb-contributions`, `gb-detail-mastery`, `gb-back-link` |
 

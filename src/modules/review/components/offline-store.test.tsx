@@ -8,6 +8,7 @@ import {
   discardOtherAccounts,
   readPendingEvents,
   readSnapshot,
+  readStoredPending,
   settlePending,
   writeSnapshot,
 } from './offline-store';
@@ -93,5 +94,23 @@ describe('offline store', () => {
 
     expect(await readSnapshot()).not.toBeNull();
     expect(await readPendingEvents(USER_ID)).toHaveLength(1);
+  });
+
+  it('gives back the stored queue with its owner, of any account, in reviewedAt order (SPEC-021 Q10)', async () => {
+    expect(await readStoredPending()).toBeNull();
+
+    await addPendingEvent(OTHER_USER_ID, event('b', 2));
+    await addPendingEvent(OTHER_USER_ID, event('a', 1));
+
+    const stored = await readStoredPending();
+    expect(stored?.userId).toBe(OTHER_USER_ID);
+    expect(stored?.events.map((entry) => entry.id)).toEqual(['a', 'b']);
+  });
+
+  it('reads an unreadable queue as none', async () => {
+    const db = await openDb({ name: 'gabarita', version: 1, stores: ['review'] });
+    await db.put('review', 'pending', { events: 'nope' });
+
+    expect(await readStoredPending()).toBeNull();
   });
 });

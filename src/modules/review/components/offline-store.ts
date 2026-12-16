@@ -80,6 +80,18 @@ export function readPendingEvents(userId: string): Promise<ReadonlyArray<Pending
   });
 }
 
+/**
+ * The queue as stored, with its owner and in reviewedAt order. "Sair" sends it whatever account it
+ * belongs to: another account's reviews come back not_found and leave the queue (SPEC-021 Q10).
+ */
+export function readStoredPending(): Promise<StoredPendingQueue | null> {
+  return withDb(async (db) => {
+    const stored = parsePending(await db.get(STORE, PENDING_KEY));
+    if (stored === null) return null;
+    return { userId: stored.userId, events: pendingForUser(stored, stored.userId).events };
+  });
+}
+
 /** One transaction per change, so two tabs never overwrite each other's reviews. */
 async function changePending(
   userId: string,

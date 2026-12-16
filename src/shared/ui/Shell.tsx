@@ -2,7 +2,17 @@
 
 import { Menu, X } from 'lucide-react';
 import Link from 'next/link';
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 
 /** Rail item: a Lucide icon (decorative) and the label; the current one is marked by its background. */
 export type NavigationItem = { label: string; href: string; icon: ReactNode };
@@ -18,6 +28,18 @@ export type ShellProps = {
   actions: ReactNode;
   children: ReactNode;
 };
+
+type ShellMenu = {
+  /** Opens the mobile menu, so a control inside it can take the focus again. */
+  reveal: () => void;
+};
+
+const ShellMenuContext = createContext<ShellMenu>({ reveal: () => undefined });
+
+/** For the actions inside the shell's menu; outside a shell it does nothing. */
+export function useShellMenu(): ShellMenu {
+  return useContext(ShellMenuContext);
+}
 
 function isActive(href: string, currentPath: string): boolean {
   if (href === '/') return currentPath === '/';
@@ -41,6 +63,9 @@ export function Shell({
   function close() {
     setOpenAt(null);
   }
+
+  const reveal = useCallback(() => setOpenAt(currentPath), [currentPath]);
+  const menu = useMemo(() => ({ reveal }), [reveal]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Escape' && isOpen) {
@@ -120,7 +145,9 @@ export function Shell({
               </ul>
             </nav>
           )}
-          <div className="gb-shell__actions">{actions}</div>
+          <div className="gb-shell__actions">
+            <ShellMenuContext.Provider value={menu}>{actions}</ShellMenuContext.Provider>
+          </div>
         </div>
       </header>
       <main id="content" className="gb-shell__content">

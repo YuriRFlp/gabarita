@@ -41,18 +41,23 @@ export async function fetchSnapshot(): Promise<
 
 /**
  * Sends the reviews in batches, in reviewedAt order (CA-11). Stops at the first failure: what has
- * no result stays in the queue.
+ * no result stays in the queue. An aborted send is a failure like a dropped connection: the
+ * server may have written the batch, and sending it again answers already_applied.
  */
 export async function sendEvents(
   events: ReadonlyArray<PendingReview>,
+  options: { signal?: AbortSignal } = {},
 ): Promise<{ results: SyncResponse['results']; failure: SyncFailureReason | null }> {
+  const { signal } = options;
   const results: Array<SyncResponse['results'][number]> = [];
   for (const batch of syncBatches(events)) {
+    if (signal?.aborted) return { results, failure: 'unavailable' };
     try {
       const response = await fetch(SYNC_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(toSyncRequest(batch)),
+        signal,
       });
       if (!response.ok) return { results, failure: failureOf(response) };
       results.push(...responseSchema.parse(await response.json()).results);
