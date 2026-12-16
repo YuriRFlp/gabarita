@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PRACTICE_ROUTE } from '@/modules/questions';
+import { PRACTICE_ROUTE } from '@/modules/questions/client';
 import { EmptyState } from '@/shared/ui';
 import { REVIEW_ROUTE } from '../actions/routes';
 import type { ReviewQueue } from '../domain';

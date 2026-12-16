@@ -7,61 +7,27 @@ import {
   readReviewableCards,
   readTodayNewLogs,
   type CardContent,
-  type LastAnswer,
   type LoadResult,
-  type QuestionCardContent,
 } from '../data/review-repository';
 import {
   buildReviewQueue,
   countNewIntroducedToday,
-  previewIntervals,
   studyDayStart,
-  type QueueItemKind,
-  type Rating,
   type ReviewQueue,
-  type ReviewSettings,
-  type StoredCard,
 } from '../domain';
 import { reviewQuerySchema } from './review-query-schema';
+import {
+  toRatingPanel,
+  toReviewBack,
+  toReviewFront,
+  type ReviewBack,
+  type ReviewCurrent,
+} from './review-screen';
 import { syncPendingCards } from './sync-pending-cards';
 
 // Server-side reader, deliberately without 'use server': not callable from the client.
 
-export type ReviewFront =
-  | {
-      type: 'question';
-      question: Pick<QuestionCardContent, 'id' | 'format' | 'baseText' | 'statement' | 'options'>;
-      origin: Pick<QuestionCardContent, 'paper' | 'number' | 'source' | 'reviewedAt'>;
-    }
-  | { type: 'concept'; front: string };
-
-export type ReviewBack =
-  | {
-      type: 'question';
-      answerKey: string | null;
-      commentaryMd: string | null;
-      commentaryByAI: boolean;
-      lastAnswer: LastAnswer | null;
-    }
-  | { type: 'concept'; text: string };
-
-export type RatingPanel = {
-  cardId: string;
-  /** New on every render: resending the same form is idempotent (CA-20). */
-  eventId: string;
-  /** ISO instant of the state the form was built on; '' when never reviewed (CA-21). */
-  expectedLastReview: string;
-  intervals: Readonly<Record<Rating, string>>;
-};
-
-export type ReviewCurrent = {
-  cardId: string;
-  kind: QueueItemKind;
-  overdue: boolean;
-  front: ReviewFront;
-  /** null until "Mostrar resposta". */
-  revealed: { back: ReviewBack; rating: RatingPanel } | null;
-};
+export type { RatingPanel, ReviewBack, ReviewCurrent, ReviewFront } from './review-screen';
 
 export type Review = {
   queue: ReviewQueue;
@@ -70,57 +36,15 @@ export type Review = {
   rated: boolean;
 };
 
-function toFront(content: CardContent): ReviewFront {
-  if (content.type === 'concept') return { type: 'concept', front: content.front };
-  const { id, format, baseText, statement, options, paper, number, source, reviewedAt } = content;
-  return {
-    type: 'question',
-    question: { id, format, baseText, statement, options },
-    origin: { paper, number, source, reviewedAt },
-  };
-}
-
-function ratingPanel(
-  card: StoredCard,
-  now: Date,
-  settings: ReviewSettings,
-  eventId: string,
-): RatingPanel {
-  const preview = previewIntervals(card.id, card.fsrs, now, settings);
-  return {
-    cardId: card.id,
-    eventId,
-    expectedLastReview: card.fsrs.lastReview?.toISOString() ?? '',
-    intervals: {
-      1: preview[1].label,
-      2: preview[2].label,
-      3: preview[3].label,
-      4: preview[4].label,
-    },
-  };
-}
-
 async function toBack(
   client: DbClient,
   userId: string,
   content: CardContent,
 ): Promise<LoadResult<ReviewBack>> {
-  if (content.type === 'concept') {
-    return { ok: true, value: { type: 'concept', text: content.back } };
-  }
+  if (content.type === 'concept') return { ok: true, value: toReviewBack(content, null) };
   const last = await readLastAnswer(client, userId, content.id);
   if (!last.ok) return last;
-  return {
-    ok: true,
-    value: {
-      type: 'question',
-      answerKey: content.answerKey,
-      commentaryMd: content.commentaryMd,
-      commentaryByAI:
-        content.commentarySource === 'ai_manual' || content.commentarySource === 'ai_api',
-      lastAnswer: last.value,
-    },
-  };
+  return { ok: true, value: toReviewBack(content, last.value) };
 }
 
 /** The card creation must not take the queue down with it (CA-31 e). */
@@ -176,7 +100,7 @@ export async function getReview(
     if (!back.ok) return back;
     revealed = {
       back: back.value,
-      rating: ratingPanel(stored, now, settings.value, newEventId()),
+      rating: toRatingPanel(stored, now, settings.value, newEventId()),
     };
   }
 
@@ -188,7 +112,7 @@ export async function getReview(
         cardId: item.cardId,
         kind: item.kind,
         overdue: item.overdue,
-        front: toFront(content.value),
+        front: toReviewFront(content.value),
         revealed,
       },
       rated,

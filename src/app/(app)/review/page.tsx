@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { LOGIN_ROUTE } from '@/modules/auth';
-import { ReviewView, getReview, rateCard } from '@/modules/review';
+import { OfflineSync, ReviewView, getReview, rateCard } from '@/modules/review';
 import { createSupabaseServerClient } from '@/shared/supabase';
 
 export const metadata: Metadata = { title: 'Revisão' };
@@ -17,5 +17,10 @@ export default async function ReviewPage({ searchParams }: ReviewPageProps) {
   if (!data.user) redirect(LOGIN_ROUTE);
 
   const result = await getReview(client, data.user.id, params, new Date());
-  return <ReviewView result={result} rateAction={rateCard} />;
+  return (
+    <>
+      <OfflineSync userId={data.user.id} />
+      <ReviewView result={result} rateAction={rateCard} />
+    </>
+  );
 }

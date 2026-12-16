@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DbClient } from '@/shared/supabase';
-import { createQuestion, deleteQuestion } from '#factories/answers';
+import { createAnswers, createQuestion, deleteQuestion } from '#factories/answers';
 import { createCard, readCardsOf } from '#factories/cards';
 import {
   createAdminClient,
@@ -11,7 +11,11 @@ import {
 } from '#factories/users';
 import {
   insertQuestionCards,
+  readCardContents,
+  readCards,
+  readExistingReviewLogIds,
   readFsrsSettings,
+  readLastAnswers,
   readReviewableCards,
   readTodayNewLogs,
 } from './review-repository';
@@ -125,5 +129,121 @@ describe('review readers', () => {
       value: { desiredRetention: 0.8, newCardsPerDay: 3 },
     });
     vi.restoreAllMocks();
+  });
+});
+
+function reviewLog(cardId: string, id: string = crypto.randomUUID()) {
+  const reviewedAt = '2026-12-15T11:00:00Z';
+  return {
+    id,
+    card_id: cardId,
+    rating: 3,
+    state: 2,
+    due: reviewedAt,
+    stability: 1,
+    difficulty: 1,
+    elapsed_days: 0,
+    last_elapsed_days: 0,
+    scheduled_days: 0,
+    reviewed_at: reviewedAt,
+  };
+}
+
+describe('SPEC-021 — batch readers', () => {
+  it("reads the cards among the ids in one map, without another user's card (RLS)", async () => {
+    const mine = await createCard(admin, user.id, { question_id: questions[0]! });
+    const concept = await createCard(admin, user.id, {});
+    const theirs = await createCard(admin, other.id, { question_id: questions[1]! });
+
+    const cards = await readCards(client, user.id, [mine, concept, theirs, crypto.randomUUID()]);
+
+    expect(cards.ok).toBe(true);
+    if (!cards.ok) return;
+    expect([...cards.value.keys()].sort()).toEqual([mine, concept].sort());
+    expect(cards.value.get(mine)).toMatchObject({ id: mine, type: 'question', fsrs: { state: 2 } });
+  });
+
+  it('reads more ids than one request carries', async () => {
+    const mine = await createCard(admin, user.id, {});
+    const ids = [...Array.from({ length: 230 }, () => crypto.randomUUID()), mine];
+
+    const cards = await readCards(client, user.id, ids);
+
+    expect(cards.ok && [...cards.value.keys()]).toEqual([mine]);
+  });
+
+  it('answers an empty map for no ids', async () => {
+    expect(await readCards(client, user.id, [])).toEqual({ ok: true, value: new Map() });
+  });
+
+  it("finds the event ids already written, and not those of another user's card", async () => {
+    const mine = await createCard(admin, user.id, {});
+    const theirs = await createCard(admin, other.id, {});
+    const written = crypto.randomUUID();
+    const othersLog = crypto.randomUUID();
+    const { error } = await admin
+      .from('review_logs')
+      .insert([reviewLog(mine, written), reviewLog(theirs, othersLog)]);
+    if (error) throw error;
+
+    const existing = await readExistingReviewLogIds(client, [
+      written,
+      othersLog,
+      crypto.randomUUID(),
+    ]);
+
+    expect(existing).toEqual({ ok: true, value: new Set([written]) });
+  });
+
+  it('reads the front and back of question and concept cards in one map', async () => {
+    const questionCard = await createCard(admin, user.id, { question_id: questions[0]! });
+    const concept = await createCard(admin, user.id, {});
+    const theirs = await createCard(admin, other.id, { question_id: questions[1]! });
+
+    const contents = await readCardContents(client, user.id, [questionCard, concept, theirs]);
+
+    expect(contents.ok).toBe(true);
+    if (!contents.ok) return;
+    expect(contents.value.size).toBe(2);
+    expect(contents.value.get(questionCard)).toMatchObject({
+      type: 'question',
+      id: questions[0],
+      format: 'true_false',
+      answerKey: 'C',
+    });
+    expect(contents.value.get(concept)).toEqual({
+      type: 'concept',
+      front: 'Frente fictícia',
+      back: 'Verso fictício',
+    });
+  });
+
+  it("reads the latest answer of each question, only the user's", async () => {
+    const [first, second] = questions as [string, string];
+    await admin.from('answers').delete().in('user_id', [user.id, other.id]);
+    await createAnswers(admin, user.id, first, [
+      { correct: true, confidence: 'certain', answeredAt: new Date('2026-12-10T10:00:00Z') },
+      { correct: false, confidence: 'doubt', answeredAt: new Date('2026-12-12T10:00:00Z') },
+    ]);
+    await createAnswers(admin, other.id, second, [
+      { correct: true, answeredAt: new Date('2026-12-13T10:00:00Z') },
+    ]);
+
+    const answers = await readLastAnswers(client, user.id, [first, second]);
+
+    expect(answers).toEqual({
+      ok: true,
+      value: new Map([
+        [
+          first,
+          {
+            answer: 'E',
+            correct: false,
+            confidence: 'doubt',
+            answeredAt: new Date('2026-12-12T10:00:00Z'),
+          },
+        ],
+      ]),
+    });
   });
 });

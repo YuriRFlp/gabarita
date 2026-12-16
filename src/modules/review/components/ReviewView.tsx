@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Notice } from '@/shared/ui';
 import type { Review } from '../actions/get-review';
 import { REVIEW_ROUTE } from '../actions/routes';
@@ -11,12 +12,14 @@ import { ReviewRatingForm, type RateAction } from './ReviewRatingForm';
 export type ReviewViewProps = {
   result: { ok: true; value: Review } | { ok: false };
   rateAction: RateAction;
+  /** Offline only: a button in place of the "Mostrar resposta" link. */
+  revealControl?: (cardId: string) => ReactNode;
 };
 
 const TITLE = <h1 className="gb-page-header__title">Revisão</h1>;
 
 /** /review (SPEC-023 § 5.4). Receives ready data, so the offline queue can reuse it (SPEC-021). */
-export function ReviewView({ result, rateAction }: ReviewViewProps) {
+export function ReviewView({ result, rateAction, revealControl }: ReviewViewProps) {
   if (!result.ok) {
     return (
       <div className="gb-review">
@@ -47,7 +50,7 @@ export function ReviewView({ result, rateAction }: ReviewViewProps) {
       {current === null ? (
         <ReviewEmptyState queue={queue} focus={rated} />
       ) : (
-        <ReviewCard current={current} focus={rated} />
+        <ReviewCard current={current} focus={rated} revealControl={revealControl} />
       )}
       <ReviewRatingForm rating={current?.revealed?.rating ?? null} action={rateAction} />
     </div>

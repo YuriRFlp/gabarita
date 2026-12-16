@@ -138,9 +138,41 @@ describe('lint rules: layer dependencies', () => {
     );
   });
 
+  it("allows a module to import another module's client entry", async () => {
+    const code =
+      "import { QuestionSheet } from '@/modules/questions/client';\nexport { QuestionSheet };\n";
+    expect(await violatedRules('src/modules/review/components/X.tsx', code)).toEqual([]);
+  });
+
+  it('still forbids any other internal file of a module', async () => {
+    const code = "import { x } from '@/modules/questions/clientele';\nexport { x };\n";
+    expect(await violatedRules('src/modules/review/components/X.tsx', code)).toContain(
+      'no-restricted-imports',
+    );
+  });
+
   it('forbids shared from importing modules', async () => {
     const code = "import { x } from '@/modules/questions';\nexport { x };\n";
     expect(await violatedRules('src/shared/ui/X.tsx', code)).toContain('no-restricted-imports');
+  });
+});
+
+describe('lint rules: browser-safe client entry', () => {
+  const CLIENT = 'src/modules/questions/client.ts';
+
+  it.each([
+    ["export { x } from './data/repository';", 'data/'],
+    ["export { x } from '@/shared/supabase';", 'Supabase'],
+    ["export { x } from 'next/headers';", 'next/headers'],
+    ["export { x } from './actions/get-practice';", 'a reader in actions/'],
+  ])('forbids %s (%s)', async (line) => {
+    expect(await violatedRules(CLIENT, `${line}\n`)).toContain('no-restricted-imports');
+  });
+
+  it('allows components, the pure actions and the module domain', async () => {
+    const code =
+      "export { A } from './components/A';\nexport { originLabel } from './actions/display';\nexport { PRACTICE_ROUTE } from './actions/routes';\n";
+    expect(await violatedRules(CLIENT, code)).toEqual([]);
   });
 });
 

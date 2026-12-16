@@ -1,12 +1,13 @@
 import { Sparkles } from 'lucide-react';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import {
   CommentaryMarkdown,
   QuestionChoices,
   QuestionSheet,
   originLabel,
   spokenAnswer,
-} from '@/modules/questions';
+} from '@/modules/questions/client';
 import { Tag } from '@/shared/ui';
 import type { ReviewBack, ReviewCurrent, ReviewFront } from '../actions/get-review';
 import { revealRoute } from '../actions/routes';
@@ -72,8 +73,23 @@ function Back({ front, back }: { front: ReviewFront; back: ReviewBack }) {
   );
 }
 
+type ReviewCardProps = {
+  current: ReviewCurrent;
+  focus: boolean;
+  /** Replaces the "Mostrar resposta" link, which needs the server (offline review). */
+  revealControl?: ((cardId: string) => ReactNode) | undefined;
+};
+
+function revealLink(cardId: string): ReactNode {
+  return (
+    <Link className="gb-button gb-button--primary" href={revealRoute(cardId)}>
+      Mostrar resposta
+    </Link>
+  );
+}
+
 /** The current card: front with "Mostrar resposta", or front and back (CA-29, CA-30). */
-export function ReviewCard({ current, focus }: { current: ReviewCurrent; focus: boolean }) {
+export function ReviewCard({ current, focus, revealControl = revealLink }: ReviewCardProps) {
   const { cardId, front, revealed } = current;
   const back = revealed?.back ?? null;
   return (
@@ -87,11 +103,7 @@ export function ReviewCard({ current, focus }: { current: ReviewCurrent; focus: 
       </div>
       <Front front={front} back={back} />
       {back === null ? (
-        <div className="gb-form__actions">
-          <Link className="gb-button gb-button--primary" href={revealRoute(cardId)}>
-            Mostrar resposta
-          </Link>
-        </div>
+        <div className="gb-form__actions">{revealControl(cardId)}</div>
       ) : (
         <section className="gb-review__back" aria-label="Verso do cartão">
           <ReviewHeading key={`${cardId}-back`} focus>

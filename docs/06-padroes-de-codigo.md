@@ -7,6 +7,7 @@ Regras que todo código do Gabarita segue. O agente `revisor-codigo` usa este do
 ```
 src/
   app/                        Rotas do Next.js (App Router). Finas: só compõem módulos.
+                              `manifest.ts` (PWA) e `api/` (Route Handlers, ex.: `api/review/`)
   proxy.ts                    Sessão e controle de acesso (proxy do Next 16)
   modules/
     <module>/                 auth, settings, topics, questions, review, schedule, mock-exams, essays, materials, ai
@@ -15,10 +16,13 @@ src/
       actions/                Server actions e leitores de servidor: validam com Zod, chamam domain + data
       components/             Componentes React do módulo
       index.ts                API pública do módulo
+      client.ts               (opcional) segunda entrada, só com peças seguras para o navegador
   shared/
     ui/                       Componentes do design system (Button, Field, Notice, Shell…)
     supabase/                 Clientes (servidor) e tipos gerados (database.types.ts)
-    utils/
+    utils/                    Utilitários sem regra de negócio (ex.: `idb.ts`, IndexedDB sem dependência)
+public/
+  sw.js                       Service worker à mão (SPEC-021): cache só da casca offline da revisão
 tests/
   e2e/                        Playwright
   factories/                  Fábricas de dados de teste
@@ -35,7 +39,9 @@ supabase/tests/               pgTAP (RLS, restrições, visões)
 | `components/` | `shared/ui`, `actions/`, tipos do domínio | `data/` direto |
 | `app/` | `index.ts` dos módulos | arquivos internos dos módulos |
 
-- Um módulo usa outro **apenas** pelo `index.ts`.
+- Um módulo usa outro **apenas** pelo `index.ts`, ou pelo `client.ts` quando precisa de uma peça dentro de código que roda no navegador (ADR-027, SPEC-021). O `client.ts` só reexporta componentes e funções puras seguras para o navegador; o ESLint proíbe nele `data/`, `@/shared/supabase`, `next/headers` e leitores de `actions/` (só `actions/display` e `actions/routes`). O `index.ts` nunca é importado por código de cliente que a casca offline carrega: ele puxa código de servidor.
+- **Nada de cliente do Supabase no navegador.** A fila offline lê e escreve pelas rotas de servidor (`/api/review/*`); só a URL e a chave publicável existem no navegador, e nenhum módulo as usa lá.
+- `components/` pode importar funções puras e tipos do `domain/` do próprio módulo (ex.: formatação, `previewIntervals`, a fila offline); o que fica proibido é `data/` e o cliente do Supabase.
 - **Seção de configurações (SPEC-005).** A página `/settings` só compõe: cada módulo com preferências do usuário expõe pelo `index.ts` um componente de seção (ex.: `ExamWeightsSection` em `topics` e `AppearanceSection` em `settings`; o concurso-alvo usa `StudyTargetForm`), montado com `PageSection`. Dados, ações e regras da seção ficam no módulo dono.
 - **Leitores de servidor em `actions/` sem `'use server'` (SPEC-004, P-9).** A diretiva `'use server'` transforma cada função exportada num endpoint que o navegador pode chamar. Uma função de leitura que recebe o cliente do Supabase e o `userId` como parâmetros não pode ser exposta assim; ela fica em `actions/`, sem a diretiva, e é chamada só pelas páginas em `app/`, pelo `index.ts` do módulo. É o caso de `getTopicMap` e `getTopicDetail` (`src/modules/topics/actions/get-topic-map.ts`). Só mutações disparadas pelo navegador levam `'use server'`.
 - Exceção para o domínio: o `index.ts` do módulo expõe ações e componentes, então um `domain/` importa o domínio de outro módulo só por `@/modules/<module>/domain` (o `domain/index.ts`, que reexporta apenas funções e tipos puros). Fora de `domain/`, essa importação é proibida.

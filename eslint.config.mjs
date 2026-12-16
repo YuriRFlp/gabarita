@@ -7,9 +7,11 @@ import eslintComments from '@eslint-community/eslint-plugin-eslint-comments/conf
 // In flat config the last matching block replaces a rule's options for that file,
 // so each layer receives the full list (general rules + its own).
 
+// `client` is the second public entry of a module (ADR-027 item 3): browser-safe pieces only.
 const MODULE_INTERNAL_FILE = {
-  regex: '^@/modules/[^/]+/.+',
-  message: "Use the module's public API (@/modules/<module>), not its internal files.",
+  regex: '^@/modules/[^/]+/(?!client$).+',
+  message:
+    "Use the module's public API (@/modules/<module> or @/modules/<module>/client), not its internal files.",
 };
 const LEAVES_MODULE = {
   regex: '^(\\.\\./){2,}',
@@ -72,6 +74,19 @@ const DOMAIN = [
     ['../data', '../actions', '../components'],
     'The domain does not depend on other layers.',
   ),
+];
+
+const CLIENT_ENTRY = [
+  ...GENERAL_IN_MODULE,
+  ...forbid(['./data', '../data'], 'The client entry is browser-safe: no data/.'),
+  ...forbid(
+    ['@/shared/supabase', 'next/headers', 'server-only'],
+    'The client entry is browser-safe: no Supabase and no server-only code.',
+  ),
+  {
+    regex: '^\\./actions/(?!display$|routes$).+',
+    message: 'The client entry takes only the pure actions/display and actions/routes.',
+  },
 ];
 
 const config = [
@@ -147,6 +162,10 @@ const config = [
         'Components do not access the database; use the module actions.',
       ),
     ]),
+  },
+  {
+    files: ['src/modules/*/client.ts'],
+    rules: imports(CLIENT_ENTRY),
   },
   {
     files: ['src/shared/**/*.{ts,tsx}'],
