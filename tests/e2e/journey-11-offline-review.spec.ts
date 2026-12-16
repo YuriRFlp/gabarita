@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
 import { readCardsOf, readLogsOf } from '#factories/cards';
 import { createDeck, type Deck } from './data/review.ts';
 import { HomePage } from './pages/HomePage.ts';
@@ -581,11 +581,13 @@ test.describe('Journey 11 — offline review', () => {
   }
 });
 
-/** A user of its own, with one review card: these tests end sessions. */
-async function disposableWithCard(statement: string) {
+/** A user of its own, with `count` review cards: these tests end sessions. */
+async function disposableWithCards(count: number, statements = [FIRST, SECOND, THIRD]) {
   const user = await createDisposableUser();
   const deck = await createDeck(user.id);
-  await deck.addQuestionCard({ statement });
+  for (const [index, statement] of statements.slice(0, count).entries()) {
+    await deck.addQuestionCard({ statement, dueDaysAgo: count - index });
+  }
   return {
     user,
     async remove() {
@@ -594,6 +596,10 @@ async function disposableWithCard(statement: string) {
       await deleteDisposableUser(user);
     },
   };
+}
+
+function disposableWithCard(statement: string) {
+  return disposableWithCards(1, [statement]);
 }
 
 async function signIn(page: Page, user: DisposableUser) {
@@ -718,6 +724,362 @@ base.describe('Journey 11 — leaving the account', () => {
       } finally {
         await previous.remove();
         await deleteDisposableUser(nextUser);
+      }
+    },
+  );
+});
+
+const UNSENT_TWO =
+  '2 revisões feitas neste aparelho ainda não foram enviadas e serão apagadas se você sair. ' +
+  'Não foi possível enviá-las agora; cancele para tentar de novo com internet.';
+const SYNC_ROUTE = '**/api/review/sync';
+
+function countSyncPosts(page: Page) {
+  const posts: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'POST' || !request.url().endsWith('/api/review/sync')) return;
+    posts.push(request.postData() ?? '');
+  });
+  return posts;
+}
+
+/**
+ * Records whether the sending label or a dialog ever showed, even for an instant. The record is
+ * kept outside the page, so it survives the navigation to /login.
+ */
+async function watchLeaveInterface(page: Page) {
+  const seen: string[] = [];
+  await page.exposeFunction('reportLeaveInterface', (what: string) => {
+    seen.push(what);
+  });
+  await page.addInitScript(() => {
+    const report = Reflect.get(window, 'reportLeaveInterface') as (what: string) => void;
+    new MutationObserver(() => {
+      if (document.querySelector('dialog[open]')) report('dialog');
+      for (const button of document.querySelectorAll('button')) {
+        if (button.textContent?.includes('Enviando revisões')) report('sending label');
+      }
+    }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+  });
+  return seen;
+}
+
+/** The device is empty and the server no longer knows the session. */
+async function expectSignedOutAndEmpty(page: Page) {
+  await expect(page).toHaveURL('/login');
+  await expect(new LoginPage(page).heading).toBeVisible();
+  expect(await databaseNames(page)).toEqual([]);
+  expect(await cacheEntries(page)).toEqual({});
+  const home = await page.request.get('/', { maxRedirects: 0 });
+  expect(home.status()).toBe(307);
+}
+
+/**
+ * Signs in, reviews `count` cards without a network and comes back online on the home page with
+ * the reviews still on the device: the send made on reconnecting is answered with 503.
+ */
+async function leaveReviewsUnsent(
+  page: Page,
+  context: BrowserContext,
+  userId: string,
+  cards: number,
+  count: number,
+) {
+  const review = await prepare(page, userId, cards);
+  await context.setOffline(true);
+  await review.openShell();
+  for (let rated = 1; rated <= count; rated += 1) await rateOffline(review, rated);
+  await page.route(SYNC_ROUTE, (route) => route.fulfill({ status: 503, json: {} }));
+  const refused = page.waitForResponse(SYNC_ROUTE);
+  await context.setOffline(false);
+  expect((await refused).status()).toBe(503);
+  // The home page sends nothing by itself, so only "Sair" can send from here.
+  const home = new HomePage(page);
+  await home.open();
+  await expect(home.heading).toBeVisible();
+  expect((await readPending(page))!.events).toHaveLength(count);
+  return home;
+}
+
+base.describe('Journey 11 — leaving with and without unsent reviews (amendment 1)', () => {
+  base.use({ storageState: NO_SESSION });
+
+  base(
+    'CA-20 — with no database on the device, "Sair" sends and asks nothing',
+    async ({ page }) => {
+      const owner = await disposableWithCard(FIRST);
+      try {
+        const seen = await watchLeaveInterface(page);
+        const posts = countSyncPosts(page);
+        await signIn(page, owner.user);
+        expect(await databaseNames(page)).toEqual([]);
+
+        await new HomePage(page).logout();
+
+        await expectSignedOutAndEmpty(page);
+        expect(posts).toEqual([]);
+        expect(seen).toEqual([]);
+      } finally {
+        await owner.remove();
+      }
+    },
+  );
+
+  base('CA-20 — with an empty queue, "Sair" sends and asks nothing', async ({ page }) => {
+    const owner = await disposableWithCard(FIRST);
+    try {
+      const seen = await watchLeaveInterface(page);
+      const posts = countSyncPosts(page);
+      await signIn(page, owner.user);
+      await prepare(page, owner.user.id, 1);
+      expect(await readPending(page)).toBeNull();
+
+      await new HomePage(page).logout();
+
+      await expectSignedOutAndEmpty(page);
+      expect(posts).toEqual([]);
+      expect(seen).toEqual([]);
+    } finally {
+      await owner.remove();
+    }
+  });
+
+  base(
+    'CA-21 — with a network, "Sair" sends the three reviews in one POST and asks nothing',
+    async ({ page, context }) => {
+      const owner = await disposableWithCards(3);
+      try {
+        await signIn(page, owner.user);
+        const home = await leaveReviewsUnsent(page, context, owner.user.id, 3, 3);
+        const pending = (await readPending(page))!.events;
+        await page.unroute(SYNC_ROUTE);
+        // Held, so the state of the button while sending can be looked at.
+        let release: () => void = () => {};
+        const released = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await page.route(SYNC_ROUTE, async (route) => {
+          await released;
+          await route.continue();
+        });
+        const posts = countSyncPosts(page);
+        let dialogs = 0;
+        await page.exposeFunction('reportDialog', () => {
+          dialogs += 1;
+        });
+        await page.evaluate(() => {
+          const report = Reflect.get(window, 'reportDialog') as () => void;
+          new MutationObserver(() => {
+            if (document.querySelector('dialog[open]')) report();
+          }).observe(document, { subtree: true, childList: true, attributes: true });
+        });
+
+        await home.pressLogout();
+
+        await expect(home.sendingButton).toBeDisabled();
+        await expect(home.sendingButton).toHaveAttribute('aria-busy', 'true');
+        expect(await readLogsOf(adminClient(), owner.user.id)).toEqual([]);
+        release();
+
+        await expectSignedOutAndEmpty(page);
+        expect(posts).toHaveLength(1);
+        const sent = JSON.parse(posts[0]!) as { events: Array<{ id: string }> };
+        const ids = pending.map((event) => event.id);
+        expect(sent.events.map((event) => event.id)).toEqual(ids);
+        const logs = await readLogsOf(adminClient(), owner.user.id);
+        expect(logs.map((log) => log.id)).toEqual(ids);
+        expect(dialogs).toBe(0);
+      } finally {
+        await owner.remove();
+      }
+    },
+  );
+
+  base(
+    'CA-22 and CA-26 — on a 503 "Sair" asks; "Cancelar" keeps everything, "Sair e apagar" empties',
+    async ({ page, context }) => {
+      const owner = await disposableWithCards(3);
+      try {
+        await signIn(page, owner.user);
+        const home = await leaveReviewsUnsent(page, context, owner.user.id, 3, 2);
+        const pending = await readPending(page);
+        const cached = await cacheEntries(page);
+        const posts = countSyncPosts(page);
+
+        await home.pressLogout();
+
+        await expect(home.leaveDialog).toBeVisible();
+        await expect(home.leaveDialog).toHaveAttribute('aria-modal', 'true');
+        await expect(home.leaveDialog).toHaveAccessibleDescription(UNSENT_TWO);
+        await expect(home.cancelLeaveButton).toBeFocused();
+        await expect(home.confirmLeaveButton).toBeVisible();
+        expect(await readPending(page)).toEqual(pending);
+        expect((await page.request.get('/', { maxRedirects: 0 })).status()).toBe(200);
+        expect(posts).toHaveLength(1);
+
+        await home.cancelLeaveButton.click();
+
+        await expect(home.leaveDialog).toHaveCount(0);
+        await expect(home.logoutButton).toBeFocused();
+        await expect(home.logoutButton).toBeEnabled();
+        expect(await readPending(page)).toEqual(pending);
+        expect(await cacheEntries(page)).toEqual(cached);
+        const review = new OfflineReviewPage(page);
+        await review.open();
+        await expect(review.heading).toBeVisible();
+        await expect(review.pendingCount).toHaveText('2 revisões aguardando envio');
+
+        // /review sends on arrival: that send settles before the next one is counted.
+        await expect(review.sendButton).toBeEnabled();
+        await home.open();
+        await expect(home.heading).toBeVisible();
+        const before = posts.length;
+        await home.pressLogout();
+        await expect(home.leaveDialog).toBeVisible();
+        expect(posts.length).toBe(before + 1);
+
+        await home.confirmLeaveButton.click();
+
+        await expectSignedOutAndEmpty(page);
+        expect(await readLogsOf(adminClient(), owner.user.id)).toEqual([]);
+      } finally {
+        await owner.remove();
+      }
+    },
+  );
+
+  base(
+    'CA-26 — Esc closes the confirmation and gives the focus back to "Sair"',
+    async ({ page, context }) => {
+      const owner = await disposableWithCards(2);
+      try {
+        await signIn(page, owner.user);
+        const home = await leaveReviewsUnsent(page, context, owner.user.id, 2, 2);
+        const pending = await readPending(page);
+        await home.pressLogout();
+        await expect(home.cancelLeaveButton).toBeFocused();
+
+        await page.keyboard.press('Escape');
+
+        await expect(home.leaveDialog).toHaveCount(0);
+        await expect(home.logoutButton).toBeVisible();
+        await expect(home.logoutButton).toBeFocused();
+        expect(await readPending(page)).toEqual(pending);
+        expect((await page.request.get('/', { maxRedirects: 0 })).status()).toBe(200);
+      } finally {
+        await owner.remove();
+      }
+    },
+  );
+
+  base(
+    'CA-22 and CA-26 — with the mobile menu closed during the send, the confirmation still shows and "Cancelar" focuses a visible "Sair"',
+    async ({ page, context, isMobile }) => {
+      base.skip(!isMobile, 'only the mobile menu hides "Sair"');
+      const owner = await disposableWithCards(2);
+      try {
+        await signIn(page, owner.user);
+        const home = await leaveReviewsUnsent(page, context, owner.user.id, 2, 2);
+        await page.unroute(SYNC_ROUTE);
+        let release: () => void = () => {};
+        const released = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await page.route(SYNC_ROUTE, async (route) => {
+          await released;
+          await route.fulfill({ status: 503, json: {} });
+        });
+
+        await home.pressLogout();
+        await expect(home.sendingButton).toBeDisabled();
+        await home.menuButton.click();
+        await expect(home.menuButton).toHaveAttribute('aria-expanded', 'false');
+        await expect(home.sendingButton).toBeHidden();
+        release();
+
+        await expect(home.leaveDialog).toBeVisible();
+        await expect(home.leaveDialog).toHaveAccessibleDescription(UNSENT_TWO);
+        await expect(home.cancelLeaveButton).toBeFocused();
+
+        await home.cancelLeaveButton.click();
+
+        await expect(home.leaveDialog).toHaveCount(0);
+        await expect(home.menuButton).toHaveAttribute('aria-expanded', 'true');
+        await expect(home.logoutButton).toBeVisible();
+        await expect(home.logoutButton).toBeFocused();
+        expect((await readPending(page))!.events).toHaveLength(2);
+      } finally {
+        await owner.remove();
+      }
+    },
+  );
+
+  base(
+    'CA-30 — the confirmation passes axe in both themes, fits the screen and keeps Tab inside',
+    async ({ page, context, isMobile }) => {
+      const owner = await disposableWithCards(2);
+      try {
+        await signIn(page, owner.user);
+        const home = await leaveReviewsUnsent(page, context, owner.user.id, 2, 2);
+        await home.pressLogout();
+        await expect(home.cancelLeaveButton).toBeFocused();
+        await expect(home.leaveDialog).toContainText('serão apagadas se você sair');
+
+        for (const theme of ['light', 'dark'] as const) {
+          await page.evaluate((value) => {
+            document.documentElement.setAttribute('data-theme', value);
+          }, theme);
+          await expectNoSeriousA11yViolations(page);
+          if (!isMobile) continue;
+          expect(await scrollWidth(page)).toBeLessThanOrEqual(360);
+          const box = (await home.leaveDialog.boundingBox())!;
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(360);
+          expect(box.y + box.height).toBeLessThanOrEqual(800);
+          expect(await smallTouchTargets(page)).toEqual([]);
+        }
+
+        const focused: string[] = [];
+        for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
+          await page.keyboard.press(key);
+          focused.push(
+            await page.evaluate(() => {
+              const active = document.activeElement;
+              // Body is where the focus rests while it is on the browser's own bar.
+              if (!active || active === document.body) return 'browser';
+              return active.closest('dialog') ? active.textContent! : `outside: ${active.tagName}`;
+            }),
+          );
+        }
+        expect(focused.filter((entry) => entry.startsWith('outside'))).toEqual([]);
+        expect(focused).toContain('Cancelar');
+        expect(focused).toContain('Sair e apagar');
+      } finally {
+        await owner.remove();
+      }
+    },
+  );
+});
+
+base.describe('Journey 11 — leaving without JavaScript', () => {
+  base.use({ storageState: NO_SESSION, javaScriptEnabled: false });
+
+  base(
+    'CA-28 — without JavaScript, "Sair" posts the form and ends the session',
+    async ({ page, isMobile }) => {
+      // The mobile menu only opens with JavaScript, so "Sair" cannot be reached there (the shell
+      // was already so before SPEC-021).
+      base.skip(isMobile, 'the mobile menu needs JavaScript');
+      const user = await createDisposableUser();
+      try {
+        await signIn(page, user);
+
+        await new HomePage(page).logoutButton.click();
+
+        await expect(page).toHaveURL('/login');
+        expect((await page.request.get('/', { maxRedirects: 0 })).status()).toBe(307);
+      } finally {
+        await deleteDisposableUser(user);
       }
     },
   );
