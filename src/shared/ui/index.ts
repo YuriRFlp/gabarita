@@ -1,7 +1,13 @@
 export { Notice, type NoticeProps } from './Notice';
 export { Button, type ButtonProps } from './Button';
 export { Field, type FieldProps } from './Field';
-export { Shell, type NavigationItem, type SecondaryNavigationItem, type ShellProps } from './Shell';
+export {
+  Shell,
+  useShellMenu,
+  type NavigationItem,
+  type SecondaryNavigationItem,
+  type ShellProps,
+} from './Shell';
 export { Bubble, type BubbleFill, type BubbleProps } from './Bubble';
 export { MasteryMeter, type MasteryMeterProps } from './MasteryMeter';
 export { Tag, type TagProps } from './Tag';
@@ -23,3 +29,4 @@ export {
   type ConfidenceChoice,
   type ConfidencePickerProps,
 } from './ConfidencePicker';
+export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';

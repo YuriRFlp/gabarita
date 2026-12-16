@@ -255,6 +255,29 @@ a.gb-button { text-decoration: none; }
   .gb-notice__close:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }
 
+/* Confirm dialog: native <dialog> opened with showModal(), so the page behind is inert and Esc
+   cancels. A sheet on the paper, ruled like the rest; the veil is paper, not a shadow, so it
+   dims the page the same way in both themes. Buttons stack below 480 px, cancel first. */
+.gb-dialog {
+  width: calc(100% - 2 * var(--space-4)); max-width: 32rem; max-height: calc(100dvh - 2 * var(--space-4));
+  margin: auto; padding: var(--space-6) var(--space-4); overflow-y: auto;
+  border: 2px solid var(--rule); border-radius: var(--radius-md);
+  background: var(--paper); color: var(--graphite);
+  font: 400 17px/27px var(--font-text);
+}
+.gb-dialog::backdrop { background: color-mix(in srgb, var(--paper) 85%, transparent); }
+.gb-dialog__title { margin: 0; font: 800 22px/28px var(--font-display); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.gb-dialog__description { margin: var(--space-3) 0 0; overflow-wrap: anywhere; }
+.gb-dialog__actions { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-6); }
+.gb-dialog__actions .gb-button { justify-content: center; }
+@media (min-width: 480px) {
+  .gb-dialog { padding: var(--space-6); }
+  .gb-dialog__actions { flex-direction: row; justify-content: flex-end; }
+}
+@media (forced-colors: active) {
+  .gb-dialog { border-color: CanvasText; }
+}
+
 /* Empty state: an empty bubble, a short title, an optional explanation and an optional action */
 .gb-empty-state {
   display: flex; align-items: flex-start; gap: var(--space-3);
