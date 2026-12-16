@@ -59,7 +59,7 @@ Os pares de cor da direção (item atual da barra e seu anel de foco, rótulo cu
 | CheckboxField | `gb-checkbox`, `__label`, `__input`, `__text`, `__hint` | `shared/ui/CheckboxField.tsx` (alvo de 44 px, explicação opcional) |
 | PageSection | `gb-page-section`, `__header`, `__title`, `__description`, `__body`, `__block-title` | `shared/ui/PageSection.tsx` (`h2` + descrição; seções separadas por régua) |
 | Tabela de pesos | `gb-weight-table`, `__exam`, `__default`, `__input`, `__total`, `__status` (`--ok`/`--off`) | `modules/topics/components` (SPEC-005) |
-| Notice (erro, sucesso e informação, todos com botão de fechar por padrão; `dismissible={false}` só com motivo real) | `gb-notice`, `gb-notice--error/success/info`, `gb-notice__close` | `shared/ui/Notice.tsx`, `NoticeFrame.tsx` |
+| Notice (erro, sucesso e informação, todos com botão de fechar por padrão; `dismissible={false}` só com motivo real; a folga acima e abaixo é do próprio `gb-notice`, a tela não a acrescenta) | `gb-notice`, `gb-notice--error/success/info`, `gb-notice__close` | `shared/ui/Notice.tsx`, `NoticeFrame.tsx` |
 | DismissibleNotice (usado pelo Notice, para os três tipos de aviso: erro, sucesso e informação; não use direto) | `gb-notice--error/success/info`, `gb-notice__close` | `shared/ui/DismissibleNotice.tsx` |
 | Shell e navegação | `gb-shell` e elementos (`__skip`, `__rail`, `__timing-marks`, `__logo`, `__menu-button`, `__menu`, `__menu--open`, `__list`, `__link`, `__secondary`, `__secondary-link`, `__actions`, `__content`; item atual por `aria-current="page"`) | `shared/ui/Shell.tsx` |
 | Grupo segmentado (alternador de tema, só em Configurações > Aparência) | `gb-segmented`, `gb-segmented__option` | `modules/settings/components/ThemeToggle.tsx` |
