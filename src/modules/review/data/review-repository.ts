@@ -210,6 +210,65 @@ export function readCard(
   });
 }
 
+/** Batches an `in` filter; a long id list would push the request URL past the gateway's limit. */
+const ID_BLOCK = 100;
+
+function idBlocks(ids: ReadonlyArray<string>): string[][] {
+  const unique = [...new Set(ids)];
+  const blocks: string[][] = [];
+  for (let start = 0; start < unique.length; start += ID_BLOCK) {
+    blocks.push(unique.slice(start, start + ID_BLOCK));
+  }
+  return blocks;
+}
+
+/** The user's cards among `ids`; a card that does not exist or is another user's is absent (RLS). */
+export function readCards(
+  client: DbClient,
+  userId: string,
+  ids: ReadonlyArray<string>,
+): Promise<LoadResult<Map<string, StoredCard>>> {
+  return read('readCards', async () => {
+    const cards = new Map<string, StoredCard>();
+    for (const block of idBlocks(ids)) {
+      const { data, error } = await client
+        .from('cards')
+        .select(CARD_COLUMNS)
+        .eq('user_id', userId)
+        .in('id', block);
+      if (error || !data) {
+        console.error('readCards: read failed', error);
+        return LOAD_FAILED;
+      }
+      for (const row of data) {
+        const card = toStoredCard(row);
+        if (!card) return LOAD_FAILED;
+        cards.set(card.id, card);
+      }
+    }
+    return { ok: true, value: cards };
+  });
+}
+
+/** Which of `ids` are already review_logs rows the user can see (the event id is the log id). */
+export function readExistingReviewLogIds(
+  client: DbClient,
+  ids: ReadonlyArray<string>,
+): Promise<LoadResult<Set<string>>> {
+  return read('readExistingReviewLogIds', async () => {
+    const existing = new Set<string>();
+    for (const block of idBlocks(ids)) {
+      const { data, error } = await client.from('review_logs').select('id').in('id', block);
+      if (error || !data) {
+        console.error('readExistingReviewLogIds: read failed', error);
+        return LOAD_FAILED;
+      }
+      for (const row of data) existing.add(row.id);
+    }
+    return { ok: true, value: existing };
+  });
+}
+
 /** Logs of new cards rated since `since`, for the daily limit of new cards. */
 export function readTodayNewLogs(
   client: DbClient,
@@ -279,6 +338,71 @@ function toOptions(value: Json | null): QuestionOption[] | null | 'invalid' {
   return options;
 }
 
+const CONTENT_COLUMNS = `id, type, front, back,
+  questions(id, format, base_text, statement, options, answer_key, commentary_md,
+    commentary_source, source, reviewed_at, number,
+    papers(exam_board_id, agency, year, exam_boards(name)))` as const;
+
+type ContentRow = {
+  id: string;
+  type: 'question' | 'concept';
+  front: string | null;
+  back: string | null;
+  questions: {
+    id: string;
+    format: QuestionFormat;
+    base_text: string | null;
+    statement: string;
+    options: Json | null;
+    answer_key: string | null;
+    commentary_md: string | null;
+    commentary_source: ContentSource | null;
+    source: ContentSource;
+    reviewed_at: string | null;
+    number: number | null;
+    papers: {
+      exam_board_id: string;
+      agency: string;
+      year: number;
+      exam_boards: { name: string } | null;
+    } | null;
+  } | null;
+};
+
+/** null when a question card has no readable question: a broken row. */
+function toCardContent(row: ContentRow): CardContent | null {
+  if (row.type === 'concept') {
+    return { type: 'concept', front: row.front ?? '', back: row.back ?? '' };
+  }
+  const question = row.questions;
+  const options = question ? toOptions(question.options) : 'invalid';
+  if (!question || options === 'invalid') {
+    console.error('review-repository: question card without a readable question', row.id);
+    return null;
+  }
+  const paper = question.papers;
+  return {
+    type: 'question',
+    id: question.id,
+    format: question.format,
+    baseText: question.base_text,
+    statement: question.statement,
+    options,
+    answerKey: question.answer_key,
+    commentaryMd: question.commentary_md,
+    commentarySource: question.commentary_source,
+    source: question.source,
+    reviewedAt: question.reviewed_at === null ? null : new Date(question.reviewed_at),
+    number: question.number,
+    paper: paper && {
+      examBoardId: paper.exam_board_id,
+      examBoardName: paper.exam_boards?.name ?? paper.exam_board_id,
+      agency: paper.agency,
+      year: paper.year,
+    },
+  };
+}
+
 /** Front and back of one card; `value: null` when it is gone. */
 export function readCardContent(
   client: DbClient,
@@ -288,12 +412,7 @@ export function readCardContent(
   return read<CardContent | null>('readCardContent', async () => {
     const { data, error } = await client
       .from('cards')
-      .select(
-        `type, front, back,
-         questions(id, format, base_text, statement, options, answer_key, commentary_md,
-           commentary_source, source, reviewed_at, number,
-           papers(exam_board_id, agency, year, exam_boards(name)))`,
-      )
+      .select(CONTENT_COLUMNS)
       .eq('user_id', userId)
       .eq('id', cardId)
       .maybeSingle();
@@ -302,42 +421,36 @@ export function readCardContent(
       return LOAD_FAILED;
     }
     if (!data) return { ok: true, value: null };
-    if (data.type === 'concept') {
-      return {
-        ok: true,
-        value: { type: 'concept', front: data.front ?? '', back: data.back ?? '' },
-      };
+    const content = toCardContent(data);
+    return content ? { ok: true, value: content } : LOAD_FAILED;
+  });
+}
+
+/** Front and back of the user's cards among `ids`, by card id; a card that is gone is absent. */
+export function readCardContents(
+  client: DbClient,
+  userId: string,
+  ids: ReadonlyArray<string>,
+): Promise<LoadResult<Map<string, CardContent>>> {
+  return read('readCardContents', async () => {
+    const contents = new Map<string, CardContent>();
+    for (const block of idBlocks(ids)) {
+      const { data, error } = await client
+        .from('cards')
+        .select(CONTENT_COLUMNS)
+        .eq('user_id', userId)
+        .in('id', block);
+      if (error || !data) {
+        console.error('readCardContents: read failed', error);
+        return LOAD_FAILED;
+      }
+      for (const row of data) {
+        const content = toCardContent(row);
+        if (!content) return LOAD_FAILED;
+        contents.set(row.id, content);
+      }
     }
-    const question = data.questions;
-    const options = question ? toOptions(question.options) : 'invalid';
-    if (!question || options === 'invalid') {
-      console.error('readCardContent: question card without a readable question', cardId);
-      return LOAD_FAILED;
-    }
-    const paper = question.papers;
-    return {
-      ok: true,
-      value: {
-        type: 'question',
-        id: question.id,
-        format: question.format,
-        baseText: question.base_text,
-        statement: question.statement,
-        options,
-        answerKey: question.answer_key,
-        commentaryMd: question.commentary_md,
-        commentarySource: question.commentary_source,
-        source: question.source,
-        reviewedAt: question.reviewed_at === null ? null : new Date(question.reviewed_at),
-        number: question.number,
-        paper: paper && {
-          examBoardId: paper.exam_board_id,
-          examBoardName: paper.exam_boards?.name ?? paper.exam_board_id,
-          agency: paper.agency,
-          year: paper.year,
-        },
-      },
-    };
+    return { ok: true, value: contents };
   });
 }
 
@@ -370,6 +483,40 @@ export function readLastAnswer(
         answeredAt: new Date(data.answered_at),
       },
     };
+  });
+}
+
+/** The user's latest answer to each question among `questionIds`; unanswered ones are absent. */
+export function readLastAnswers(
+  client: DbClient,
+  userId: string,
+  questionIds: ReadonlyArray<string>,
+): Promise<LoadResult<Map<string, LastAnswer>>> {
+  return read('readLastAnswers', async () => {
+    const latest = new Map<string, LastAnswer>();
+    for (const block of idBlocks(questionIds)) {
+      const rows = await readAllPages((from, to) =>
+        client
+          .from('answers')
+          .select('question_id, answer, correct, confidence, answered_at')
+          .eq('user_id', userId)
+          .in('question_id', block)
+          .order('answered_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      );
+      if (!rows) return LOAD_FAILED;
+      for (const row of rows) {
+        if (latest.has(row.question_id)) continue;
+        latest.set(row.question_id, {
+          answer: row.answer,
+          correct: row.correct,
+          confidence: row.confidence,
+          answeredAt: new Date(row.answered_at),
+        });
+      }
+    }
+    return { ok: true, value: latest };
   });
 }
 

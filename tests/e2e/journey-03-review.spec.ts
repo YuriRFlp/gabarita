@@ -1,11 +1,11 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { readCardsOf, readLogsOf } from '#factories/cards';
 import { createDeck, type Deck } from './data/review.ts';
 import { HomePage } from './pages/HomePage.ts';
 import { RATING_NAMES, ReviewPage } from './pages/ReviewPage.ts';
 import { accountTest, clearStudyData } from './support/account.ts';
 import { expectNoSeriousA11yViolations } from './support/axe.ts';
-import { hasFocusIndicator } from './support/focus.ts';
+import { hasFocusIndicator, tabTo } from './support/focus.ts';
 import { scrollWidth, smallTouchTargets } from './support/layout.ts';
 import { BASE_URL } from './support/session.ts';
 import { setThemeInDatabase } from './support/theme.ts';
@@ -58,16 +58,6 @@ async function recordAnnouncements(page: Page) {
     }).observe(document, { subtree: true, childList: true });
   });
   return () => page.evaluate((): unknown => Reflect.get(window, 'announcements'));
-}
-
-async function tabTo(page: Page, target: Locator) {
-  await expect(target).toBeVisible();
-  for (let presses = 0; presses < 20; presses += 1) {
-    await page.keyboard.press('Tab');
-    if (await target.evaluate((element) => element === document.activeElement)) break;
-  }
-  await expect(target).toBeFocused();
-  expect(await hasFocusIndicator(target)).toBe(true);
 }
 
 test.describe('Journey 3 — daily review', () => {

@@ -38,6 +38,17 @@ Tradução fixa dos termos usados no código, no banco e no design system (ADR-0
 | mostrar resposta | reveal | Parâmetro `?reveal=1` |
 | evento de revisão | review event | Uma avaliação enviada a `apply_review_events` |
 | trava pela última revisão | expected last review (`expected_last_review`) | |
+| retrato offline | offline snapshot (`OfflineSnapshot`, `selectSnapshotCards`) | Cartões baixados para revisar sem conexão até o fim de amanhã em Brasília, limite `SNAPSHOT_CARD_LIMIT` (SPEC-021) |
+| casca offline | offline shell | Página `/review/offline`, sem dado pessoal no HTML, guardada pelo service worker (ADR-027) |
+| revisão pendente | pending review (`PendingReview`) | Nota dada sem conexão, guardada no aparelho até a sincronização; não confundir com "cartão pendente" |
+| fila local de pendentes | pending queue (`offline-queue.ts`) | Lista de revisões pendentes em ordem de `reviewedAt`, de um só `userId` (`addPending`, `settle`, `pendingForUser`, lotes `syncBatches`) |
+| reaplicar pendentes | replay (`replayPendingReviews`) | Recalcula no aparelho, só para a tela, o estado dos cartões do retrato com as revisões pendentes |
+| fila offline | offline review queue (`buildOfflineReviewQueue`) | `buildReviewQueue` sobre os cartões reaplicados |
+| sincronização | sync (`reconcileReviewEvents`, `SyncPlan`, rota `/api/review/sync`) | Envio das revisões pendentes ao servidor, que decide o status de cada uma (`SyncStatus`) |
+| revisão ignorada | ignored review | Pendente retirada da fila sem gravar: `stale` (avaliada em outro lugar), `removed` (saiu da revisão), `rejected` (relógio adiantado), `not_found` |
+| tolerância do relógio adiantado | future tolerance (`FUTURE_TOLERANCE_MINUTES`) | `reviewedAt` mais de 5 min depois do `now` do servidor é `rejected` |
+| service worker | service worker (`public/sw.js`) | |
+| manifesto (do app instalável) | manifest (`src/app/manifest.ts`) | |
 | frente / verso | front / back | |
 | material, resumo, anotação | material / `materials`, summary, note | |
 | ciclo, etapa | cycle, stage | |

@@ -47,7 +47,7 @@ Código só começa com a spec `aprovada`.
 | [SPEC-018](SPEC-018-tutor-de-erros-por-skill.md) | Tutor de erros por skill | aprovada |
 | [SPEC-019](SPEC-019-data-da-prova-e-reta-final.md) | Data da prova e reta final | aprovada |
 | [SPEC-020](SPEC-020-quando-vale-chutar.md) | Quando vale chutar no Certo/Errado | aprovada |
-| [SPEC-021](SPEC-021-revisao-no-celular-pwa.md) | Revisão no celular como PWA, com fila offline | aprovada |
+| [SPEC-021](SPEC-021-revisao-no-celular-pwa.md) | Revisão no celular como PWA, com fila offline; revista em 2026-12-15 para o módulo 3 real (reaproveita `apply_review_events`, casca `/review/offline`, trava pela base, ADR-027 aceito) | concluida |
 | [SPEC-022](SPEC-022-carga-do-banco-de-questoes.md) | Carga do banco de questões por script local (`questions:load`): arquivo de prova 1.1, conversão e plano de carga no domínio, função `load_exam_paper` só do dono do banco, `papers.source_key`, alvo local por padrão e remoto com senha na sessão e confirmação (ADR-026); substitui a importação pela aplicação da SPEC-016; atualização de prova já carregada fica para a fase 2 | concluida |
 | [SPEC-023](SPEC-023-revisao-espacada.md) | Revisão espaçada (módulo 3): cartão `question` automático na prática (erro, chute, dúvida; nada em anulada, desatualizada ou preliminar), reconciliação idempotente dos pendentes (respostas antigas, prova que passou a definitiva), fila diária em `/review` com `ts-fsrs`, limite de novos e suspensão derivada, gravação atômica e idempotente (`apply_review_events`, reaproveitada pela SPEC-021), retenção média no domínio; teto pela data da prova (SPEC-019) na entrega seguinte | concluida |
 

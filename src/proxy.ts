@@ -21,6 +21,15 @@ export async function proxy(request: NextRequest) {
     authenticated: user !== null,
   });
 
+  if (decision.type === 'unauthorized') {
+    const unauthorized = NextResponse.json(
+      { error: 'unauthenticated' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } },
+    );
+    for (const cookie of response.cookies.getAll()) unauthorized.cookies.set(cookie);
+    return unauthorized;
+  }
+
   if (decision.type === 'redirect') {
     const redirectResponse = NextResponse.redirect(new URL(decision.destination, request.url));
     for (const cookie of response.cookies.getAll()) redirectResponse.cookies.set(cookie);
@@ -36,8 +45,10 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// The service worker and the manifest need no session: without one they would be sent to /login,
+// and the browser could neither install the app nor update the worker (SPEC-021 D-8).
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|brand/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|brand/|sw\\.js$|manifest\\.webmanifest$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 };

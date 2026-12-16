@@ -22,7 +22,8 @@ Fundação da aplicação concluída ([SPEC-001](docs/specs/SPEC-001-fundacao-da
 | Mapa do edital (módulo 01): lista, matriz de incidência e detalhe do assunto, com prioridade, domínio e urgência | ✅ SPEC-004 |
 | Configurações: concurso-alvo, edital publicado, tema e pesos dos concursos na prioridade dos assuntos | ✅ SPEC-005 |
 | Banco de questões (módulo 02): prática por assunto, resultados externos, cobertura e carga por script local | ✅ SPEC-006 e SPEC-022 |
-| Revisão espaçada (módulo 03): cartões dos erros e fila diária em `/review` com FSRS | ✅ SPEC-023 (falta implantar) |
+| Revisão espaçada (módulo 03): cartões dos erros e fila diária em `/review` com FSRS | ✅ SPEC-023 |
+| Revisão no celular: app instalável (PWA) e revisão sem conexão | ✅ SPEC-021 (falta implantar) |
 | Demais módulos do MVP | ⏳ próximas specs |
 
 ## Estrutura do repositório

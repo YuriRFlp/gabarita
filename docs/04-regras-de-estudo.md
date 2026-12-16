@@ -106,6 +106,9 @@ As respostas gravadas antes do módulo 3 e as de provas que passaram a definitiv
 - Passos curtos de aprendizagem da biblioteca (1 e 10 min; reaprendizado 10 min). Quando não há mais nada na fila, o cartão em aprendizado que vence em até [20 min] é mostrado antes da hora (aprender adiante).
 - O limite de novos é contado pelos cartões novos avaliados no dia. A ordem da fila é: aprendizado e reaprendizado, revisões, novos.
 - A fila não tem teto de quantidade até o módulo 4 (planejador), que distribui o tempo do dia.
+- Revisões feitas sem conexão valem como as demais e são enviadas ao reconectar. Se o cartão tiver sido avaliado em outra aba ou aparelho depois de baixado, ou tiver saído da revisão, a revisão offline é ignorada e o dono é avisado (SPEC-021).
+- Para revisar sem conexão, o aparelho baixa os cartões necessários até o fim de amanhã (Brasília), no máximo [100], na ordem da fila: aprendizado e reaprendizado, revisões que vencem até amanhã e novos até o que resta do limite de hoje mais o de amanhã.
+- Revisão offline com horário mais de [5 min] à frente do servidor é ignorada (relógio do aparelho adiantado).
 
 ## Simulados
 

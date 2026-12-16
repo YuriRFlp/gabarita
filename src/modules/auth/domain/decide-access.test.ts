@@ -48,6 +48,40 @@ describe('decideAccess', () => {
   });
 
   it('keeps /api/keepaliveX protected', () => {
-    expect(decideAccess({ path: '/api/keepaliveX', authenticated: false }).type).toBe('redirect');
+    expect(decideAccess({ path: '/api/keepaliveX', authenticated: false }).type).toBe(
+      'unauthorized',
+    );
+  });
+});
+
+describe('SPEC-021 CA-2 — API routes without a session', () => {
+  it.each(['/api/review/sync', '/api/review/snapshot', '/api/review/snapshot?x=1', '/api'])(
+    'answers unauthorized for %s instead of redirecting',
+    (path) => {
+      expect(decideAccess({ path, authenticated: false })).toEqual({ type: 'unauthorized' });
+    },
+  );
+
+  it('lets a logged-in user reach /api/review/sync', () => {
+    expect(decideAccess({ path: '/api/review/sync', authenticated: true })).toEqual({
+      type: 'continue',
+    });
+  });
+
+  it('still lets /api/keepalive through without a session', () => {
+    expect(decideAccess({ path: '/api/keepalive', authenticated: false })).toEqual({
+      type: 'continue',
+    });
+  });
+
+  it('still redirects a page without a session to the login', () => {
+    expect(decideAccess({ path: '/review', authenticated: false })).toEqual({
+      type: 'redirect',
+      destination: '/login?next=%2Freview',
+    });
+  });
+
+  it('does not treat a page that only starts with "api" as an API route', () => {
+    expect(decideAccess({ path: '/apiary', authenticated: false }).type).toBe('redirect');
   });
 });

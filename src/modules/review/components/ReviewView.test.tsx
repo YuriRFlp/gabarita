@@ -56,6 +56,19 @@ describe('ReviewView — front of the card (CA-29, CA-30)', () => {
     );
   });
 
+  it('takes a button in place of the link for the offline shell (SPEC-021 CA-15)', () => {
+    render(
+      <ReviewView
+        result={{ ok: true, value: makeReview() }}
+        rateAction={idle}
+        revealControl={(id) => <button type="button">Mostrar {id}</button>}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: `Mostrar ${CARD_ID}` })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Mostrar resposta' })).not.toBeInTheDocument();
+  });
+
   it.each([
     ['Novo', { kind: 'new' as const }],
     ['Atrasado', { overdue: true }],

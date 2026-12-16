@@ -6,6 +6,12 @@ export type {
   QuestionFormat,
   QuestionOption,
 } from '@/modules/questions/domain';
+export {
+  CONFIDENCE_LEVELS,
+  CONTENT_SOURCES,
+  OPTION_LETTERS,
+  QUESTION_FORMATS,
+} from '@/modules/questions/domain';
 
 export type ReviewSettings = { desiredRetention: number; newCardsPerDay: number };
 
