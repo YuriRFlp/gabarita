@@ -1,5 +1,9 @@
 export {
+  CONFIDENCE_LEVELS,
+  CONTENT_SOURCES,
   DEFAULT_REVIEW_SETTINGS,
+  OPTION_LETTERS,
+  QUESTION_FORMATS,
   type CardType,
   type ConceptCardDraft,
   type ConfidenceLevel,
@@ -45,3 +49,31 @@ export {
   type ScheduledReview,
 } from './scheduling';
 export { averageRetentionByTopic, type RetentionCard } from './retention';
+export {
+  FUTURE_TOLERANCE_MINUTES,
+  SNAPSHOT_CARD_LIMIT,
+  buildOfflineReviewQueue,
+  reconcileReviewEvents,
+  replayPendingReviews,
+  selectSnapshotCards,
+  settleSnapshot,
+  sortPending,
+  type LocalReviewLog,
+  type OfflineReviewQueue,
+  type PendingReview,
+  type ReplayResult,
+  type SettledSnapshot,
+  type SyncPlan,
+  type SyncStatus,
+} from './offline';
+export {
+  SYNC_BATCH_SIZE,
+  addPending,
+  pendingForUser,
+  pendingReviewFor,
+  settle,
+  syncBatches,
+  type IgnoredCounts,
+  type IgnoredStatus,
+  type StoredPendingQueue,
+} from './offline-queue';

@@ -50,19 +50,24 @@ export function countNewIntroducedToday(
   return logs.filter((log) => log.state === 0 && calendarDate(log.reviewedAt) === today).length;
 }
 
-function compareIds(a: string, b: string): number {
+/** New cards still allowed today. */
+export function newCardAllowance(newCardsPerDay: number, newIntroducedToday: number): number {
+  return Math.max(0, newCardsPerDay - newIntroducedToday);
+}
+
+export function compareIds(a: string, b: string): number {
   return Number(a > b) - Number(a < b);
 }
 
-function byDue(a: StoredCard, b: StoredCard): number {
+export function byDue(a: StoredCard, b: StoredCard): number {
   return a.fsrs.due.getTime() - b.fsrs.due.getTime() || compareIds(a.id, b.id);
 }
 
-function byCreatedAt(a: StoredCard, b: StoredCard): number {
+export function byCreatedAt(a: StoredCard, b: StoredCard): number {
   return a.createdAt.getTime() - b.createdAt.getTime() || compareIds(a.id, b.id);
 }
 
-function isLearning(card: StoredCard): boolean {
+export function isLearning(card: StoredCard): boolean {
   return card.fsrs.state === 1 || card.fsrs.state === 3;
 }
 
@@ -99,7 +104,7 @@ export function buildReviewQueue(input: ReviewQueueInput): ReviewQueue {
     .filter((card) => card.fsrs.state === 2 && calendarDate(card.fsrs.due) <= today)
     .sort(byDue);
   const newCards = reviewable.filter((card) => card.fsrs.state === 0).sort(byCreatedAt);
-  const allowance = Math.max(0, input.newCardsPerDay - input.newIntroducedToday);
+  const allowance = newCardAllowance(input.newCardsPerDay, input.newIntroducedToday);
   const offeredNew = newCards.slice(0, allowance);
 
   let items: QueueItem[] = [
