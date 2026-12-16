@@ -16,8 +16,17 @@ flowchart LR
 | Front-end e servidor | Next.js na Vercel (plano Hobby) | Custo zero |
 | Banco e autenticação | Supabase (plano gratuito) | Postgres + Auth + RLS |
 | Revisão espaçada | `ts-fsrs` | Implementação de referência do FSRS em TypeScript |
+| Uso no celular | PWA instalável; offline só da fila de revisão | ADR-024, ADR-027 |
 | Mapas mentais | Markmap | Gera o mapa a partir do Markdown do resumo |
 | IA | Modo manual por padrão | Ver ADR-002 |
+
+## Celular e revisão sem conexão (SPEC-021)
+
+- **Instalação:** `src/app/manifest.ts` (servido em `/manifest.webmanifest`) com início em `/review` e ícones em `public/brand/`.
+- **Service worker** (`public/sw.js`, escrito à mão, registrado só no build de produção): guarda num cache versionado `gabarita-offline-<carimbo>` apenas o documento `/review/offline` e os arquivos de `/_next/static/` que ele referencia. Navegação sem rede redireciona para essa casca (`?from=other` fora de `/review`). Nada de `/review`, `/api/*` ou de outra tela é guardado. Sai com `Cache-Control: no-cache` e CSP própria.
+- **Casca offline** (`/review/offline`): sem dado pessoal no HTML. A fila vem do retrato guardado no IndexedDB (até o fim de amanhã em Brasília, no máximo 100 cartões) e usa o mesmo domínio da revisão online.
+- **Rotas** (`src/app/api/review/`): `GET /api/review/snapshot` e `POST /api/review/sync`. São Route Handlers, e não Server Actions, porque a URL sobrevive a uma implantação e uma casca antiga continua podendo chamá-las. O navegador não usa o cliente do Supabase.
+- O servidor é a autoridade: recalcula o FSRS e só grava se o cartão não mudou desde o retrato.
 
 ## Restrições do plano gratuito do Supabase
 
@@ -51,4 +60,6 @@ Cada interação fica registrada em `ai_requests`, com prompt, resposta bruta e 
 
 - **Chaves de API** nunca no front-end nem no repositório; apenas em variável de ambiente do servidor.
 - **RLS** ativa em todas as tabelas (ver ADR-014, que substitui o ADR-005).
+- **Rotas `/api/*`:** sem sessão respondem 401 em JSON, sem redirecionar para o login (exceto as de `OPEN_ROUTES`). As de `/api/review/*` usam `Cache-Control: no-store`; o `POST` recusa `Origin` ausente ou de outro site (403) e tipo que não seja `application/json` (415).
+- **Dados no aparelho:** só o retrato e as revisões pendentes, no IndexedDB. Sair da conta apaga o IndexedDB e os caches `gabarita-*` antes de encerrar a sessão, inclusive pendentes ainda não enviados; dados de outra conta são apagados ao abrir a revisão com rede.
 - **Senha do banco** usada só na sessão do terminal, por scripts locais (migração, backup e carga do banco de questões, ADR-008 e ADR-026). A chave `service_role` do Supabase não é usada, na aplicação nem nos scripts.

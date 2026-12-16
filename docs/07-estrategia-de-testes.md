@@ -85,6 +85,19 @@ O CI (`.github/workflows/ci.yml`) roda `lint`, `typecheck`, `format:check`, `tes
 8. Mapa do edital e casca nova (SPEC-004, `tests/e2e/journey-08-topic-map.spec.ts`): navegação para `/topics` com os 38 assuntos; usuário sem respostas (aviso, "Sem respostas") e com respostas (percentual e urgência seguindo o domínio); filtros na URL, inclusive sem JavaScript; estado vazio com "Limpar filtros"; matriz de incidência e detalhe do assunto, com a retenção média quando há cartão revisado (SPEC-023) (`/topics/pdpj_stack`, `/topics/seg_infra`) e o 404 em português; teclado; axe sem violações sérias nos dois temas; celular (sem rolagem lateral, alvos de 44 px); barra lateral a partir de 1024 px; login redesenhado. Usa o objeto de página `tests/e2e/pages/TopicMapPage.ts` e respostas criadas por `tests/e2e/data/answers.ts`.
 9. Configurações e pesos dos concursos (SPEC-005, `tests/e2e/journey-09-settings.spec.ts`, com usuário descartável): tabela de pesos padrão, total ao vivo, erro de soma, "Ajustar os demais e salvar", efeito na prioridade do mapa e do detalhe, restaurar padrão com confirmação, concurso-alvo e edital publicado, aviso de pesos fechado que volta só se os pesos mudarem, alternador de tema só em Aparência, teclado, axe nos dois temas e celular de 360 px.
 10. Banco de questões (SPEC-006 com a Emenda 2, `tests/e2e/journey-10-question-bank.spec.ts`, a escrever com as telas): banco vazio e com questões, cobertura e lacunas, detalhe da prova, exportação; lançar resultado externo a partir do detalhe do assunto e ver volume e domínio mudarem; teclado, axe nos dois temas, 360 px. A jornada 2 (`journey-02-practice.spec.ts`) ganha a faixa "Gabarito preliminar" na correção; o trecho "cartão criado em caso de erro" entra com a SPEC-023.
+11. Revisão sem conexão (SPEC-021, `tests/e2e/journey-11-offline-review.spec.ts`, objeto de página `tests/e2e/pages/OfflineReviewPage.ts`, Chromium): manifesto, ícones e `/sw.js` sem sessão; service worker e retrato ao abrir `/review`; sem rede, casca `/review/offline` (também a partir de outra tela); três revisões offline enviadas uma vez ao reconectar; cartão avaliado em outro lugar ignorado com aviso; nada baixado; Cache Storage sem rotas pessoais; "Sair" e troca de conta; teclado, axe nos dois temas e 360 px. A **jornada 3 é a regressão** da revisão online (inclusive sem JavaScript) e deve continuar verde.
+
+### Checklist manual da revisão no celular
+
+O Playwright não instala o aplicativo nem testa o Safari do iOS. Conferir à mão antes do merge de mudanças em manifesto, ícones ou service worker, e anotar no PR:
+
+| Passo | Android (Chrome) | iOS (Safari) |
+|---|---|---|
+| Instalar ("Instalar app" / "Adicionar à Tela de Início"); ícone e nome corretos | [ ] | [ ] |
+| Abrir o instalado em `/review`, com rede, depois ligar o modo avião e reabrir | [ ] | [ ] |
+| Revisar pelo menos 3 cartões sem rede; contador de pendentes visível | [ ] | [ ] |
+| Reconectar; pendentes enviados e cartões fora da fila | [ ] | [ ] |
+| "Sair" e, sem rede, confirmar que nada do retrato aparece | [ ] | [ ] |
 
 ## Regras de escrita dos testes
 

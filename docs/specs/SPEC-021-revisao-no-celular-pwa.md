@@ -1,7 +1,7 @@
 # SPEC-021 — Revisão no celular como PWA, com fila offline
 
-**Status:** aprovada · **Criada:** 2026-11-30 · **Atualizada:** 2026-12-15
-**Módulo:** `src/app/manifest.ts`, `public/sw.js`, `src/app/(app)/review/offline`, `src/app/api/review`, `src/modules/review` (retrato, fila local, sincronização), `src/modules/questions` (`client.ts`), `src/modules/auth` (acesso às rotas e saída), `src/proxy.ts`, `next.config.ts` · **ADRs relacionados:** ADR-001, ADR-003, ADR-010, ADR-014, ADR-021, [ADR-024](../adr/ADR-024-pwa-com-offline-so-da-fila-de-revisao.md) (aceito), [ADR-027](../adr/ADR-027-casca-offline-e-trava-pela-base-na-fila-offline.md) (proposto; substitui em parte o ADR-024)
+**Status:** concluida · **Criada:** 2026-11-30 · **Atualizada:** 2026-12-16
+**Módulo:** `src/app/manifest.ts`, `public/sw.js`, `src/app/(app)/review/offline`, `src/app/api/review`, `src/modules/review` (retrato, fila local, sincronização), `src/modules/questions` (`client.ts`), `src/modules/auth` (acesso às rotas e saída), `src/proxy.ts`, `next.config.ts` · **ADRs relacionados:** ADR-001, ADR-003, ADR-010, ADR-014, ADR-021, [ADR-024](../adr/ADR-024-pwa-com-offline-so-da-fila-de-revisao.md) (aceito), [ADR-027](../adr/ADR-027-casca-offline-e-trava-pela-base-na-fila-offline.md) (aceito; substitui em parte o ADR-024)
 
 > **Revisão de 2026-12-15.** A versão aprovada em 2026-11-30 foi escrita antes do módulo 3. Esta revisão a ajusta ao que a SPEC-023 entregou (PR #20): reaproveita `apply_review_events` sem migração, reproduz no cliente a regra real da fila pelo domínio, separa a casca offline da `/review` com dado pessoal e corrige rotas, proxy e cabeçalhos. Contrato e escopo mudaram (ADR-027, rotas, estados da sincronização, `questions/client.ts`), por isso a spec volta a `rascunho` para nova aprovação. Mudanças na § 9 e divergências na § 8.
 
@@ -14,7 +14,7 @@ Instalar o Gabarita na tela inicial do celular e revisar a fila de cartões sem 
 | Fila do dia: vencimento por dia de Brasília para revisão e por instante para aprendizado, limite de novos por dia contado pelos logs do dia com `state = 0`, ordem, aprender adiante [20 min], suspensão derivada (questão desatualizada ou anulada) | doc 04 § Revisão (FSRS) e § Sessão diária; SPEC-023 Q2, Q5, Q6, CA-9 a CA-14; `review/domain/queue.ts` | Offline, a fila é a mesma `buildReviewQueue`, aplicada aos cartões do retrato depois de reaplicar as revisões pendentes (`replayPendingReviews`). Nenhuma regra é copiada para o cliente nem para o `sw.js`. |
 | Agendamento com `ts-fsrs`, retenção do usuário, *fuzz* com semente pelo id do cartão e `reps`, passos curtos | doc 04 § Revisão (FSRS); ADR-003; SPEC-023 § 5.2; `review/domain/scheduling.ts` (`scheduleReview(cardId, …)`) | O cliente calcula o próximo estado só para a tela, com `now = reviewedAt`. O servidor recalcula a partir do estado gravado com o mesmo `now = reviewedAt`; com a mesma base e as mesmas configurações, o resultado é idêntico ao da tela. |
 | Escrita atômica e idempotente de várias revisões | ADR-021; SPEC-023 § 5.3; migração `20261214000000_review_queue.sql` | Reaproveita `apply_review_events(p_events jsonb)`: idempotência pelo `id` do evento (`review_logs.id`), trava por `expected_last_review` em milissegundos, eventos do mesmo cartão encadeados na ordem enviada, retorno `{event_id, status}`. **Sem migração nova.** |
-| Conflito entre aparelhos | ADR-024 item 6; ADR-027 item 2 (proposto) | Conforme Q5: recomendação é a trava pela base (ADR-027). |
+| Conflito entre aparelhos | ADR-024 item 6; ADR-027 item 2 (aceito) | Trava pela base (Q5 b, ADR-027). |
 | Offline só da fila; dados em IndexedDB; servidor como autoridade; sair apaga os dados do aparelho | ADR-024 itens 1, 3, 4, 5 e 7 | Valem. A casca guardada é `/review/offline`, não `/review` (ADR-027 item 1, Q6). |
 | RLS como única autorização; referência só leitura | ADR-014 (substituiu o ADR-005) | `cards` (`owner_cards`) e `review_logs` (`owner_review_logs`, pelo cartão) recortam leitura e escrita. As rotas usam o cliente de servidor com a sessão do cookie. |
 | Só a URL e a chave publicável no navegador | doc 06 § Segurança | A fila offline não usa cliente do Supabase no navegador: lê e escreve pelas rotas de servidor. |
@@ -95,9 +95,15 @@ Instante de referência: **`now` = 2026-12-15 12h00 UTC (09h00 em Brasília)**. 
 | actions | `src/modules/review/actions/review-screen.ts` (+ teste) | Criar | Montagem pura de `ReviewFront`, `ReviewBack` e `RatingPanel` hoje dentro de `get-review.ts`, usada por `getReview` e pela casca offline (sem `data/` além de tipos) |
 | actions | `src/modules/review/actions/get-review.ts` | Alterar | Passa a usar `review-screen.ts`; comportamento igual |
 | components | `OfflineReview.tsx`, `OfflineSync.tsx`, `PendingSyncNotice.tsx`, `OfflineNotice.tsx` (+ testes); `offline-store.ts` (IndexedDB), `sync-client.ts` (`fetch` das rotas) | Criar | Casca offline; registro do SW, download do retrato e envio dos pendentes em `/review`; avisos |
+| components | `offline-review-model.ts`, `use-pending-sync.ts`, `service-worker.ts`, `sync-messages.ts` | Criar | Montagem da tela offline; envio dos pendentes (hook usado por `OfflineSync` e `OfflineReview`); registro e renovação da casca; textos dos avisos |
+| shared | `src/shared/utils/offline-storage.ts` (+ teste) | Criar | Nome do banco `gabarita` e prefixo `gabarita-` dos caches; `clearOfflineData` e `watchOfflineClearing` (usados por `auth` e `review`) |
+| app | `src/app/theme-colors.ts` | Criar | Cores de `design/tokens.json` para o manifesto e o `theme-color` |
+| app | `src/app/api/review/http.ts` | Criar | Respostas com `no-store`, sessão, conferência de origem e de tipo das duas rotas |
+| design | `design/gabarita-app-icon-maskable.svg` | Criar | Fonte do ícone *maskable* (sem cantos arredondados) |
+| testes | `tests/factories/fake-idb.ts`, `tests/factories/offline-snapshot.ts`, `tests/config/service-worker.test.ts`, `tests/e2e/pages/OfflineReviewPage.ts`, `tests/e2e/support/offline.ts` | Criar | IndexedDB em memória, retrato fictício, `sw.js` executado em sandbox e apoio da jornada 11 |
 | components | `ReviewCard.tsx`, `ReviewView.tsx` (+ testes) | Alterar | "Mostrar resposta" como *slot* (link GET online, botão offline); importação de `@/modules/questions/client` |
 | módulo | `src/modules/review/index.ts` | Alterar | Exporta `getOfflineSnapshot`, `syncReviewEvents`, `OfflineReview`, `OfflineSync` |
-| questions | `src/modules/questions/client.ts` | Criar | `QuestionSheet`, `QuestionChoices`, `CommentaryMarkdown`, `spokenAnswer`, `originLabel` (ADR-027 item 3) |
+| questions | `src/modules/questions/client.ts` | Criar | `QuestionSheet`, `QuestionChoices`, `CommentaryMarkdown`, `spokenAnswer`, `originLabel` (ADR-027 item 3) e `PRACTICE_ROUTE` (o estado vazio da fila, que roda no navegador, o usava pelo `index.ts`) |
 | shared | `src/shared/utils/idb.ts` | Criar | Embrulho mínimo de IndexedDB, sem dependência |
 | app | `src/app/manifest.ts`; `src/app/layout.tsx` (`viewport.themeColor`, `metadata.appleWebApp`) | Criar/Alterar | Manifesto e metadados |
 | app | `src/app/(app)/review/offline/page.tsx`; `src/app/(app)/review/page.tsx` (monta `OfflineSync`) | Criar/Alterar | Casca; registro e retrato a partir da `/review` |
@@ -203,6 +209,66 @@ export type AccessDecision =
   | { type: 'continue' } | { type: 'redirect'; destination: string } | { type: 'unauthorized' };
 ```
 
+**Acréscimos da implementação (2026-12-16):**
+
+```ts
+// review/domain/offline.ts
+export function buildOfflineReviewQueue(input: {
+  cards; pending; todayNewLogs: ReadonlyArray<{ reviewedAt: Date }>; settings: ReviewSettings; now: Date;
+}): ReplayResult & { queue: ReviewQueue };
+export function sortPending(pending): ReadonlyArray<PendingReview>;
+/** Carries the server's answers into the downloaded cards, so a sent review does not come back. */
+export function settleSnapshot(cards, events, results, settings): {
+  cards: ReadonlyArray<StoredCard>; newLogs: ReadonlyArray<{ reviewedAt: Date }>;
+};
+
+// review/domain/offline-queue.ts
+export const SYNC_BATCH_SIZE = 200;
+export function pendingReviewFor(card, event: { id; rating; reviewedAt }): PendingReview;
+export function pendingForUser(stored: StoredPendingQueue | null, userId): { events; discarded: number };
+export function syncBatches(queue, size?): ReadonlyArray<ReadonlyArray<PendingReview>>;
+
+// review/actions/review-screen.ts (pure: runs on the server and in the browser)
+export function toReviewFront(content): ReviewFront;
+export function toReviewBack(content, lastAnswer): ReviewBack;
+export function toRatingPanel(card, now, settings, eventId): RatingPanel;
+
+// review/actions/offline-snapshot-schema.ts and review-sync-schema.ts
+export function serializeStoredCard(card: StoredCard): SerializedStoredCard;
+export function deserializeStoredCard(card: SerializedStoredCard): StoredCard;
+export function toSyncRequest(events: ReadonlyArray<PendingReview>): ReviewSyncRequest;
+export function toPendingReviews(request: ReviewSyncRequest): PendingReview[];
+
+// shared/utils/idb.ts
+openDb(options): Promise<KeyValueDb>; // get, put, update, updateMany, delete, close
+deleteDb(name, factory?): Promise<void>;
+
+// shared/utils/offline-storage.ts
+export function clearOfflineData(env?): Promise<void>;
+export function watchOfflineClearing(): () => boolean; // cleared in this tab or another since the call
+```
+
+- **`index.ts` de `review`:** além das funções de servidor, exporta `OfflineReview` e `OfflineSync` e os tipos `OfflineSnapshot`, `SyncResponse`, `SyncFailure` e `SyncResult`.
+- **Retrato:** `generatedAt`, `card` e `todayNewLogs` trafegam em ISO; `origin.reviewedAt` e `lastAnswer.answeredAt`, dentro de `front` e `back`, viajam em ISO e o esquema os converte para `Date` (também aceita `Date`, como voltam do IndexedDB).
+- **Rotas:** o corpo de erro é `{"error": …}` com `unauthenticated` (401), `forbidden` (403), `unsupported_media_type` (415), `invalid` (400) ou `unavailable` (503). O `POST` **sem** `Origin` também recebe 403; o host comparado é `x-forwarded-host`, na falta dele `host`, na falta dele o da URL. O 401 do `proxy.ts` vale para todo `/api` sem sessão fora de `OPEN_ROUTES`, não só `/api/review/*`.
+- **Depois de enviar:** `settlePending` tira da fila os eventos respondidos e, na mesma transação (`updateMany`), leva as respostas ao retrato com `settleSnapshot`: o cartão aplicado avança; o recusado (`stale`, `removed`, `not_found`) sai até o próximo download; `rejected` não muda nada; cartão baixado depois do evento (base diferente) não é tocado. Sem isso, um cartão já enviado voltaria para a fila offline.
+- **Fila guardada com evento ilegível:** só o evento inválido é deixado de fora; os demais são mantidos.
+- **"Sair" e respostas a caminho:** `clearOfflineData` grava uma marca em `localStorage` (`gabarita.offline-cleared`) antes de apagar; retrato ou resultado de envio que chegue depois, nesta aba ou em outra, não é regravado.
+- **Nota offline:** validada pelo mesmo esquema de 1 a 4 de `rateCardSchema`.
+
+**Textos da interface além dos das CAs:**
+
+| Situação | Texto |
+|---|---|
+| Casca carregando | "Carregando a revisão…" |
+| Casca aberta com rede | "Você está conectado, revisando o que foi baixado às HHhMM." e o link "Voltar para a revisão online" |
+| Envio manual sem rede ou com erro | "Não foi possível enviar agora. As revisões continuam guardadas neste aparelho." |
+| Falha ao guardar a nota | "Não foi possível guardar a nota neste aparelho. Tente de novo." |
+| Nota inválida | "Não foi possível registrar a nota. Recarregue a página." |
+| Uma revisão de outra conta | "1 revisão de outra conta foi descartada." |
+
+**Cores:** no tema claro, `viewport.themeColor` usa o token `ink` (o mesmo do manifesto); no escuro, o `paper` escuro.
+
 **Fluxo de `syncReviewEvents`:** `reviewSyncSchema` → `readCards(ids)`, `readFsrsSettings`, `readExistingReviewLogIds(ids)` → `reconcileReviewEvents(…, now)` → `applyReviewEvents(toApply)` numa chamada (se houver) → junta `outcomes` e o retorno da função na ordem do pedido. O servidor usa as configurações **atuais** do usuário (autoridade); se mudaram desde o retrato, só a tela pode ter mostrado outro intervalo.
 
 **Fluxo do cliente (`OfflineSync` em `/review`, com rede):** registra `/sw.js` (`updateViaCache: 'none'`, só em produção) → se o retrato guardado for de outro `userId`, apaga retrato e pendentes (aviso CA-16) → envia os pendentes (lotes de 200) → se algum foi aplicado, `router.refresh()` → baixa o retrato e o grava → pede ao SW que renove a casca. Repete envio e retrato em `visibilitychange` para `hidden`. **`OfflineReview` em `/review/offline`:** lê retrato e pendentes → `replayPendingReviews` → `buildReviewQueue` → monta o `Review` com `review-screen.ts` (eventId por `crypto.randomUUID()` no navegador; a aleatoriedade fica fora do domínio) → `ReviewView` com o botão de "Mostrar resposta" e uma função local no lugar da Server Action (grava o pendente e devolve `idle`). Com rede, envia os pendentes ao abrir, no evento `online` e por "Enviar agora", e oferece "Voltar para a revisão online".
@@ -228,7 +294,7 @@ export type AccessDecision =
 ### 5.5 Encaixe do teto pela data da prova (SPEC-019, depois)
 A SPEC-023 § 5.2 fixou o encaixe: a SPEC-019 acrescenta o teto a `FsrsSettings` e passa o `due` por `capDueBeforeExam` dentro de `scheduleReview`. Para o offline isso basta: (1) o retrato leva em `settings` o mesmo objeto de configurações que o servidor usa, e a SPEC-019 acrescenta ali o campo do teto, subindo `OFFLINE_SNAPSHOT_VERSION` (retrato antigo é descartado e baixado de novo); (2) a prévia offline aplica o teto pelo mesmo `scheduleReview`; (3) na sincronização, o servidor aplica o teto atual, que vale mesmo se a data mudou depois do retrato; (4) `pullCardsBeforeExam` muda `due`, não `last_review`, então não torna `stale` um evento offline. Nenhum arquivo desta spec muda além do esquema do retrato.
 
-### 5.6 Mudanças propostas nos docs (aplicadas só após aprovação)
+### 5.6 Mudanças nos docs (aprovadas; docs 02, 04 e 07 aplicados em 2026-12-16)
 - **Doc 02:** na tabela de camadas, "Uso no celular: PWA instalável; offline só da fila de revisão (ADR-024, ADR-027)"; § Segurança: "Sair da conta apaga os dados offline do aparelho"; rotas `/api/review/*` com 401 sem sessão.
 - **Doc 03:** nada além do que já está (a função e o encadeamento já constam); citar a SPEC-021 como consumidora.
 - **Doc 04, § Revisão (FSRS):** "Revisões feitas sem conexão valem como as demais e são enviadas ao reconectar. Se o cartão tiver sido avaliado em outra aba ou aparelho depois de baixado, ou tiver saído da revisão, a revisão offline é ignorada e o dono é avisado."
@@ -254,6 +320,8 @@ A SPEC-023 § 5.2 fixou o encaixe: a SPEC-019 acrescenta o teto a `FsrsSettings`
 - **Retrato velho:** revisões sobre cartões avaliados em outro lugar depois do retrato viram `stale` (aviso); o retrato é refeito ao abrir e ao sair de `/review` com rede.
 - **Limite de novos entre aparelhos:** novos introduzidos em outro aparelho depois do retrato não entram na conta offline; o limite de 20 pode ser passado naquele dia. Aceito: o limite é da fila, não uma trava de escrita (SPEC-023).
 - **Relógio do aparelho:** `reviewedAt` vem do celular; adiantado além de 5 minutos é `rejected` (Q8); atrasado só desloca o agendamento.
+- **Casca com retrato de outra conta:** o documento não tem dado pessoal, mas a casca mostra o retrato que estiver no aparelho, sem saber quem está com a sessão. Depois de "Sair" não sobra retrato. Se a sessão expirar sem "Sair" e outra pessoa usar o mesmo navegador, `/review/offline` mostra os cartões da conta anterior até essa pessoa abrir `/review` com rede, quando retrato e pendentes são apagados (CA-16). Envios feitos da casca nesse intervalo vão com a sessão nova e voltam `not_found` pela RLS.
+- **"Sair" com pendentes:** as revisões não enviadas são apagadas sem aviso (CA-16; mantido em 2026-12-16).
 - **Casca com dado pessoal:** o HTML de `/review/offline` não pode trazer cartão nem e-mail (CA-17); o tema do momento do download vai junto (aceito).
 - **Fontes offline:** as fontes referenciadas só dentro dos CSS podem faltar no cache; vale a fonte de reserva. Ler os CSS no SW resolveria, ao custo de mais código.
 - **Ciclo de importação** entre `questions` e `review` (SPEC-023 § 5.1): `questions/client.ts` não importa `review`, então não cria ciclo novo.
@@ -283,7 +351,7 @@ A SPEC-023 § 5.2 fixou o encaixe: a SPEC-019 acrescenta o teto a `FsrsSettings`
 |---|---|---|---|
 | D-1 | Versão aprovada § 5.3 × migração `20261214000000_review_queue.sql` (SPEC-023 D-5) | Previa migração `_review_sync.sql` com função própria e condição `reviewed_at > last_review`; a função já existe, com trava por `expected_last_review`. | Reaproveitada; sem migração nem pgTAP novos (§ 5.3). Os antigos CA-5 a CA-7 viraram CA-8, CA-10 e CA-11 (integração e unitário). |
 | D-2 | Versão aprovada § 2 (SPEC-023 D-10) | Citava o ADR-005, substituído pelo ADR-014. | Corrigido. |
-| D-3 | ADR-024 item 6 × função existente × SPEC-023 § 5.3 ("a regra do ADR-024 continua valendo") | Regras de conflito diferentes; a SPEC-023 não fixou a base do 1º evento. | Q5; ADR-027 item 2 (proposto). Se aprovado, a frase da SPEC-023 § 5.3 fica superada pelo ADR-027 (nota no histórico dela, decisão do dono). |
+| D-3 | ADR-024 item 6 × função existente × SPEC-023 § 5.3 ("a regra do ADR-024 continua valendo") | Regras de conflito diferentes; a SPEC-023 não fixou a base do 1º evento. | Q5; ADR-027 item 2 (aceito). A frase da SPEC-023 § 5.3 fica superada pelo ADR-027 (nota no histórico dela, decisão do dono). |
 | D-4 | ADR-024 item 2 × `/review` da SPEC-023 | ADR manda guardar o documento de `/review` sem dado pessoal; a `/review` real entrega o cartão no HTML e funciona sem JavaScript. | Q6; ADR-027 item 1. |
 | D-5 | Versão aprovada § 3 e CA-10 ("próximo = retrato menos os já avaliados") × `review/domain/queue.ts` | Ignorava passos de aprendizagem, aprender adiante, limite de novos e virada do dia. | Fila offline pelo domínio (`replayPendingReviews` + `buildReviewQueue`), CA-5 e CA-6. |
 | D-6 | SPEC-023 § 5.1 ("componentes recebem dados prontos para a SPEC-021 reusar") × `ReviewCard.tsx` | O cartão importa `@/modules/questions` (puxa código de servidor), revela por link GET e avalia por Server Action. | Q7 (`questions/client.ts`); *slot* de "Mostrar resposta"; função local no lugar da ação offline. |
@@ -303,3 +371,5 @@ A SPEC-023 § 5.2 fixou o encaixe: a SPEC-019 acrescenta o teto a `FsrsSettings`
 | 2026-11-30 | Perguntas respondidas e spec aprovada pelo dono. |
 | 2026-12-15 | Revisão pelo `arquiteto` depois da SPEC-023 (PR #20); volta a `rascunho`. (1) § 5.3: sem migração `_review_sync.sql` nem pgTAP; reaproveita `apply_review_events` (D-1). (2) Regra de conflito pela trava da base, proposta no ADR-027 (Q5, D-3). (3) Casca em `/review/offline`, sem dado pessoal; o SW deixa de guardar `/review` e guarda só a casca e seus arquivos (Q6, D-4). (4) Fila offline e retrato pelo domínio real: `selectSnapshotCards`, `replayPendingReviews`, `reconcileReviewEvents` sobre `buildReviewQueue` e `scheduleReview(cardId, …)` (D-5). (5) Evento ganha `expectedLastReview`; status `removed` e `rejected` (Q8); sem limite inferior de `reviewedAt` (Q9). (6) Rotas em `/api/review/*`, 401 pelo `decideAccess`, 403 por origem, 415, `no-store` (D-8 a D-10). (7) `questions/client.ts` (Q7, D-6). (8) Cabeçalhos de `/sw.js` com CSP; `viewport.themeColor`; `appleWebApp` (D-11, D-14). (9) ADR-005 → ADR-014; ADR-024 aceito (D-2, D-13). (10) Encaixe da SPEC-019 descrito (§ 5.5). (11) Critérios renumerados: CA-1 a CA-19 substituem os antigos CA-1 a CA-10. |
 | 2026-12-15 | Aprovada pelo dono com a recomendação em Q5 a Q9 e o ADR-027 aceito. Status `aprovada`. |
+| 2026-12-16 | Implementação, status `em-implementacao`. § 5.1 e § 5.2 registram arquivos, exports, contratos e textos criados: `settleSnapshot` e `updateMany` (cartões enviados não voltam à fila offline), `PRACTICE_ROUTE` em `questions/client.ts`, 403 para `POST` sem `Origin`, host por `x-forwarded-host`, 401 em todo `/api` fechado, datas do retrato, marca de limpeza entre abas. § 7: retrato de outra conta na casca e "Sair" com pendentes. Correções da revisão de código: nota offline validada, evento ilegível não derruba a fila, limpeza propagada entre abas. ADR-027 aceito (cabeçalho, § 2, D-3). |
+| 2026-12-16 | Revisão de código aprovada com ressalvas. E2E no código final: 338 passaram, 30 pulados e 1 falhou, o CA-17 no celular, por corrida no teste; corrigida, a jornada 11 passou 3 vezes seguidas (109). Status `concluida`. Pendentes, com o dono: implantação e checklist manual (Android e iOS). |
