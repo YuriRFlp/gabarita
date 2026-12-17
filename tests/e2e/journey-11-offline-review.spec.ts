@@ -612,52 +612,45 @@ async function signIn(page: Page, user: DisposableUser) {
 base.describe('Journey 11 — leaving the account', () => {
   base.use({ storageState: NO_SESSION });
 
-  base('CA-16 — "Sair" empties the device before the session ends', async ({ page }) => {
-    const owner = await disposableWithCard(FIRST);
-    try {
-      await signIn(page, owner.user);
-      await prepare(page, owner.user.id, 1);
-      expect(await databaseNames(page)).toContain('gabarita');
-      // The state of the device when the logout request leaves the page.
-      let onLogout: { databases: unknown; caches: string[] } | undefined;
-      await page.route('**/*', async (route) => {
-        const request = route.request();
-        if (request.method() === 'POST' && !onLogout) {
+  base(
+    'CA-16 and CA-34 — "Sair" empties the device only after the server ends the session',
+    async ({ page }) => {
+      const owner = await disposableWithCard(FIRST);
+      try {
+        await signIn(page, owner.user);
+        await prepare(page, owner.user.id, 1);
+        expect(await databaseNames(page)).toContain('gabarita');
+        // The state of the device when the logout request leaves the page and when it is answered.
+        let onLogout: { databases: unknown; caches: string[] } | undefined;
+        await page.route('**/api/auth/logout', async (route) => {
           onLogout = {
             databases: await databaseNames(page),
             caches: Object.keys(await cacheEntries(page)),
           };
-        }
-        await route.continue();
-      });
+          await route.continue();
+        });
 
-      await new HomePage(page).logout();
+        await new HomePage(page).logout();
 
-      await expect(page).toHaveURL('/login');
-      expect(onLogout).toEqual({ databases: [], caches: [] });
-      expect(await databaseNames(page)).toEqual([]);
-      expect(await cacheEntries(page)).toEqual({});
-    } finally {
-      await owner.remove();
-    }
-  });
+        await expect(page).toHaveURL('/login');
+        expect(onLogout).toBeDefined();
+        expect(onLogout!.databases).toContain('gabarita');
+        expect(onLogout!.caches.length).toBeGreaterThan(0);
+        expect(await databaseNames(page)).toEqual([]);
+        expect(await cacheEntries(page)).toEqual({});
+      } finally {
+        await owner.remove();
+      }
+    },
+  );
 
   base(
-    'CA-16 — a snapshot still on its way when "Sair" is pressed is not stored',
+    'CA-16 — a snapshot stored while "Sair" is being answered is emptied with the rest',
     async ({ page }) => {
       const owner = await disposableWithCard(FIRST);
       try {
-        // The page asks the worker for the shell right after the step that stores the snapshot:
-        // that message marks that the step is over.
-        await page.addInitScript(() => {
-          const send = ServiceWorker.prototype.postMessage;
-          ServiceWorker.prototype.postMessage = function (this: ServiceWorker, message: unknown) {
-            Object.assign(window, { shellRequested: true });
-            send.call(this, message);
-          };
-        });
         await signIn(page, owner.user);
-        // The answer is produced with the session still open and arrives only after "Sair".
+        // The answer is produced with the session still open and held until "Sair" is on its way.
         let release: () => void = () => {};
         const released = new Promise<void>((resolve) => {
           release = resolve;
@@ -667,18 +660,24 @@ base.describe('Journey 11 — leaving the account', () => {
           await released;
           await route.fulfill({ response });
         });
+        let storedBeforeLogout = false;
+        await page.route('**/api/auth/logout', async (route) => {
+          release();
+          // The snapshot is stored while the server has not answered the logout yet.
+          await expect.poll(() => readSnapshot(page)).not.toBeNull();
+          storedBeforeLogout = true;
+          await route.continue();
+        });
         const requested = page.waitForRequest('**/api/review/snapshot');
         await page.goto('/review');
         await requested;
+
         await new HomePage(page).logout();
+
         await expect(page).toHaveURL('/login');
-
-        release();
-
-        await expect
-          .poll(() => page.evaluate((): unknown => Reflect.get(window, 'shellRequested')))
-          .toBe(true);
-        expect(await readSnapshot(page)).toBeNull();
+        expect(storedBeforeLogout).toBe(true);
+        expect(await databaseNames(page)).toEqual([]);
+        expect(await cacheEntries(page)).toEqual({});
       } finally {
         await owner.remove();
       }
@@ -731,7 +730,7 @@ base.describe('Journey 11 — leaving the account', () => {
 
 const UNSENT_TWO =
   '2 revisões feitas neste aparelho ainda não foram enviadas e serão apagadas se você sair. ' +
-  'Não foi possível enviá-las agora; cancele para tentar de novo com internet.';
+  'Não foi possível enviá-las agora; cancele para tentar de novo.';
 const SYNC_ROUTE = '**/api/review/sync';
 
 function countSyncPosts(page: Page) {
@@ -1078,6 +1077,235 @@ base.describe('Journey 11 — leaving without JavaScript', () => {
 
         await expect(page).toHaveURL('/login');
         expect((await page.request.get('/', { maxRedirects: 0 })).status()).toBe(307);
+      } finally {
+        await deleteDisposableUser(user);
+      }
+    },
+  );
+});
+
+const OFFLINE_NOTICE =
+  'Você está sem conexão. Conecte-se à internet para sair; nada foi apagado deste aparelho.';
+
+/** What the device holds, to compare before and after a refused "Sair". */
+async function deviceState(page: Page) {
+  return {
+    databases: await databaseNames(page),
+    caches: await cacheEntries(page),
+    pending: await readPending(page),
+    snapshot: await readSnapshot(page),
+  };
+}
+
+base.describe('Journey 11 — "Sair" without the server (amendment 2)', () => {
+  base.use({ storageState: NO_SESSION });
+
+  base(
+    'CA-31 — offline, "Sair" warns, keeps everything and the reviews are sent on reconnecting',
+    async ({ page, context }) => {
+      const owner = await disposableWithCards(3);
+      try {
+        await signIn(page, owner.user);
+        const home = await leaveReviewsUnsent(page, context, owner.user.id, 3, 2);
+        await page.unroute(SYNC_ROUTE);
+        const before = await deviceState(page);
+        const posts: string[] = [];
+        page.on('request', (request) => {
+          if (request.method() === 'POST') posts.push(request.url());
+        });
+        const errors = collectPageErrors(page);
+        await context.setOffline(true);
+
+        await home.pressLogout();
+
+        const notice = home.leaveNotice(OFFLINE_NOTICE);
+        await expect(notice).toBeVisible();
+        await expect(home.logoutButton).toBeEnabled();
+        await expect(home.leaveDialog).toHaveCount(0);
+        await expect(page.getByText('Algo deu errado')).toHaveCount(0);
+        expect(posts).toEqual([]);
+        expect(await deviceState(page)).toEqual(before);
+        expect(errors).toEqual([]);
+
+        await context.setOffline(false);
+        const review = new OfflineReviewPage(page);
+        await review.open();
+        await expect(review.heading).toBeVisible();
+        // The session was never ended: /review sends what was waiting.
+        await expect
+          .poll(async () => (await readLogsOf(adminClient(), owner.user.id)).length)
+          .toBe(2);
+        expect((await page.request.get('/', { maxRedirects: 0 })).status()).toBe(200);
+      } finally {
+        await owner.remove();
+      }
+    },
+  );
+
+  base(
+    'CA-31 — the offline notice keeps its distance from "Sair", passes axe in both themes and fits 360 px',
+    async ({ page, context, isMobile }) => {
+      const owner = await disposableWithCards(1);
+      try {
+        await signIn(page, owner.user);
+        await prepare(page, owner.user.id, 1);
+        const home = new HomePage(page);
+        await home.open();
+        await expect(home.heading).toBeVisible();
+        await context.setOffline(true);
+
+        await home.pressLogout();
+
+        const notice = home.leaveNotice(OFFLINE_NOTICE);
+        await expect(notice).toBeVisible();
+        // Room between "Sair" and the notice: --space-3 in design/tokens.json.
+        const button = (await home.logoutButton.boundingBox())!;
+        const alert = (await notice.boundingBox())!;
+        // --space-3 in design/tokens.json, the margin a notice owns
+        expect(alert.y - (button.y + button.height)).toBeGreaterThanOrEqual(12);
+        for (const theme of ['light', 'dark'] as const) {
+          await page.evaluate((value) => {
+            document.documentElement.setAttribute('data-theme', value);
+          }, theme);
+          await expectNoSeriousA11yViolations(page);
+          if (!isMobile) continue;
+          expect(await scrollWidth(page)).toBeLessThanOrEqual(360);
+          const box = (await notice.boundingBox())!;
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(360);
+          expect(await smallTouchTargets(page)).toEqual([]);
+        }
+        await context.setOffline(false);
+      } finally {
+        await owner.remove();
+      }
+    },
+  );
+
+  base(
+    'CA-32 — with a network but no answer from the server, "Sair" warns and keeps everything',
+    async ({ page }) => {
+      const owner = await disposableWithCards(1);
+      try {
+        await signIn(page, owner.user);
+        await prepare(page, owner.user.id, 1);
+        const home = new HomePage(page);
+        await home.open();
+        await expect(home.heading).toBeVisible();
+        const before = await deviceState(page);
+        await page.route('**/api/auth/logout', (route) => route.abort());
+
+        await home.pressLogout();
+
+        await expect(home.leaveNotice(OFFLINE_NOTICE)).toBeVisible();
+        await expect(home.logoutButton).toBeEnabled();
+        expect(await deviceState(page)).toEqual(before);
+        expect((await page.request.get('/', { maxRedirects: 0 })).status()).toBe(200);
+      } finally {
+        await owner.remove();
+      }
+    },
+  );
+
+  base(
+    'CA-33 — when the server refuses to end the session, the notice says it could not confirm',
+    async ({ page }) => {
+      const owner = await disposableWithCards(1);
+      try {
+        await signIn(page, owner.user);
+        await prepare(page, owner.user.id, 1);
+        const home = new HomePage(page);
+        await home.open();
+        await expect(home.heading).toBeVisible();
+        const before = await deviceState(page);
+        await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 503, json: {} }));
+
+        await home.pressLogout();
+
+        await expect(
+          home.leaveNotice(
+            'Não foi possível confirmar a saída. Tente de novo; nada foi apagado deste aparelho.',
+          ),
+        ).toBeVisible();
+        expect(await deviceState(page)).toEqual(before);
+      } finally {
+        await owner.remove();
+      }
+    },
+  );
+
+  base(
+    'CA-35 — in the confirmation, a failing logout closes the dialog, keeps everything and warns',
+    async ({ page, context }) => {
+      const owner = await disposableWithCards(3);
+      try {
+        await signIn(page, owner.user);
+        const home = await leaveReviewsUnsent(page, context, owner.user.id, 3, 2);
+        await page.route('**/api/auth/logout', (route) => route.abort());
+        await home.pressLogout();
+        await expect(home.leaveDialog).toBeVisible();
+        const before = await deviceState(page);
+
+        await home.confirmLeaveButton.click();
+
+        await expect(home.leaveDialog).toHaveCount(0);
+        await expect(home.leaveNotice(OFFLINE_NOTICE)).toBeVisible();
+        await expect(home.logoutButton).toBeEnabled();
+        expect(await deviceState(page)).toEqual(before);
+        expect((await page.request.get('/', { maxRedirects: 0 })).status()).toBe(200);
+        await page.unroute('**/api/auth/logout');
+        const review = new OfflineReviewPage(page);
+        await review.open();
+        await expect(review.pendingCount).toHaveText('2 revisões aguardando envio');
+      } finally {
+        await owner.remove();
+      }
+    },
+  );
+
+  base(
+    'CA-34 — with a network, "Sair" ends the session through fetch and empties the device',
+    async ({ page }) => {
+      const owner = await disposableWithCards(1);
+      try {
+        await signIn(page, owner.user);
+        await prepare(page, owner.user.id, 1);
+        const home = new HomePage(page);
+        await home.open();
+        await expect(home.heading).toBeVisible();
+        const logout = page.waitForResponse('**/api/auth/logout');
+
+        await home.pressLogout();
+
+        expect((await logout).status()).toBe(204);
+        await expectSignedOutAndEmpty(page);
+      } finally {
+        await owner.remove();
+      }
+    },
+  );
+});
+
+base.describe('Journey 11 — leaving without JavaScript (amendment 2)', () => {
+  base.use({ storageState: NO_SESSION, javaScriptEnabled: false });
+
+  base(
+    'CA-38 — without JavaScript, "Sair" still ends the session through the form',
+    async ({ page, isMobile }) => {
+      base.skip(isMobile, 'the mobile menu needs JavaScript');
+      const user = await createDisposableUser();
+      try {
+        await signIn(page, user);
+        let apiCalls = 0;
+        page.on('request', (request) => {
+          if (request.url().includes('/api/auth/logout')) apiCalls += 1;
+        });
+
+        await new HomePage(page).logoutButton.click();
+
+        await expect(page).toHaveURL('/login');
+        expect((await page.request.get('/', { maxRedirects: 0 })).status()).toBe(307);
+        expect(apiCalls).toBe(0);
       } finally {
         await deleteDisposableUser(user);
       }

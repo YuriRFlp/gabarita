@@ -36,6 +36,11 @@ export class HomePage {
     this.confirmLeaveButton = this.leaveDialog.getByRole('button', { name: 'Sair e apagar' });
   }
 
+  /** The warning next to "Sair" when the session could not be ended (SPEC-021 § 11.7). */
+  leaveNotice(text: string): Locator {
+    return this.page.getByRole('alert').filter({ hasText: text });
+  }
+
   async open() {
     return this.page.goto('/');
   }
