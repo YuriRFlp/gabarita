@@ -1,9 +1,11 @@
 # SPEC-021 — Revisão no celular como PWA, com fila offline
 
-**Status:** concluida · **Emenda 1 (§ 10):** aprovada em 2026-12-16 · **Criada:** 2026-11-30 · **Atualizada:** 2026-12-16
+**Status:** concluida · **Emenda 1 (§ 10):** aprovada em 2026-12-16 · **Emenda 2 (§ 11):** aprovada em 2026-12-17 · **Criada:** 2026-11-30 · **Atualizada:** 2026-12-17
 **Módulo:** `src/app/manifest.ts`, `public/sw.js`, `src/app/(app)/review/offline`, `src/app/api/review`, `src/modules/review` (retrato, fila local, sincronização), `src/modules/questions` (`client.ts`), `src/modules/auth` (acesso às rotas e saída), `src/proxy.ts`, `next.config.ts` · **ADRs relacionados:** ADR-001, ADR-003, ADR-010, ADR-014, ADR-021, [ADR-024](../adr/ADR-024-pwa-com-offline-so-da-fila-de-revisao.md) (aceito), [ADR-027](../adr/ADR-027-casca-offline-e-trava-pela-base-na-fila-offline.md) (aceito; substitui em parte o ADR-024)
 
 > **Emenda 1 (aprovada em 2026-12-16, § 10):** "Sair" com revisões não enviadas tenta enviá-las e, se sobrar alguma, pede confirmação antes de apagar. Prevalece sobre o CA-16 e a § 7 no que disserem o contrário.
+>
+> **Emenda 2 (aprovada em 2026-12-17, § 11):** sem conexão com o servidor, "Sair" não apaga nada e avisa "Conecte-se à internet para sair"; os dados do aparelho só são apagados depois de o servidor confirmar o fim da sessão. Prevalece sobre o CA-16, o CA-26 e a § 10.3 na ordem "apagar, depois encerrar".
 >
 > **Revisão de 2026-12-15.** A versão aprovada em 2026-11-30 foi escrita antes do módulo 3. Esta revisão a ajusta ao que a SPEC-023 entregou (PR #20): reaproveita `apply_review_events` sem migração, reproduz no cliente a regra real da fila pelo domínio, separa a casca offline da `/review` com dado pessoal e corrige rotas, proxy e cabeçalhos. Contrato e escopo mudaram (ADR-027, rotas, estados da sincronização, `questions/client.ts`), por isso a spec volta a `rascunho` para nova aprovação. Mudanças na § 9 e divergências na § 8.
 
@@ -77,7 +79,7 @@ Instante de referência: **`now` = 2026-12-15 12h00 UTC (09h00 em Brasília)**. 
 | CA-13 | Com sessão, abrir `/review` registra o service worker (escopo `/`), guarda no cache `gabarita-offline-*` o documento `/review/offline` e os arquivos de `/_next/static/` que ele referencia, e grava o retrato no IndexedDB com o `userId`. | E2E (Chromium) |
 | CA-14 | Sem rede (`context.setOffline(true)`): recarregar `/review` ou `/review?card=<id>&reveal=1` leva a `/review/offline`, que mostra o aviso "Sem conexão: revisando o que foi baixado às <hora>." e o primeiro cartão da fila local, o mesmo que a `/review` online mostraria para os mesmos dados; abrir `/topics` sem rede leva a `/review/offline` com "Sem conexão: só a revisão funciona offline." | E2E (Chromium) |
 | CA-15 | Na casca offline, "Mostrar resposta" é um botão que mostra o verso sem rede, com os intervalos de `previewIntervals` no instante do clique; avaliar 3 cartões grava 3 eventos pendentes (`id` uuid, `cardId`, `rating`, `reviewedAt`, `expectedLastReview`) e mostra "3 revisões aguardando envio" com "Enviar agora". Sem nada no retrato: "Nada foi baixado para revisar sem conexão. Abra a Revisão com internet." Retrato todo revisado: "Você revisou tudo o que foi baixado." | E2E (Chromium) · componente |
-| CA-16 | Quando "Sair" segue adiante (sem revisões não enviadas ou depois da confirmação da Emenda 1, CA-20 a CA-27), apaga o banco IndexedDB `gabarita` e os caches `gabarita-*` antes de encerrar a sessão; entrar com outro usuário e abrir `/review` não mostra nada do anterior (retrato de outro `userId` é apagado) e, se havia pendentes do anterior, mostra "N revisões de outra conta foram descartadas." "Cancelar" na confirmação não apaga nada. *(Redação da Emenda 1; a entregue apagava sem tentar enviar nem perguntar.)* | E2E · unitário |
+| CA-16 | Quando "Sair" segue adiante (sem revisões não enviadas ou depois da confirmação da Emenda 1, CA-20 a CA-27), encerra a sessão no servidor (`POST /api/auth/logout`) e só depois da resposta 204 ou 401 apaga o banco IndexedDB `gabarita` e os caches `gabarita-*` (Emenda 2, CA-31 a CA-36; sem resposta, nada é apagado); entrar com outro usuário e abrir `/review` não mostra nada do anterior (retrato de outro `userId` é apagado) e, se havia pendentes do anterior, mostra "N revisões de outra conta foram descartadas." "Cancelar" na confirmação não apaga nada. *(Redação das Emendas 1 e 2; a entregue apagava sem tentar enviar nem perguntar, e a da Emenda 1 apagava antes de encerrar a sessão.)* | E2E · unitário |
 | CA-17 | O Cache Storage só contém `/review/offline` e arquivos de `/_next/static/`: depois de navegar por `/review`, `/review?card=<id>&reveal=1`, `/topics`, `/questions` e `/settings` e de sincronizar, não há entrada dessas rotas nem de `/api/*`; o HTML guardado de `/review/offline` não contém o enunciado de nenhum cartão do retrato nem o e-mail do usuário. | E2E (Chromium) |
 | CA-18 | Casca offline acessível: um único `h1` "Revisão"; operável por teclado (Tab até "Mostrar resposta", Enter, foco no título do verso, Tab até a nota, Enter); axe sem violações sérias nos dois temas; 360 px sem rolagem lateral; avisos com texto, não só cor. | E2E |
 | CA-19 | A `/review` online da SPEC-023 não muda: a jornada 3 continua verde, inclusive sem JavaScript (link GET de "Mostrar resposta", formulário por nota, `?rated=1`). | E2E (jornada 3) · componente |
@@ -100,7 +102,7 @@ Instante de referência: **`now` = 2026-12-15 12h00 UTC (09h00 em Brasília)**. 
 | components | `offline-review-model.ts`, `use-pending-sync.ts`, `service-worker.ts`, `sync-messages.ts` | Criar | Montagem da tela offline; envio dos pendentes (hook usado por `OfflineSync` e `OfflineReview`); registro e renovação da casca; textos dos avisos |
 | shared | `src/shared/utils/offline-storage.ts` (+ teste) | Criar | Nome do banco `gabarita` e prefixo `gabarita-` dos caches; `clearOfflineData` e `watchOfflineClearing` (usados por `auth` e `review`) |
 | app | `src/app/theme-colors.ts` | Criar | Cores de `design/tokens.json` para o manifesto e o `theme-color` |
-| app | `src/app/api/review/http.ts` | Criar | Respostas com `no-store`, sessão, conferência de origem e de tipo das duas rotas |
+| app | `src/app/api/http.ts` (criado como `src/app/api/review/http.ts`; movido pela Emenda 2) | Criar | Respostas com `no-store`, sessão, conferência de origem e de tipo das rotas de API |
 | design | `design/gabarita-app-icon-maskable.svg` | Criar | Fonte do ícone *maskable* (sem cantos arredondados) |
 | testes | `tests/factories/fake-idb.ts`, `tests/factories/offline-snapshot.ts`, `tests/config/service-worker.test.ts`, `tests/e2e/pages/OfflineReviewPage.ts`, `tests/e2e/support/offline.ts` | Criar | IndexedDB em memória, retrato fictício, `sw.js` executado em sandbox e apoio da jornada 11 |
 | components | `ReviewCard.tsx`, `ReviewView.tsx` (+ testes) | Alterar | "Mostrar resposta" como *slot* (link GET online, botão offline); importação de `@/modules/questions/client` |
@@ -252,7 +254,7 @@ export function watchOfflineClearing(): () => boolean; // cleared in this tab or
 
 - **`index.ts` de `review`:** além das funções de servidor, exporta `OfflineReview` e `OfflineSync` e os tipos `OfflineSnapshot`, `SyncResponse`, `SyncFailure` e `SyncResult`.
 - **Retrato:** `generatedAt`, `card` e `todayNewLogs` trafegam em ISO; `origin.reviewedAt` e `lastAnswer.answeredAt`, dentro de `front` e `back`, viajam em ISO e o esquema os converte para `Date` (também aceita `Date`, como voltam do IndexedDB).
-- **Rotas:** o corpo de erro é `{"error": …}` com `unauthenticated` (401), `forbidden` (403), `unsupported_media_type` (415), `invalid` (400) ou `unavailable` (503). O `POST` **sem** `Origin` também recebe 403; o host comparado é `x-forwarded-host`, na falta dele `host`, na falta dele o da URL. O 401 do `proxy.ts` vale para todo `/api` sem sessão fora de `OPEN_ROUTES`, não só `/api/review/*`.
+- **Rotas:** o corpo de erro é `{"error": …}` com `unauthenticated` (401), `forbidden` (403), `unsupported_media_type` (415), `invalid` (400) ou `unavailable` (503). O `POST` **sem** `Origin` também recebe 403; o host comparado é `x-forwarded-host`, na falta dele `host`, na falta dele o da URL. O 401 do `proxy.ts` vale para todo `/api` sem sessão fora de `OPEN_ROUTES`, não só `/api/review/*`; com o Supabase Auth fora, é 503 (§ 11.6).
 - **Depois de enviar:** `settlePending` tira da fila os eventos respondidos e, na mesma transação (`updateMany`), leva as respostas ao retrato com `settleSnapshot`: o cartão aplicado avança; o recusado (`stale`, `removed`, `not_found`) sai até o próximo download; `rejected` não muda nada; cartão baixado depois do evento (base diferente) não é tocado. Sem isso, um cartão já enviado voltaria para a fila offline.
 - **Fila guardada com evento ilegível:** só o evento inválido é deixado de fora; os demais são mantidos.
 - **"Sair" e respostas a caminho:** `clearOfflineData` grava uma marca em `localStorage` (`gabarita.offline-cleared`) antes de apagar; retrato ou resultado de envio que chegue depois, nesta aba ou em outra, não é regravado.
@@ -379,6 +381,11 @@ A SPEC-023 § 5.2 fixou o encaixe: a SPEC-019 acrescenta o teto a `FsrsSettings`
 | 2026-12-16 | Emenda 1 aprovada pelo dono com as recomendações (Q10 b, Q11 10 s, Q12 a, Q13 a, Q14 a). Status `em-implementacao`. |
 | 2026-12-16 | Emenda 1 implementada: `sendBeforeLogout` e `unsentReviewsWarning` (`review/client.ts`), `readStoredPending`, `sendEvents` com sinal, `LogoutButton` com `beforeLeave` ligado por `src/app/(app)/logout-control.tsx`, `ConfirmDialog` (`gb-dialog` em `design/components.css`), `ref` no `Button`, polyfill de `<dialog>` em `vitest.setup.ts`. Correções da revisão de código: o diálogo vai para o `document.body` por portal (dentro do menu fechado do celular abria invisível e deixava a página inerte); "Cancelar" reabre o menu (`useShellMenu`) para o foco voltar a um "Sair" visível; Esc do diálogo não fecha o menu; sem motivo na confirmação quando o envio não falhou e a sobra veio de outra aba (§ 10.6); tipos `UnsentReason`/`UnsentReviews` declarados em `sync-messages.ts`, sem ciclo de importação; § 10.5 com os arquivos reais. |
 | 2026-12-16 | Emenda 1 revisada e aprovada pelo `revisor-codigo`; status `concluida`. |
+| 2026-12-16 | **Emenda 2 (proposta)** pelo `arquiteto`, a pedido do dono, depois do teste no app instalado: sem rede, "Sair" apagava IndexedDB e caches, a Server Action `logout` falhava, a sessão continuava e a tela virava "Algo deu errado". Proposta: inverter a ordem (o servidor encerra a sessão por `POST /api/auth/logout`, só depois o aparelho apaga) e, sem conexão, avisar "Conecte-se à internet para sair" sem apagar nada (§ 11, CA-31 a CA-38, Q15 a Q18). Resolve o que a Q13 deixou de fora. A spec segue `concluida`; a emenda aguarda aprovação. Nenhuma migração, nenhum ADR novo (o item 7 do ADR-024 não fixa a ordem). |
+| 2026-12-17 | Emenda 2 aprovada pelo dono com as recomendações (Q15 a, Q16 a, Q17 10 s, Q18 a). Status `em-implementacao`. |
+| 2026-12-17 | Emenda 2 implementada; na revisão, decisão de responder 503 (não 401) em `/api/*` quando o Supabase Auth está fora (§ 11.3 item 4, § 11.6, § 11.5): `isAuthUnavailable` em `refreshSession`, decisão `unavailable` em `decideAccess`. `signOut` mantido na rota e na Server Action (duplicação aceita). |
+| 2026-12-17 | CA-37 ajustado à biblioteca: `signOut` com erro responde 503, mas os cookies locais são removidos mesmo assim; nada do aparelho é apagado. Opção "aceitar", confirmada na revisão de código; falta só o dono ratificar. |
+| 2026-12-17 | Emenda 2 revisada e aprovada com ressalvas pelo `revisor-codigo` (ressalvas aplicadas); status `concluida`. |
 
 ## 10. Emenda 1 — "Sair" com revisões não enviadas (2026-12-16)
 
@@ -418,7 +425,7 @@ Na entrega, "Sair" chama `clearOfflineData` e encerra a sessão: as revisões fe
 | CA-23 | Dado pendentes e o `POST` respondendo 401 (sessão expirada), quando toca "Sair", então a confirmação diz "N revisões feitas neste aparelho ainda não foram enviadas e serão apagadas se você sair. Sua sessão expirou; cancele e entre de novo para enviá-las." (singular: "…enviá-la."). | componente |
 | CA-24 | Dado 250 pendentes, o primeiro lote (200) respondido e o segundo com 503, quando toca "Sair", então os 200 respondidos saem da fila (e os aplicados avançam no retrato, § 5.2) e a confirmação conta **50**; "Cancelar" deixa exatamente esses 50 na fila. Dado um lote com 1 `applied`, 1 `already_applied`, 1 `stale`, 1 `removed`, 1 `rejected` e 1 `not_found`, quando toca "Sair", então nenhum conta como não enviado e a saída segue sem confirmação (Q12). | componente (`unsent-reviews` com IndexedDB falso e `fetch` falso) |
 | CA-25 | Dado pendentes e um `POST` que não responde, quando toca "Sair", então aos [10 s] (Q11) a requisição é abortada e a confirmação conta todos os eventos sem resposta, com o motivo "O envio não terminou a tempo; cancele para tentar de novo com internet."; se o servidor tiver gravado o lote, "Cancelar" e um novo envio devolvem `already_applied`, sem linha duplicada. | componente (relógio falso) · integração (reenvio, já coberto pelo CA-10) |
-| CA-26 | Dado a confirmação aberta, quando escolhe "Cancelar" ou aperta Esc, então o diálogo fecha, o foco volta a "Sair", `clearOfflineData` e `logout` não são chamados, IndexedDB e caches continuam iguais, `/review` mostra "N revisões aguardando envio" e um novo toque em "Sair" refaz o fluxo desde o envio. Quando escolhe "Sair e apagar", então `clearOfflineData` e depois `logout` são chamados uma vez cada, nessa ordem. | componente · E2E |
+| CA-26 | Dado a confirmação aberta, quando escolhe "Cancelar" ou aperta Esc, então o diálogo fecha, o foco volta a "Sair", `clearOfflineData` e `logout` não são chamados, IndexedDB e caches continuam iguais, `/review` mostra "N revisões aguardando envio" e um novo toque em "Sair" refaz o fluxo desde o envio. Quando escolhe "Sair e apagar", então `endSession` (`POST /api/auth/logout`) e, depois da confirmação do servidor, `clearOfflineData` são chamados uma vez cada, nessa ordem (Emenda 2, CA-34; era `clearOfflineData` → `logout`). | componente · E2E |
 | CA-27 | Dado o fluxo em andamento (enviando, confirmação aberta ou saindo), quando toca "Sair" de novo, aperta Enter de novo ou toca duas vezes seguidas, então há um único envio, uma única confirmação e uma única chamada de `logout`. | componente |
 | CA-28 | Dado uma verificação que rejeita (erro inesperado), quando toca "Sair", então a saída segue como hoje (apaga e encerra) e o erro vai ao console. Dado o `LogoutButton` sem a propriedade de verificação, então o comportamento é o de hoje. Dado o JavaScript desligado, então o formulário posta direto e a sessão termina (sem dado offline a perder). | componente · E2E (sem JavaScript, jornada 1 ou 11) |
 | CA-29 | Dado a fila guardada de outra conta (A) e a sessão de B, quando B toca "Sair", então (pela recomendação da Q10) os eventos vão com a sessão de B, voltam `not_found` pela RLS, saem da fila e a saída segue sem confirmação; nada é gravado em `review_logs`. Dado outra aba que sai durante o envio, então o resultado não é gravado e a saída segue sem confirmação. | componente · integração (`not_found` alheio já coberto pelo CA-8 e pelos testes da rota) |
@@ -517,7 +524,7 @@ export function ConfirmDialog(props: {
 - **Outra aba sai durante o envio:** `watchOfflineClearing`, sai sem perguntar (CA-29).
 - **Sem JavaScript:** formulário posta direto; não há fila sem JavaScript (CA-28).
 - **IndexedDB indisponível** (navegação privada, cota): leitura falha → sai como hoje (CA-20).
-- **Sem rede depois de "Sair e apagar":** os dados são apagados, mas a Server Action `logout` não chega ao servidor e a sessão não termina. Já acontecia na entrega (sem confirmação); ver Q13.
+- **Sem rede depois de "Sair e apagar":** os dados são apagados, mas a Server Action `logout` não chega ao servidor e a sessão não termina. Já acontecia na entrega (sem confirmação); ver Q13. *(Tratado pela Emenda 2, § 11.)*
 
 ### 10.7 Textos da interface
 | Situação | Texto |
@@ -555,5 +562,128 @@ Nenhuma bloqueia a implementação se valer a recomendação; a emenda precisa d
 | Q10 | Fila guardada de outra conta (sessão expirou, outra pessoa entrou e não abriu `/review`) quando a conta atual toca "Sair" | (a) não enviar nem contar, e apagar ao sair; exige saber o dono da sessão no navegador (campo `ownerId` no `POST` com resposta 409, ou rota de sessão nova); (b) enviar com a sessão atual: a RLS devolve `not_found`, os eventos saem da fila e a saída segue sem perguntar; (c) contar à parte na confirmação ("N revisões de outra conta…") | **(b)**: o resultado é o mesmo da Q4 (a), descartar, sem mudar contrato de rota nem pôr o `userId` no HTML da casca; nada é gravado na conta errada. Custo: requisições inúteis, e quem sai não fica sabendo do descarte | Não |
 | Q11 | Prazo do envio antes de sair | 5 s, 10 s, 20 s | **10 s**: cobre até 200 eventos numa rede móvel ruim sem prender demais quem quer sair; o restante vai para a confirmação | Não |
 | Q12 | Revisões ignoradas no envio do "Sair" (`stale`, `removed`, `rejected`, `not_found`) | (a) não avisar; (b) incluir as frases do CA-12 na confirmação, quando ela aparecer; (c) sempre parar para avisar antes de sair | **(a)**: são respostas finais do servidor, nada que a pessoa faça muda o resultado, e sair não as perde; (c) acrescenta um passo à saída sem escolha real | Não |
-| Q13 | Sem rede, "Sair e apagar" apaga os dados mas a sessão não termina (a Server Action não chega ao servidor); isso já ocorria na entrega | (a) fora desta emenda: registrar, conferir no E2E o que a tela mostra e tratar numa correção própria se ela quebrar; (b) nesta emenda: sem rede, a confirmação avisa que a sessão só termina com internet e desabilita "Sair e apagar"; (c) nesta emenda: apagar os dados e esperar a rede para concluir a saída | **(a)**: o pedido é não perder revisões sem aviso, e isso a emenda resolve; a saída sem rede é outro problema, que existe hoje com ou sem pendentes | Não |
+| Q13 | Sem rede, "Sair e apagar" apaga os dados mas a sessão não termina (a Server Action não chega ao servidor); isso já ocorria na entrega. *Respondida (a); a correção própria é a Emenda 2 (§ 11).* | (a) fora desta emenda: registrar, conferir no E2E o que a tela mostra e tratar numa correção própria se ela quebrar; (b) nesta emenda: sem rede, a confirmação avisa que a sessão só termina com internet e desabilita "Sair e apagar"; (c) nesta emenda: apagar os dados e esperar a rede para concluir a saída | **(a)**: o pedido é não perder revisões sem aviso, e isso a emenda resolve; a saída sem rede é outro problema, que existe hoje com ou sem pendentes | Não |
 | Q14 | Forma da confirmação | (a) `ConfirmDialog` em `src/shared/ui` com `<dialog>` nativo (modal, foco preso, Esc), no design system; (b) `window.confirm` do navegador | **(a)**: texto e foco sob controle ("Cancelar" como padrão), mesma aparência nos dois temas, testável com axe; (b) não tem custo, mas no app instalado do iOS fica fora da identidade e não permite escolher o botão padrão | Não |
+
+## 11. Emenda 2 — "Sair" sem conexão com o servidor (2026-12-16)
+
+> **Status da emenda:** proposta pelo `arquiteto` em 2026-12-16 e **aprovada pelo dono em 2026-12-17**, com as recomendações de Q15 a Q18 (§ 11.10). As seções 1 a 10 continuam valendo; a emenda prevalece sobre o CA-16 ("antes de encerrar a sessão"), o CA-26 (ordem `clearOfflineData` → `logout`), a § 10.3 itens 4, 5 e 7, o fluxo do `LogoutButton` na § 10.5 e o motivo `unavailable` da § 10.7. Os critérios novos começam em CA-31.
+
+### 11.1 Motivo
+No teste no app instalado (2026-12-16), "Sair" sem rede, com ou sem revisões pendentes, chama `clearOfflineData` e só então `requestSubmit()` do formulário com a Server Action `logout`. A ação não chega ao servidor, a promessa rejeita dentro da transição do React e a tela vira o erro genérico de `src/app/error.tsx` ("Algo deu errado"). Resultado: retrato e revisões pendentes apagados, sessão ainda aberta. A Q13 da Emenda 1 deixou esse caso para uma correção própria; é esta.
+
+O dono pediu: sem conexão com o servidor, bloquear a saída com um aviso, sem apagar nada.
+
+### 11.2 Regras de origem
+| Regra | Origem | Interpretação |
+|---|---|---|
+| Sair apaga os dados offline do aparelho | ADR-024 item 7; CA-16 | O ADR não fixa a ordem. O CA-16 dizia "antes de encerrar a sessão"; a emenda inverte: **o servidor encerra primeiro, o aparelho apaga depois**. Sem ADR novo. |
+| Pendentes ficam até o novo login do mesmo usuário; de outro `userId` são apagados ao abrir | CA-11, CA-16; Q4 (a); § 7 ("Sessão expira offline") | Dados que sobrarem num aparelho sem sessão já são tratados por essas regras. |
+| Envio antes de sair e confirmação | Emenda 1 (§ 10) | Continua; só muda o que vem depois de "nada a perder" e de "Sair e apagar". |
+| Rotas de API com sessão em cookie, checagem de origem, `no-store` | ADR-027 item 4; `src/app/api/http.ts` (era `src/app/api/review/http.ts`) | A saída com JavaScript passa a ser um `POST` de rota, como `/api/review/sync` (Q15). |
+| Sessão local (só este aparelho) | SPEC-001 D-16; `auth/actions/logout.ts` | `signOut({ scope: 'local' })`, igual. |
+| Sem JavaScript funcional | doc 06 § Interface | O formulário continua postando na Server Action `logout`. |
+
+### 11.3 Comportamento
+1. Toque em "Sair" (JavaScript ativo). **`navigator.onLine === false`:** não envia revisões, não abre confirmação, não apaga nada; mostra o aviso "sem conexão" (§ 11.7) e volta a `idle`.
+2. Senão, a verificação da Emenda 1 roda como hoje (envio com prazo, confirmação se sobrar).
+3. "Nada a perder" ou "Sair e apagar" → estado `leaving`: o botão mostra "Saindo…" e o cliente chama `POST /api/auth/logout` com prazo de [10 s] (Q17).
+4. **Resposta 204** (sessão encerrada, cookies limpos) **ou 401** (já não havia sessão; o `proxy.ts` responde antes do handler; com o Supabase Auth fora, o proxy responde 503, não 401, para o 401 nunca ser lido como sessão encerrada): só agora `clearOfflineData()` (falha registrada no console, segue) e `window.location.replace('/login')`. A navegação completa descarta também o cache do roteador, que tem dado pessoal.
+5. **Sem resposta** (requisição rejeitada por rede), **prazo esgotado** ou **qualquer outro status** (403, 5xx): nada é apagado, o diálogo (se aberto) fecha, o aviso correspondente aparece junto ao "Sair", o foco vai para ele e o estado volta a `idle`. A fila, o retrato e a sessão ficam como estavam; tocar "Sair" de novo refaz o fluxo desde o passo 1.
+6. Sem JavaScript: inalterado (o formulário posta na Server Action, que redireciona para `/login`).
+
+**O que dá para garantir, com honestidade:** nada é apagado do aparelho sem uma resposta do servidor dizendo que a sessão acabou. O contrário não dá para garantir: se o servidor encerrar a sessão e a resposta se perder (rede cai no meio, prazo esgota depois de o servidor agir), o aparelho mostra "não foi possível confirmar a saída" e **mantém os dados**, embora a sessão possa já ter terminado. Na próxima navegação a pessoa vai para o login; os dados ficam até o próximo login (mesma conta: reaproveitados; outra conta: apagados ao abrir `/review`, CA-16). É o mesmo estado de uma sessão que expira sem "Sair" (§ 7), não um estado novo.
+
+### 11.4 Critérios de aceite
+| # | Dado / Quando / Então | Teste |
+|---|---|---|
+| CA-31 | Dado `navigator.onLine === false`, com ou sem revisões pendentes, quando toca "Sair", então não há `POST /api/review/sync` nem `POST /api/auth/logout`, não abre confirmação, `clearOfflineData` não é chamado, IndexedDB e caches `gabarita-*` ficam iguais, aparece o aviso "Você está sem conexão. Conecte-se à internet para sair; nada foi apagado deste aparelho." (`role="alert"`) e "Sair" volta a ficar habilitado. A tela "Algo deu errado" não aparece. | componente · E2E (`context.setOffline(true)`, jornada 11) |
+| CA-32 | Dado rede e `POST /api/auth/logout` rejeitado por rede (`navigator.onLine` diz "online", mas o servidor não é alcançado), quando toca "Sair" (sem pendentes), então nada é apagado, a sessão continua e aparece o mesmo aviso do CA-31. | componente (`fetch` falso) · E2E (`page.route(..., route => route.abort())`) |
+| CA-33 | Dado `POST /api/auth/logout` sem resposta, quando passam [10 s] (Q17), então a requisição é abortada, nada é apagado e aparece "Não foi possível confirmar a saída. Tente de novo; nada foi apagado deste aparelho." O mesmo texto vale para resposta 403 ou 5xx. | componente (relógio falso) |
+| CA-34 | Dado `POST /api/auth/logout` respondendo 204, quando toca "Sair", então `clearOfflineData` é chamado depois da resposta (nunca antes), uma vez, e em seguida `location.replace('/login')`; o login aparece e IndexedDB e caches estão vazios. Dado 401 (sessão expirada), então o mesmo. Dado `clearOfflineData` falhando, então a navegação para o login acontece mesmo assim e o erro vai ao console. | componente · E2E (jornada 11, regressão do CA-16) |
+| CA-35 | Dado a confirmação da Emenda 1 aberta (2 pendentes, `/api/review/sync` com 503) e `POST /api/auth/logout` falhando, quando escolhe "Sair e apagar", então o diálogo fecha, nada é apagado, `/review` continua mostrando "2 revisões aguardando envio" e aparece o aviso do CA-32 ou do CA-33 conforme a falha. | componente · E2E |
+| CA-36 | Dado o fluxo em `leaving` ("Saindo…", desabilitado, `aria-busy`), quando toca "Sair" de novo ou aperta Enter, então há um único `POST /api/auth/logout` (amplia o CA-27). Dado o aviso de falha visível, quando toca "Sair" de novo, então o aviso some e o fluxo recomeça pelo passo 1. | componente |
+| CA-37 | `POST /api/auth/logout`: sem `Origin` ou de outra origem → 403 sem encerrar a sessão; com sessão → `signOut({ scope: 'local' })` e 204 com `Cache-Control: no-store` e os cookies da sessão removidos; `signOut` devolvendo erro → 503 (a biblioteca `@supabase/auth-js` 2.119.0 remove os cookies locais antes de pedir a revogação ao servidor, então eles somem mesmo na falha: a sessão deste aparelho termina, o token de renovação no servidor só expira; os dados do aparelho não são apagados, como no estado de resposta perdida da § 11.3); sem sessão → 401 pelo `proxy.ts` (`decideAccess`, já coberto). Depois do 204, um `GET /api/review/snapshot` com os mesmos cookies devolve 401. | unitário da rota · integração (Supabase local) |
+| CA-38 | Sem JavaScript, "Sair" com rede continua encerrando a sessão pela Server Action (CA-28). O aviso passa no axe nos dois temas e cabe em 360 px dentro do menu do celular, com folga vertical em relação ao botão. | E2E (jornada 11) |
+
+### 11.5 Design técnico
+| Camada | Arquivo | Criar/Alterar | Responsabilidade |
+|---|---|---|---|
+| app (API) | `src/app/api/auth/logout/route.ts` (+ `route.test.ts`, `route.int.test.ts`) | Criar | `POST`: origem, `signOut({ scope: 'local' })`, 204 / 503 com `no-store` |
+| app (API) | `src/app/api/review/http.ts` → `src/app/api/http.ts` | Mover | `isSameOrigin` e `json` passam a servir às duas rotas; imports de `review/*` ajustados |
+| components (auth) | `src/modules/auth/components/end-session.ts` (+ teste) | Criar | `endSession`: `fetch` com prazo, traduz a resposta em `EndSessionResult` |
+| components (auth) | `src/modules/auth/components/LogoutButton.tsx` (+ teste) | Alterar | Checagem de `navigator.onLine`; `leaving` chama `endSession` e só no sucesso apaga e navega; aviso de falha com `Notice` (`role="alert"`); sem `requestSubmit()` nem a ref `released` |
+| auth (actions) | `src/modules/auth/actions/logout.ts` | Sem mudança | Fica só para o envio sem JavaScript. O `signOut({ scope: 'local' })` fica nos dois lugares, na rota e na Server Action: duplicação aceita (uma linha, e os dois caminhos respondem de jeitos diferentes: 204/503 e `redirect`) |
+| shared, auth (domain), proxy | `src/shared/supabase/session.ts` (`isAuthUnavailable`, + teste), `src/modules/auth/domain/decide-access.ts` (+ teste), `src/proxy.ts` (+ teste) | Alterar | Com o Supabase Auth fora (falha de rede, status 0 ou ≥ 500), `/api/*` recebe 503 `{ error: 'unavailable' }` com `no-store` em vez de 401; páginas continuam indo ao login (ver § 11.6, "Supabase Auth fora") |
+| review | `src/modules/review/components/sync-messages.ts` (+ teste) | Alterar | Motivos `unavailable` e `timeout` da confirmação sem "com internet" (§ 11.7, Q16) |
+| testes | `tests/e2e/journey-11-offline-review.spec.ts`, objeto de página | Alterar | CA-31, CA-32, CA-34, CA-35, CA-38 |
+| domain, banco, `sw.js` | — | — | Nenhuma mudança: `/api/auth/logout` sem sessão já recebe 401 do proxy; o `sw.js` não intercepta `POST` |
+
+**Contratos:**
+```ts
+// auth/components/end-session.ts
+export const END_SESSION_TIMEOUT_MS = 10_000; // Q17
+export type EndSessionResult = 'ended' | 'offline' | 'failed';
+/** 204 and 401 are 'ended'; a rejected request is 'offline'; abort and any other status are 'failed'. Never rejects. */
+export function endSession(options?: { timeoutMs?: number; fetcher?: typeof fetch }): Promise<EndSessionResult>;
+
+// app/api/auth/logout/route.ts
+export async function POST(request: Request): Promise<Response>; // 204 | 403 | 503 (401 comes from the proxy)
+```
+`LeaveCheck`, `LeaveWarning` e `unsentReviewsWarning` não mudam (Q16 a).
+
+**Fluxo do `LogoutButton`:** `onSubmit` em `idle` → `preventDefault` → `navigator.onLine === false` → aviso `offline`, fica em `idle` → senão a verificação da Emenda 1 → `null` ou "Sair e apagar" → `leaving` ("Saindo…") → `endSession()` → `'ended'` → `clearOfflineData()` → `location.replace(LOGIN_ROUTE)`; `'offline'` ou `'failed'` → fecha o diálogo, aviso, `idle`, foco no aviso (o menu do celular é reaberto por `useShellMenu().reveal()`, como no "Cancelar"). Rejeição da verificação (CA-28) também segue para `endSession`, não para a limpeza direta.
+
+**Estados da interface (acrescenta à § 10.5):**
+| Estado | Botão | Aviso |
+|---|---|---|
+| `idle` depois de falha | "Sair" | visível, `kind="error"`, abaixo do botão em `.gb-shell__actions` |
+| `leaving` | "Saindo…", desabilitado, `aria-busy` | oculto |
+
+### 11.6 Casos de borda
+- **`navigator.onLine` mente para "online"** (Wi-Fi sem internet, servidor fora): a verificação da Emenda 1 pode gastar até [10 s] e abrir a confirmação; "Sair e apagar" então falha em `endSession` e nada é apagado (CA-35). Dois passos para chegar ao aviso, mas nenhum dado perdido (Q16).
+- **`navigator.onLine` mente para "offline":** raro; bloqueia uma saída que daria certo. Aceito: o aviso pede para conectar e um novo toque refaz a checagem.
+- **Rede cai entre a checagem e o logout:** sem janela de perda, porque nada é apagado antes da resposta do servidor.
+- **Rede cai depois de o servidor encerrar e antes da resposta:** § 11.3 ("O que dá para garantir"). Os dados ficam; sessão provavelmente encerrada.
+- **Rede cai depois do 204 e antes de o login carregar:** dados já apagados e sessão encerrada; o `sw.js` não acha a casca (caches apagados) e o navegador mostra a própria página sem conexão. Aceito.
+- **Sessão expirada:** o proxy responde 401, tratado como `'ended'`; apaga e vai ao login (CA-34). Na Emenda 1, o motivo "Sua sessão expirou" continua.
+- **Supabase fora e Vercel no ar:** `signOut` devolve erro → 503 → aviso "Não foi possível confirmar a saída"; nada apagado. Com o Auth fora, o proxy já responde 503 antes da rota (item seguinte).
+- **Supabase Auth fora no proxy** (decisão da revisão de 2026-12-17): o `getUser` do `refreshSession` falha e o usuário vem nulo. Sem tratamento, `decideAccess` responderia 401 em `/api/*`, `endSession` leria `'ended'` e o aparelho apagaria tudo com a sessão ainda válida. O proxy passa a responder 503 em `/api/*` quando o erro não é de autenticação (`AuthRetryableFetchError`, status 0, ausente ou ≥ 500) e mantém 401 para sessão ausente, expirada ou inválida (4xx); páginas não mudam (vão ao login). Efeito colateral desejado: o envio da Emenda 1 passa a contar a falha como indisponibilidade ("Não foi possível enviá-las agora"), não como "Sua sessão expirou".
+- **Outra aba sai durante o `endSession`:** a outra aba já apagou; esta recebe 204 ou 401 e apaga de novo (inofensivo).
+- **Sem JavaScript e sem rede:** o `POST` do formulário não sai e o navegador mostra a própria página sem conexão; não há dado offline sem JavaScript. Fora do nosso controle.
+- **Sem JavaScript com rede:** inalterado (CA-38).
+
+### 11.7 Textos da interface
+| Situação | Texto |
+|---|---|
+| Botão durante a saída | "Saindo…" |
+| Aviso: sem conexão (`navigator.onLine` falso ou `'offline'`) | "Você está sem conexão. Conecte-se à internet para sair; nada foi apagado deste aparelho." |
+| Aviso: falha ou prazo (`'failed'`) | "Não foi possível confirmar a saída. Tente de novo; nada foi apagado deste aparelho." |
+| Confirmação, motivo `unavailable` (era "…cancele para tentar de novo com internet.") | "Não foi possível enviá-las agora; cancele para tentar de novo." (singular "enviá-la") |
+| Confirmação, motivo `timeout` (era "…com internet.") | "O envio não terminou a tempo; cancele para tentar de novo." |
+
+### 11.8 Plano de testes
+| Nível | O que cobre | Critérios |
+|---|---|---|
+| Unitário | `endSession` com `fetch` falso (204, 401, 403, 503, rejeição, prazo com relógio falso); rota com cliente do Supabase falso (origem, 204, 503, `no-store`); textos novos | CA-33, CA-34, CA-37 |
+| Componente | `LogoutButton`: `navigator.onLine` falso sem requisição; ordem `endSession` → `clearOfflineData` → navegação; nada apagado em `'offline'` e `'failed'`; diálogo fecha e aviso aparece; duplo toque em `leaving`; novo toque limpa o aviso | CA-31 a CA-36 |
+| Integração | Rota com Supabase local: depois do 204, a mesma sessão recebe 401 em `/api/review/snapshot` | CA-37 |
+| E2E (Chromium) | Jornada 11: offline com 2 pendentes → "Sair" → aviso, sem "Algo deu errado", "2 revisões aguardando envio" depois de reconectar; `page.route` abortando `/api/auth/logout` → aviso e dados intactos; com rede, "Sair" → login, IndexedDB e caches vazios; axe e 360 px com o aviso; sem JavaScript | CA-31, CA-32, CA-34, CA-35, CA-38 |
+| pgTAP | Nenhum | — |
+
+Checklist manual (doc 07, Android e iOS instalados): modo avião → "Sair" → aviso e nada apagado; voltar a rede → "Sair" → login.
+
+### 11.9 Mudanças propostas nos docs (só depois da aprovação)
+- **Doc 02, § Segurança:** "…apaga os dados offline do aparelho (IndexedDB e caches `gabarita-*`) **depois de o servidor confirmar o fim da sessão**; sem conexão com o servidor, a saída é recusada com aviso e nada é apagado…".
+- **Doc 07:** casos-limite do "Sair" (offline, servidor inalcançável, prazo, 401 como encerrada) e o item do checklist manual; jornada 11 com os casos da § 11.8.
+- **SPEC-021 CA-16 e CA-26:** trocar "antes de encerrar a sessão" e a ordem `clearOfflineData` → `logout` pela ordem desta emenda.
+
+### 11.10 Perguntas em aberto da emenda
+Nenhuma bloqueia se valer a recomendação; a emenda precisa da aprovação do dono.
+
+| # | Pergunta | Opções | Recomendação | Bloqueia? |
+|---|---|---|---|---|
+| Q15 | Como garantir que nada seja apagado se a sessão não terminar | (a) inverter a ordem com uma rota `POST /api/auth/logout` chamada por `fetch`: o servidor encerra, o aparelho apaga depois; (b) inverter a ordem chamando a Server Action direto do cliente, sem `redirect`; (c) manter a ordem e só testar a conexão antes (um `HEAD` qualquer) | **(a)**: `fetch` tem falha clara (rejeição, status, `AbortController` para o prazo); a Server Action não aceita prazo, e remover cookies nela leva o Next a re-renderizar o layout, que chama `redirect(LOGIN_ROUTE)` sem sessão; a navegação pode acontecer antes de o cliente apagar os dados (comportamento a confirmar, não verificado); (c) deixa a janela "rede cai entre a checagem e o logout", em que os dados somem e a sessão fica. Custo de (a): uma rota a mais e dois caminhos de saída (rota com JavaScript, ação sem) | Não |
+| Q16 | Confirmação da Emenda 1 quando o envio falhou por falta de rede, mas `navigator.onLine` diz "online" | (a) manter a confirmação; "Sair e apagar" falha em `endSession` e mostra o aviso, sem apagar; textos dos motivos sem "com internet"; (b) separar `'offline'` (requisição rejeitada) de `'unavailable'` (503) em `sendEvents` e, no primeiro caso, ir direto ao aviso, sem confirmação; muda `SyncFailureReason`, `UnsentReason` e o contrato `LeaveCheck` (passa a poder bloquear) | **(a)**: o caso comum (modo avião, o do teste) já é pego por `navigator.onLine` antes da confirmação; o que sobra é raro, e (a) não perde dado nem muda contratos. (b) poupa um passo nesse caso raro | Não |
+| Q17 | Prazo do `POST /api/auth/logout` | 5 s, 10 s | **10 s**, igual ao envio (Q11): `signOut` é rápido; o prazo só serve para não prender a pessoa num servidor parado | Não |
+| Q18 | Onde mostrar o aviso de saída recusada | (a) `Notice` de erro logo abaixo de "Sair", na área `.gb-shell__actions` (no celular, dentro do menu, reaberto se preciso); (b) diálogo informativo com um botão "Entendi" | **(a)**: é o padrão de aviso do design system, não interrompe e fica ao lado do botão que a pessoa vai tocar de novo; (b) exigiria um diálogo de um botão só, que não existe no design system | Não |

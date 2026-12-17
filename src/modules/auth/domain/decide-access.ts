@@ -7,7 +7,10 @@ export const PUBLIC_ROUTES: readonly string[] = [LOGIN_ROUTE];
 export const OPEN_ROUTES: readonly string[] = ['/api/keepalive'];
 
 export type AccessDecision =
-  { type: 'continue' } | { type: 'redirect'; destination: string } | { type: 'unauthorized' };
+  | { type: 'continue' }
+  | { type: 'redirect'; destination: string }
+  | { type: 'unauthorized' }
+  | { type: 'unavailable' };
 
 const API_PREFIX = '/api';
 
@@ -34,15 +37,26 @@ function isApiRoute(path: string): boolean {
   return route === API_PREFIX || route.startsWith(`${API_PREFIX}/`);
 }
 
-/** `path` is the request pathname plus its query string. */
-export function decideAccess(input: { path: string; authenticated: boolean }): AccessDecision {
+/**
+ * `path` is the request pathname plus its query string. `authUnavailable`: the auth server did not
+ * answer, so "no user" is not "no session".
+ */
+export function decideAccess(input: {
+  path: string;
+  authenticated: boolean;
+  authUnavailable?: boolean;
+}): AccessDecision {
   if (isOpenRoute(input.path)) return { type: 'continue' };
   const isPublic = isPublicRoute(input.path);
   if (input.authenticated) {
     return isPublic ? { type: 'redirect', destination: HOME_PATH } : { type: 'continue' };
   }
   if (isPublic) return { type: 'continue' };
-  if (isApiRoute(input.path)) return { type: 'unauthorized' };
+  // A 401 would tell the page the session is over, and "Sair" would erase the device's offline
+  // data with the session still valid (SPEC-021 § 11.6). Pages keep the login redirect.
+  if (isApiRoute(input.path)) {
+    return input.authUnavailable ? { type: 'unavailable' } : { type: 'unauthorized' };
+  }
   return {
     type: 'redirect',
     destination: `${LOGIN_ROUTE}?next=${encodeURIComponent(input.path)}`,

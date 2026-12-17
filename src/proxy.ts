@@ -15,19 +15,22 @@ function isFullPageLoad(request: NextRequest): boolean {
 }
 
 export async function proxy(request: NextRequest) {
-  const { response, client, user } = await refreshSession(request);
+  const { response, client, user, authUnavailable } = await refreshSession(request);
   const decision = decideAccess({
     path: `${request.nextUrl.pathname}${request.nextUrl.search}`,
     authenticated: user !== null,
+    authUnavailable,
   });
 
-  if (decision.type === 'unauthorized') {
-    const unauthorized = NextResponse.json(
-      { error: 'unauthenticated' },
-      { status: 401, headers: { 'Cache-Control': 'no-store' } },
+  if (decision.type === 'unauthorized' || decision.type === 'unavailable') {
+    const [error, status] =
+      decision.type === 'unauthorized' ? ['unauthenticated', 401] : ['unavailable', 503];
+    const refused = NextResponse.json(
+      { error },
+      { status, headers: { 'Cache-Control': 'no-store' } },
     );
-    for (const cookie of response.cookies.getAll()) unauthorized.cookies.set(cookie);
-    return unauthorized;
+    for (const cookie of response.cookies.getAll()) refused.cookies.set(cookie);
+    return refused;
   }
 
   if (decision.type === 'redirect') {

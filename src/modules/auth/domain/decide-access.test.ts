@@ -85,3 +85,36 @@ describe('SPEC-021 CA-2 — API routes without a session', () => {
     expect(decideAccess({ path: '/apiary', authenticated: false }).type).toBe('redirect');
   });
 });
+
+describe('SPEC-021 § 11.6 — auth server unavailable', () => {
+  it.each(['/api/auth/logout', '/api/review/sync', '/api/review/snapshot'])(
+    'answers unavailable for %s, never unauthorized',
+    (path) => {
+      expect(decideAccess({ path, authenticated: false, authUnavailable: true })).toEqual({
+        type: 'unavailable',
+      });
+    },
+  );
+
+  it('keeps unauthorized for an API route when the session is just missing or expired', () => {
+    expect(
+      decideAccess({ path: '/api/auth/logout', authenticated: false, authUnavailable: false }),
+    ).toEqual({ type: 'unauthorized' });
+  });
+
+  it('keeps the login redirect for a page', () => {
+    expect(decideAccess({ path: '/review', authenticated: false, authUnavailable: true })).toEqual({
+      type: 'redirect',
+      destination: '/login?next=%2Freview',
+    });
+  });
+
+  it('keeps /login and /api/keepalive open', () => {
+    expect(decideAccess({ path: '/login', authenticated: false, authUnavailable: true })).toEqual({
+      type: 'continue',
+    });
+    expect(
+      decideAccess({ path: '/api/keepalive', authenticated: false, authUnavailable: true }),
+    ).toEqual({ type: 'continue' });
+  });
+});

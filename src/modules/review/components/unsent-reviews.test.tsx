@@ -249,7 +249,7 @@ describe('unsentReviewsWarning (SPEC-021 § 10.7)', () => {
     expect(await unsentReviewsWarning({ busy })).toEqual({
       title: 'Sair sem enviar as revisões?',
       description:
-        '2 revisões feitas neste aparelho ainda não foram enviadas e serão apagadas se você sair. Não foi possível enviá-las agora; cancele para tentar de novo com internet.',
+        '2 revisões feitas neste aparelho ainda não foram enviadas e serão apagadas se você sair. Não foi possível enviá-las agora; cancele para tentar de novo.',
       confirmLabel: 'Sair e apagar',
       cancelLabel: 'Cancelar',
     });

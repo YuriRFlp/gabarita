@@ -47,10 +47,10 @@ export const UNSENT_CANCEL_LABEL = 'Cancelar';
 
 const UNSENT_REASONS: Readonly<Record<UnsentReason, (one: boolean) => string>> = {
   unavailable: (one) =>
-    `Não foi possível ${one ? 'enviá-la' : 'enviá-las'} agora; cancele para tentar de novo com internet.`,
+    `Não foi possível ${one ? 'enviá-la' : 'enviá-las'} agora; cancele para tentar de novo.`,
   unauthenticated: (one) =>
     `Sua sessão expirou; cancele e entre de novo para ${one ? 'enviá-la' : 'enviá-las'}.`,
-  timeout: () => 'O envio não terminou a tempo; cancele para tentar de novo com internet.',
+  timeout: () => 'O envio não terminou a tempo; cancele para tentar de novo.',
 };
 
 /** How many reviews would be lost, then why they were not sent, when there is a why. */
