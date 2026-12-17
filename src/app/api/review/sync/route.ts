@@ -1,5 +1,5 @@
 import { syncReviewEvents } from '@/modules/review';
-import { isJson, isSameOrigin, json, sessionUser, unauthenticated } from '../http';
+import { isJson, isSameOrigin, json, sessionUser, unauthenticated } from '../../http';
 
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOrigin(request)) return json({ error: 'forbidden' }, 403);

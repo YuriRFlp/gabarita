@@ -1,5 +1,5 @@
 import { getOfflineSnapshot } from '@/modules/review';
-import { json, sessionUser, unauthenticated } from '../http';
+import { json, sessionUser, unauthenticated } from '../../http';
 
 export async function GET(): Promise<Response> {
   const session = await sessionUser();

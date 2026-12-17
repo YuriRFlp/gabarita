@@ -37,25 +37,25 @@ describe('sync messages (CA-12, CA-16)', () => {
 describe('unsent reviews before "Sair" (SPEC-021 CA-22, CA-23, CA-25)', () => {
   it('counts what would be lost and says why, in the plural', () => {
     expect(describeUnsent({ count: 2, reason: 'unavailable' })).toBe(
-      '2 revisões feitas neste aparelho ainda não foram enviadas e serão apagadas se você sair. Não foi possível enviá-las agora; cancele para tentar de novo com internet.',
+      '2 revisões feitas neste aparelho ainda não foram enviadas e serão apagadas se você sair. Não foi possível enviá-las agora; cancele para tentar de novo.',
     );
     expect(describeUnsent({ count: 3, reason: 'unauthenticated' })).toBe(
       '3 revisões feitas neste aparelho ainda não foram enviadas e serão apagadas se você sair. Sua sessão expirou; cancele e entre de novo para enviá-las.',
     );
     expect(describeUnsent({ count: 4, reason: 'timeout' })).toBe(
-      '4 revisões feitas neste aparelho ainda não foram enviadas e serão apagadas se você sair. O envio não terminou a tempo; cancele para tentar de novo com internet.',
+      '4 revisões feitas neste aparelho ainda não foram enviadas e serão apagadas se você sair. O envio não terminou a tempo; cancele para tentar de novo.',
     );
   });
 
   it('agrees in the singular', () => {
     expect(describeUnsent({ count: 1, reason: 'unavailable' })).toBe(
-      '1 revisão feita neste aparelho ainda não foi enviada e será apagada se você sair. Não foi possível enviá-la agora; cancele para tentar de novo com internet.',
+      '1 revisão feita neste aparelho ainda não foi enviada e será apagada se você sair. Não foi possível enviá-la agora; cancele para tentar de novo.',
     );
     expect(describeUnsent({ count: 1, reason: 'unauthenticated' })).toBe(
       '1 revisão feita neste aparelho ainda não foi enviada e será apagada se você sair. Sua sessão expirou; cancele e entre de novo para enviá-la.',
     );
     expect(describeUnsent({ count: 1, reason: 'timeout' })).toBe(
-      '1 revisão feita neste aparelho ainda não foi enviada e será apagada se você sair. O envio não terminou a tempo; cancele para tentar de novo com internet.',
+      '1 revisão feita neste aparelho ainda não foi enviada e será apagada se você sair. O envio não terminou a tempo; cancele para tentar de novo.',
     );
   });
 

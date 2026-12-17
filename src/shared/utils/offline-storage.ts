@@ -39,7 +39,8 @@ export function watchOfflineClearing(): () => boolean {
 
 /**
  * Everything the device keeps for offline review: the database and the service worker caches.
- * Runs before the session ends (CA-16). Each part is tried even if the other fails.
+ * Runs once the server has ended the session (SPEC-021 § 11.3). Each part is tried even if the
+ * other fails.
  */
 export async function clearOfflineData(
   env: { factory?: IDBFactory; caches?: CacheStorage } = {},

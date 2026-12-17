@@ -1,7 +1,8 @@
 import { createSupabaseServerClient, type DbClient } from '@/shared/supabase';
 
-// Responses carry the user's cards: neither the browser, the service worker nor a proxy may keep them.
-const NO_STORE = { 'Cache-Control': 'no-store' } as const;
+// Responses carry the user's cards or session: neither the browser, the service worker nor a proxy
+// may keep them.
+export const NO_STORE = { 'Cache-Control': 'no-store' } as const;
 
 export function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: NO_STORE });
