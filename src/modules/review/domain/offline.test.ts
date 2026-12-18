@@ -15,7 +15,7 @@ import { scheduleReview } from './scheduling';
 const NOW = new Date('2026-12-15T12:00:00Z');
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
-const SETTINGS = { desiredRetention: 0.9, newCardsPerDay: 20 };
+const SETTINGS = { desiredRetention: 0.9, newCardsPerDay: 20, examDate: null };
 const CREATED = new Date('2026-12-01T00:00:00Z');
 
 function at(iso: string): Date {
@@ -587,3 +587,49 @@ describe('settleSnapshot — the answers carried into the downloaded cards', () 
     expect(settled.newLogs).toEqual([{ reviewedAt: NOW }]);
   });
 });
+
+describe('SPEC-019 CA-19 — the exam date offline and on sync', () => {
+  const EXAM_SETTINGS = { ...SETTINGS, examDate: '2027-03-10' };
+  const LAST_REVIEW = at('2026-10-01T15:00:00Z');
+  const mature = makeCard('mature', {
+    fsrs: {
+      state: 2,
+      due: at('2027-02-01T03:00:00Z'),
+      lastReview: LAST_REVIEW,
+      stability: 120,
+      difficulty: 5,
+      scheduledDays: 120,
+      reps: 6,
+    },
+  });
+  const firstAt = at('2027-02-05T12:00:00Z');
+  const secondAt = at('2027-02-20T12:00:00Z');
+
+  it('gives the replayed queue and the server the same due for each card', () => {
+    const first = scheduleReview('mature', mature.fsrs, 3, firstAt, EXAM_SETTINGS);
+    const events = [
+      pending('e1', 'mature', 3, firstAt, LAST_REVIEW),
+      pending('e2', 'mature', 3, secondAt, firstAt),
+    ];
+
+    const replayed = replayPendingReviews([mature], events, EXAM_SETTINGS);
+    const plan = reconcileReviewEvents(
+      events,
+      new Map([['mature', mature]]),
+      new Set(),
+      at('2027-02-21T12:00:00Z'),
+      EXAM_SETTINGS,
+    );
+
+    expect(calendarDay(first.card.due) <= '2027-03-09').toBe(true);
+    expect(plan.outcomes).toEqual([]);
+    expect(plan.toApply.map((entry) => entry.scheduled.card.due)).toEqual([
+      first.card.due,
+      replayed.cards[0]?.fsrs.due,
+    ]);
+  });
+});
+
+function calendarDay(instant: Date): string {
+  return new Date(instant.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
+}

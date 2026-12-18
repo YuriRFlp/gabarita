@@ -3,6 +3,7 @@ import {
   DEFAULT_REVIEW_SETTINGS,
   type ConfidenceLevel,
   type ContentSource,
+  type FinalPassMove,
   type FsrsCardState,
   type FsrsState,
   type NewQuestionCard,
@@ -302,7 +303,7 @@ export function readFsrsSettings(
   return read('readFsrsSettings', async () => {
     const { data, error } = await client
       .from('settings')
-      .select('desired_retention, new_cards_per_day')
+      .select('desired_retention, new_cards_per_day, target_exam_date')
       .eq('user_id', userId)
       .maybeSingle();
     if (error) {
@@ -315,6 +316,7 @@ export function readFsrsSettings(
         ? {
             desiredRetention: data.desired_retention,
             newCardsPerDay: data.new_cards_per_day,
+            examDate: data.target_exam_date,
           }
         : DEFAULT_REVIEW_SETTINGS,
     };
@@ -669,6 +671,45 @@ export function applyReviewEvents(
         return WRITE_FAILED;
       }
       results.push({ id: row.event_id, status });
+    }
+    return { ok: true, value: results };
+  });
+}
+
+export type CardDueStatus = 'moved' | 'skipped';
+
+const CARD_DUE_STATUSES: ReadonlyArray<CardDueStatus> = ['moved', 'skipped'];
+
+/**
+ * Brings card dues into the final stretch through set_card_dues (ADR-021), one transaction per
+ * block; a card whose last_review or due changed since it was read is `skipped`.
+ */
+export function setCardDues(
+  client: DbClient,
+  moves: ReadonlyArray<FinalPassMove>,
+): Promise<WriteResult<ReadonlyArray<{ cardId: string; status: CardDueStatus }>>> {
+  return guard('setCardDues', WRITE_FAILED, async () => {
+    const results: Array<{ cardId: string; status: CardDueStatus }> = [];
+    for (let start = 0; start < moves.length; start += WRITE_BLOCK) {
+      const block = moves.slice(start, start + WRITE_BLOCK).map((move) => ({
+        card_id: move.cardId,
+        expected_last_review: move.expectedLastReview?.toISOString() ?? null,
+        expected_due: move.expectedDue.toISOString(),
+        due: move.due.toISOString(),
+      }));
+      const { data, error } = await client.rpc('set_card_dues', { p_moves: block });
+      if (error || !data) {
+        console.error('setCardDues: write failed', error);
+        return WRITE_FAILED;
+      }
+      for (const row of data) {
+        const status = CARD_DUE_STATUSES.find((candidate) => candidate === row.status);
+        if (!status) {
+          console.error('setCardDues: unexpected status', row.status);
+          return WRITE_FAILED;
+        }
+        results.push({ cardId: row.target_card_id, status });
+      }
     }
     return { ok: true, value: results };
   });

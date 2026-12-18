@@ -13,12 +13,18 @@ export {
   QUESTION_FORMATS,
 } from '@/modules/questions/domain';
 
-export type ReviewSettings = { desiredRetention: number; newCardsPerDay: number };
+export type ReviewSettings = {
+  desiredRetention: number;
+  newCardsPerDay: number;
+  /** settings.target_exam_date, 'YYYY-MM-DD'; null without a date (SPEC-019). */
+  examDate: string | null;
+};
 
 /** The defaults of the settings columns, for a user without a settings row (SPEC-023 Q12). */
 export const DEFAULT_REVIEW_SETTINGS: ReviewSettings = {
   desiredRetention: 0.9,
   newCardsPerDay: 20,
+  examDate: null,
 };
 
 export type CardType = 'question' | 'concept';

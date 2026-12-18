@@ -12,6 +12,8 @@ export { StudyTargetForm } from './components/StudyTargetForm';
 export { AppearanceSection } from './components/AppearanceSection';
 export { saveStudyTarget } from './actions/save-study-target';
 export { getStudyTarget } from './actions/get-study-target';
+export { getExamDateNotice, type ExamDateNoticeData } from './actions/get-exam-date-notice';
+export { ExamDateNotice } from './components/ExamDateNotice';
 export {
   INITIAL_STUDY_TARGET_STATE,
   type StudyTargetFormState,

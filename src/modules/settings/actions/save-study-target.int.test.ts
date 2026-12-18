@@ -11,6 +11,7 @@ import {
   signInIntoStore,
   type TestUser,
 } from '#factories/users';
+import { addDays, calendarDate } from '#factories/calendar';
 import { INITIAL_STUDY_TARGET_STATE } from './study-target-schema';
 import { saveStudyTarget } from './save-study-target';
 
@@ -58,7 +59,7 @@ function choice(fields: Record<string, string>): FormData {
 async function readRow() {
   const { data, error } = await admin
     .from('settings')
-    .select('target_exam_id, target_notice_published, theme')
+    .select('target_exam_id, target_notice_published, target_exam_date, theme')
     .eq('user_id', user.id)
     .maybeSingle();
   if (error) throw error;
@@ -239,5 +240,141 @@ describe('CA-18 — failures and no session', () => {
       destination: '/login',
     });
     expect(await readRow()).toMatchObject({ target_exam_id: null });
+  });
+});
+
+describe('SPEC-019 CA-5 and CA-24 — the exam date', () => {
+  const today = () => calendarDate(new Date());
+  const inDays = (days: number) => addDays(today(), days);
+  const SAVED = { status: 'saved', message: 'Concurso-alvo salvo.' };
+  const CLEARED = {
+    status: 'saved',
+    message: 'Concurso-alvo salvo. A data da prova foi apagada porque o concurso-alvo mudou.',
+  };
+  const dateError = (message: string) => ({
+    status: 'error',
+    message: 'Corrija a data da prova.',
+    fieldErrors: { targetExamDate: message },
+  });
+
+  async function storeTarget(examId: string, examDate: string) {
+    const { error } = await admin
+      .from('settings')
+      .update({ target_exam_id: examId, target_exam_date: examDate })
+      .eq('user_id', user.id);
+    if (error) throw error;
+  }
+
+  it('saves the date with the target exam', async () => {
+    const date = inDays(60);
+
+    const state = await run(choice({ targetExamId: 'trt2', targetExamDate: date }));
+
+    expect(state).toEqual(SAVED);
+    expect(await readRow()).toMatchObject({ target_exam_id: 'trt2', target_exam_date: date });
+  });
+
+  it('accepts today as the exam date', async () => {
+    await expect(run(choice({ targetExamId: 'trt2', targetExamDate: today() }))).resolves.toEqual(
+      SAVED,
+    );
+  });
+
+  it('clears the date when the field is emptied, and when it is absent (disabled)', async () => {
+    await storeTarget('trt2', inDays(60));
+
+    expect(await run(choice({ targetExamId: 'trt2', targetExamDate: '' }))).toEqual(SAVED);
+    expect(await readRow()).toMatchObject({ target_exam_date: null });
+
+    await storeTarget('trt2', inDays(60));
+    await run(choice({ targetExamId: 'trt2' }));
+    expect(await readRow()).toMatchObject({ target_exam_date: null });
+  });
+
+  it('keeps a saved date that has passed when only the notice changes (not validated again)', async () => {
+    const past = inDays(-3);
+    await storeTarget('trt2', past);
+
+    const state = await run(
+      choice({ targetExamId: 'trt2', targetNoticePublished: 'on', targetExamDate: past }),
+    );
+
+    expect(state).toEqual(SAVED);
+    expect(await readRow()).toMatchObject({
+      target_notice_published: true,
+      target_exam_date: past,
+    });
+  });
+
+  it('without JavaScript, drops the old date when the target changes and says so', async () => {
+    const old = inDays(60);
+    await storeTarget('trt2', old);
+
+    const state = await run(choice({ targetExamId: 'trt3', targetExamDate: old }));
+
+    expect(state).toEqual(CLEARED);
+    expect(await readRow()).toMatchObject({ target_exam_id: 'trt3', target_exam_date: null });
+  });
+
+  it('keeps a new date sent with a new target, without the clearing message', async () => {
+    await storeTarget('trt2', inDays(60));
+    const typed = inDays(90);
+
+    const state = await run(choice({ targetExamId: 'trt3', targetExamDate: typed }));
+
+    expect(state).toEqual(SAVED);
+    expect(await readRow()).toMatchObject({ target_exam_id: 'trt3', target_exam_date: typed });
+  });
+
+  it('drops the date when the target becomes "Nenhum", saying so only if there was one', async () => {
+    const old = inDays(60);
+    await storeTarget('trt2', old);
+
+    expect(await run(choice({ targetExamId: '', targetExamDate: old }))).toEqual(CLEARED);
+    expect(await readRow()).toMatchObject({ target_exam_id: null, target_exam_date: null });
+
+    expect(await run(choice({ targetExamId: '', targetExamDate: '' }))).toEqual(SAVED);
+  });
+
+  it.each([
+    ['a past date', () => inDays(-1), 'A data da prova já passou.'],
+    [
+      'a date more than 5 years ahead',
+      () => addDays(`${Number(today().slice(0, 4)) + 5}${today().slice(4)}`, 1),
+      'A data da prova pode estar no máximo 5 anos à frente.',
+    ],
+    ['a day that does not exist', () => '2027-02-30', 'Informe uma data válida.'],
+    ['a date in another format', () => '10/03/2027', 'Informe uma data válida.'],
+  ])('refuses %s on the field and writes nothing', async (_case, date, message) => {
+    const state = await run(choice({ targetExamId: 'trt2', targetExamDate: date() }));
+
+    expect(state).toEqual(dateError(message));
+    expect(await readRow()).toMatchObject({ target_exam_id: null, target_exam_date: null });
+    expect(context.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('refuses a new date without a target exam', async () => {
+    const state = await run(choice({ targetExamId: '', targetExamDate: inDays(60) }));
+
+    expect(state).toEqual(dateError('Escolha o concurso-alvo antes da data.'));
+    expect(await readRow()).toMatchObject({ target_exam_date: null });
+  });
+
+  it('revalidates the home, settings and review pages', async () => {
+    await run(choice({ targetExamId: 'trt2', targetExamDate: inDays(60) }));
+
+    expect(context.revalidatePath).toHaveBeenCalledWith('/');
+    expect(context.revalidatePath).toHaveBeenCalledWith('/settings');
+    expect(context.revalidatePath).toHaveBeenCalledWith('/review');
+  });
+
+  it('returns the failure message when the saved target cannot be read', async () => {
+    context.fakeClient = createFakeTablesClient({
+      results: { 'settings:select': { data: null, error: DATABASE_ERROR } },
+    }).client;
+
+    await expect(
+      run(choice({ targetExamId: 'trt2', targetExamDate: inDays(60) })),
+    ).resolves.toEqual(FAILURE);
   });
 });

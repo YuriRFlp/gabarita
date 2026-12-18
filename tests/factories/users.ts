@@ -55,6 +55,8 @@ export async function setThemeInDb(
   if (error) throw error;
 }
 
+export { setTargetExamDate } from './target-exam-date.ts';
+
 // Deleting the auth user is enough: every personal row goes away through on delete cascade.
 export async function deleteUser(admin: DbClient, userId: string): Promise<void> {
   const { error } = await admin.auth.admin.deleteUser(userId);

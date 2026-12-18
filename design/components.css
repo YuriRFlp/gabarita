@@ -148,6 +148,8 @@ a.gb-button { text-decoration: none; }
 }
 .gb-field__input:focus { outline: none; box-shadow: var(--focus-shadow); }
 .gb-field__input[aria-invalid="true"] { border-color: var(--error-vivid); border-width: 2px; }
+.gb-field__input:disabled { opacity: .6; cursor: not-allowed; }
+.gb-field__hint { margin: 0; font: 400 15px/22px var(--font-text); color: var(--graphite-soft); }
 .gb-field__error { display: flex; align-items: flex-start; gap: var(--space-1); color: var(--error); font: 700 15px/22px var(--font-text); }
 .gb-field__error svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
 /* Field with a unit after the input (e.g. "%"): the input keeps gb-field__input, the unit sits beside it */

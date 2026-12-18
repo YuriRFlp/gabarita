@@ -44,6 +44,8 @@ Disponibilidade configurada: [3 h por dia, todos os dias]. Ordem fixa, dentro da
 2. **Ciclo do assunto da vez**: leitura [15 min] → questões [o restante] → cartões dos erros.
 3. Tempo de revisão não usado volta para o ciclo.
 
+Na reta final, o teto de revisões passa a [60%] (ver "Data da prova e reta final").
+
 Exemplo com 3 h (180 min):
 
 | Fase do estudo | Revisões | Leitura | Questões e cartões |
@@ -109,7 +111,18 @@ As respostas gravadas antes do módulo 3 e as de provas que passaram a definitiv
 - Revisões feitas sem conexão valem como as demais e são enviadas ao reconectar. Se o cartão tiver sido avaliado em outra aba ou aparelho depois de baixado, ou tiver saído da revisão, a revisão offline é ignorada e o dono é avisado (SPEC-021).
 - Para revisar sem conexão, o aparelho baixa os cartões necessários até o fim de amanhã (Brasília), no máximo [100], na ordem da fila: aprendizado e reaprendizado, revisões que vencem até amanhã e novos até o que resta do limite de hoje mais o de amanhã.
 - Revisão offline com horário mais de [5 min] à frente do servidor é ignorada (relógio do aparelho adiantado).
+- Revisões feitas sem conexão seguem a regra da reta final com a data atual do servidor e o dia em que foram feitas.
 - Ao sair da conta com revisões feitas sem conexão ainda não enviadas, o Gabarita tenta enviá-las (por até [10 s]); o que não puder ser enviado só é apagado depois de o dono confirmar (SPEC-021, Emenda 1).
+
+## Data da prova e reta final
+
+Implementada em `src/modules/settings/domain/exam-date.ts` e `src/modules/review/domain/exam-schedule.ts` (SPEC-019).
+
+- A data da prova é opcional e exige concurso-alvo. Trocar o concurso-alvo apaga a data, salvo se uma data nova for informada junto.
+- **Reta final:** são as últimas [4] semanas antes da prova, da data menos 28 dias até a véspera.
+- **Revisão na reta final:** todo cartão já estudado passa por pelo menos uma revisão na reta final. Se uma revisão feita antes da reta final marcaria o próximo vencimento para depois da véspera da prova, o vencimento vai para um dia da reta final, escolhido de forma fixa pelo cartão para espalhar a carga. Esse dia nunca fica antes do vencimento natural de uma nota menor que continue até a véspera (por exemplo, "Bom" nunca vence antes de "Difícil"), e por isso várias notas podem cair no mesmo dia. Revisões feitas na reta final, no dia da prova ou depois seguem o FSRS sem mudança. Os cartões já agendados para depois da véspera, ao definir ou antecipar a data, são distribuídos em ordem de vencimento pelos dias da reta final que faltam. O vencimento original não é guardado.
+- **Reta final no estudo do dia (módulo 4):** (1) o ciclo não escolhe assunto sem nenhuma resposta e sem cartões; entre os já estudados, a escolha segue a urgência; (2) o teto de revisões sobe de 40% para [60%] do tempo do dia; o que sobrar volta para questões do assunto da vez; (3) o limite de cartões novos por dia continua valendo. **Simulados (módulo 5):** [2] por semana no formato da banca do concurso-alvo, contra [1] fora da reta final.
+- **Depois da prova:** a aplicação avisa que a data passou e pede para atualizar o concurso-alvo ou a data.
 
 ## Simulados
 

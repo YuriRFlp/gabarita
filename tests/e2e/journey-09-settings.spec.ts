@@ -1,6 +1,8 @@
 import { expect, test as base, type Browser, type Page } from '@playwright/test';
+import { addDays, calendarDate } from '#factories/calendar';
 import { clearWeights, readSettings, readWeights, S1_UNITS } from './data/exam-weights.ts';
 import { seedStudyTarget, seedTheme, seedWeights } from './data/exam-weights.ts';
+import { seedTargetExamDate } from './data/exam-weights.ts';
 import { HomePage } from './pages/HomePage.ts';
 import { LoginPage } from './pages/LoginPage.ts';
 import { DEFAULT_WEIGHT_ROWS, S1_FIELD_VALUES, SettingsPage } from './pages/SettingsPage.ts';
@@ -561,6 +563,341 @@ test.describe('Journey 9 — target exam and appearance', () => {
   });
 });
 
+const EXAM_DATE_HINT =
+  'Com a data, todo cartão passa por uma revisão nas 4 semanas antes da prova.';
+const TARGET_SAVED = 'Concurso-alvo salvo.';
+const DATE_CLEARED =
+  'Concurso-alvo salvo. A data da prova foi apagada porque o concurso-alvo mudou.';
+
+// Relative to the day in Brasília at the moment of the test; the clock is never changed.
+const inDays = (days: number) => addDays(calendarDate(new Date()), days);
+const asShown = (date: string) => date.split('-').reverse().join('/');
+
+async function storedTarget(userId: string) {
+  const row = await readSettings(userId);
+  return [row?.target_exam_id ?? null, row?.target_exam_date ?? null];
+}
+
+test.describe('Journey 9 — exam date', () => {
+  test('CA-24 — the date is saved, stays on the form and can be cleared', async ({
+    user,
+    settings,
+  }) => {
+    const date = inDays(120);
+    await settings.open();
+    await expect(settings.examDateField).toBeDisabled();
+    await expect(settings.examDateField).toHaveAccessibleDescription(EXAM_DATE_HINT);
+
+    await settings.targetSelect.selectOption('trt2');
+    await expect(settings.examDateField).toBeEnabled();
+    await expect(settings.examDateField).toHaveAttribute('type', 'date');
+    await expect(settings.examDateField).toHaveAttribute('min', inDays(0));
+    await settings.examDateField.fill(date);
+    await settings.saveTargetButton.click();
+
+    await expect(settings.savedStatus).toHaveText(TARGET_SAVED);
+    expect(await storedTarget(user.id)).toEqual(['trt2', date]);
+
+    await settings.open();
+    await expect(settings.targetSelect).toHaveValue('trt2');
+    await expect(settings.examDateField).toHaveValue(date);
+    await settings.examDateField.fill('');
+    await settings.saveTargetButton.click();
+
+    await expect(settings.savedStatus).toHaveText(TARGET_SAVED);
+    await expect.poll(() => storedTarget(user.id)).toEqual(['trt2', null]);
+    await settings.open();
+    await expect(settings.examDateField).toHaveValue('');
+  });
+
+  test('CA-24 — with JavaScript, changing the target exam empties the date field', async ({
+    user,
+    settings,
+  }) => {
+    await seedTargetExamDate(user.id, inDays(120));
+    await settings.open();
+    await expect(settings.examDateField).toHaveValue(inDays(120));
+
+    // Selecting before hydration would not run the handler that empties the field.
+    await expect(async () => {
+      await settings.targetSelect.selectOption('trt2');
+      await settings.targetSelect.selectOption('trt3');
+      await expect(settings.examDateField).toHaveValue('', { timeout: 1_000 });
+    }).toPass();
+    await settings.saveTargetButton.click();
+
+    await expect(settings.savedStatus).toHaveText(TARGET_SAVED);
+    expect(await storedTarget(user.id)).toEqual(['trt3', null]);
+
+    await settings.targetSelect.selectOption('');
+    await expect(settings.examDateField).toBeDisabled();
+  });
+
+  test('CA-24 — without JavaScript, the date is saved, cleared and dropped with the old target', async ({
+    browser,
+    baseURL,
+    user,
+    settings,
+  }) => {
+    const context = await plainContext(browser, baseURL, settings);
+    try {
+      const plain = new SettingsPage(await context.newPage());
+      const date = inDays(90);
+      await plain.open();
+      await expect(plain.examDateField).toBeEnabled();
+      await plain.targetSelect.selectOption('trt2');
+      await plain.examDateField.fill(date);
+      await plain.saveTargetButton.click();
+      await expect(plain.savedStatus).toHaveText(TARGET_SAVED);
+      await expect(plain.examDateField).toHaveValue(date);
+      expect(await storedTarget(user.id)).toEqual(['trt2', date]);
+
+      await plain.targetSelect.selectOption('trt3');
+      await plain.saveTargetButton.click();
+      await expect(plain.savedStatus).toHaveText(DATE_CLEARED);
+      await expect(plain.examDateField).toHaveValue('');
+      expect(await storedTarget(user.id)).toEqual(['trt3', null]);
+
+      await plain.examDateField.fill(date);
+      await plain.saveTargetButton.click();
+      await expect(plain.savedStatus).toHaveText(TARGET_SAVED);
+      await plain.examDateField.fill('');
+      await plain.saveTargetButton.click();
+      await expect(plain.savedStatus).toHaveText(TARGET_SAVED);
+      await expect.poll(() => storedTarget(user.id)).toEqual(['trt3', null]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  const refused = [
+    {
+      name: 'a past date',
+      target: 'trt2',
+      value: () => inDays(-1),
+      message: 'A data da prova já passou.',
+    },
+    {
+      name: 'more than 5 years ahead',
+      target: 'trt2',
+      value: () => inDays(5 * 366 + 1),
+      message: 'A data da prova pode estar no máximo 5 anos à frente.',
+    },
+    {
+      name: 'a date without target exam',
+      target: '',
+      value: () => inDays(30),
+      message: 'Escolha o concurso-alvo antes da data.',
+    },
+    {
+      name: 'a text that is no date',
+      target: 'trt2',
+      value: () => '10/03/2027',
+      message: 'Informe uma data válida.',
+    },
+  ];
+  for (const refusal of refused) {
+    test(`CA-24 — without JavaScript, ${refusal.name} is refused on the field and nothing is saved`, async ({
+      browser,
+      baseURL,
+      user,
+      settings,
+    }) => {
+      const context = await plainContext(browser, baseURL, settings);
+      try {
+        const plain = new SettingsPage(await context.newPage());
+        await plain.open();
+        await plain.targetSelect.selectOption(refusal.target);
+        // A date input cannot hold free text; a browser without date support sends a text field.
+        await plain.examDateField.evaluate((input: HTMLInputElement) => {
+          input.type = 'text';
+        });
+        await plain.examDateField.fill(refusal.value());
+        await plain.skipBrowserValidation();
+        await plain.saveTargetButton.click();
+
+        await expect(plain.errorSummary).toHaveText('Corrija a data da prova.');
+        await expect(plain.examDateField).toHaveAttribute('aria-invalid', 'true');
+        await expect(plain.examDateField).toHaveAccessibleDescription(
+          `${EXAM_DATE_HINT} ${refusal.message}`,
+        );
+        expect(await storedTarget(user.id)).toEqual([null, null]);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`CA-24 — ${theme} theme: the refused date shows its error, with no serious axe violation`, async ({
+      page,
+      user,
+      isMobile,
+      settings,
+    }) => {
+      await seedTheme(user.id, theme);
+      await settings.open();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await expect(async () => {
+        await settings.targetSelect.selectOption('');
+        await settings.targetSelect.selectOption('trt2');
+        await expect(settings.examDateField).toBeEnabled({ timeout: 1_000 });
+      }).toPass();
+      await expectNoSeriousA11yViolations(page);
+
+      const past = inDays(-1);
+      await settings.examDateField.fill(past);
+      await settings.skipBrowserValidation();
+      await settings.saveTargetButton.click();
+
+      await expect(settings.errorSummary).toHaveText('Corrija a data da prova.');
+      await expect(settings.examDateField).toHaveAccessibleDescription(
+        `${EXAM_DATE_HINT} A data da prova já passou.`,
+      );
+      expect(await storedTarget(user.id)).toEqual([null, null]);
+      await expectNoSeriousA11yViolations(page);
+      if (isMobile) {
+        expect(await scrollWidth(page)).toBeLessThanOrEqual(360);
+        expect(await smallTouchTargets(page)).toEqual([]);
+      }
+    });
+  }
+
+  test('CA-24 — keyboard only: the date is typed and saved with Enter', async ({
+    page,
+    user,
+    settings,
+  }) => {
+    await seedStudyTarget(user.id, { targetExamId: 'trt2', targetNoticePublished: false });
+    await settings.open();
+    await expect(settings.examDateField).toBeEnabled();
+    const date = inDays(60);
+
+    await settings.noticeCheckbox.focus();
+    await page.keyboard.press('Tab');
+    await expect(settings.examDateField).toBeFocused();
+    expect(await hasFocusIndicator(settings.examDateField)).toBe(true);
+    // The order of the parts of a date input follows the interface language of the browser, which
+    // the test cannot read, so the value is filled in the focused field.
+    await settings.examDateField.fill(date);
+    await expect(settings.examDateField).toHaveValue(date);
+    await page.keyboard.press('Enter');
+
+    await expect(settings.savedStatus).toHaveText(TARGET_SAVED);
+    expect(await storedTarget(user.id)).toEqual(['trt2', date]);
+  });
+
+  test('CA-24 — after saving or a refusal, the form keeps showing what was chosen', async ({
+    settings,
+  }) => {
+    const date = inDays(120);
+    await settings.open();
+    await expect(async () => {
+      await settings.targetSelect.selectOption('trt2');
+      await expect(settings.examDateField).toBeEnabled({ timeout: 1_000 });
+    }).toPass();
+    await settings.examDateField.fill(date);
+    await settings.saveTargetButton.click();
+    await expect(settings.savedStatus).toHaveText(TARGET_SAVED);
+    await expect(settings.targetSelect).toHaveValue('trt2');
+    await expect(settings.examDateField).toHaveValue(date);
+  });
+
+  test('CA-24 — after the exam, the published notice can still be saved and the date is kept', async ({
+    user,
+    settings,
+  }) => {
+    const past = inDays(-3);
+    await seedTargetExamDate(user.id, past);
+    await settings.open();
+    await expect(settings.examDateField).toHaveValue(past);
+
+    await expect(async () => {
+      await settings.noticeCheckbox.check();
+      await settings.saveTargetButton.click();
+      await expect(settings.savedStatus).toHaveText(TARGET_SAVED, { timeout: 3_000 });
+    }).toPass({ timeout: 10_000 });
+    expect(await readSettings(user.id)).toMatchObject({
+      target_notice_published: true,
+      target_exam_date: past,
+    });
+  });
+
+  const phases = [
+    { name: 'no date', days: null, text: null },
+    { name: 'before the final stretch', days: 29, text: null },
+    {
+      name: 'first day of the final stretch',
+      days: 28,
+      text: (d: string) => `Reta final: faltam 28 dias para a prova de ${d}.`,
+    },
+    {
+      name: 'the eve',
+      days: 1,
+      text: (d: string) => `Reta final: falta 1 dia para a prova de ${d}.`,
+    },
+    { name: 'the exam day', days: 0, text: () => 'Boa prova!' },
+    {
+      name: 'after the exam',
+      days: -1,
+      text: (d: string) => `A prova de ${d} já passou. Atualize o concurso-alvo ou a data.`,
+    },
+  ];
+  for (const phase of phases) {
+    test(`CA-25 — ${phase.name}: the notice on the home page and in Configurações`, async ({
+      page,
+      user,
+      settings,
+    }) => {
+      const date = phase.days === null ? null : inDays(phase.days);
+      await seedTargetExamDate(user.id, date, 'trt2');
+      const anyNotice = page.getByRole('main').getByText(/Reta final:|Boa prova!|já passou\./);
+      const settingsLink = page.getByRole('link', { name: 'Ir para Configurações' });
+      const home = new HomePage(page);
+
+      for (const path of ['/', '/settings']) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        if (phase.text === null) {
+          await expect(anyNotice).toHaveCount(0);
+        } else {
+          await expect(anyNotice).toHaveText(phase.text(asShown(date!)));
+        }
+        const linked = path === '/' && phase.days === -1;
+        await expect(settingsLink).toHaveCount(linked ? 1 : 0);
+      }
+
+      if (phase.days === -1) {
+        await home.open();
+        await settingsLink.click();
+        await expect(settings.heading).toBeVisible();
+      }
+    });
+  }
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`CA-25 — ${theme} theme: the notices have no serious axe violation and fit the screen`, async ({
+      page,
+      user,
+      isMobile,
+      settings,
+    }) => {
+      await seedTheme(user.id, theme);
+      for (const days of [10, -1]) {
+        await seedTargetExamDate(user.id, inDays(days));
+        for (const path of ['/', '/settings']) {
+          await page.goto(path);
+          await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+          await expect(page.getByRole('main').getByText(/Reta final:|já passou\./)).toBeVisible();
+          await expectNoSeriousA11yViolations(page);
+          if (isMobile) expect(await scrollWidth(page)).toBeLessThanOrEqual(360);
+        }
+      }
+      await expect(settings.examDateField).toBeVisible();
+    });
+  }
+});
+
 test.describe('Journey 9 — effect on the topic map', () => {
   test('CA-35 — the map warns about custom weights and follows the S1 priorities', async ({
     page,
@@ -731,6 +1068,7 @@ test.describe('Journey 9 — keyboard and focus', () => {
     const expected = [
       'Concurso-alvo',
       'O edital do concurso-alvo foi publicado',
+      'Data da prova (opcional)',
       'Salvar concurso-alvo',
       ...DEFAULT_WEIGHT_ROWS.map((row) => `Peso do ${row.court}, em porcentagem`),
       'Salvar',
@@ -741,20 +1079,26 @@ test.describe('Journey 9 — keyboard and focus', () => {
     ];
     await settings.targetSelect.focus();
     const seen: string[] = [];
+    const focusedName = () =>
+      page.evaluate(() => {
+        const element = document.activeElement as HTMLElement | null;
+        const labelled = (element as HTMLInputElement | null)?.labels?.[0]?.textContent;
+        return (
+          element?.getAttribute('aria-label') ??
+          labelled?.trim() ??
+          element?.textContent?.trim() ??
+          ''
+        );
+      });
     for (let step = 0; step < expected.length; step += 1) {
-      if (step > 0) await page.keyboard.press('Tab');
-      seen.push(
-        await page.evaluate(() => {
-          const element = document.activeElement as HTMLElement | null;
-          const labelled = (element as HTMLInputElement | null)?.labels?.[0]?.textContent;
-          return (
-            element?.getAttribute('aria-label') ??
-            labelled?.trim() ??
-            element?.textContent?.trim() ??
-            ''
-          );
-        }),
-      );
+      if (step > 0) {
+        await page.keyboard.press('Tab');
+        // A date input holds several tab stops (day, month, year, picker) under one name.
+        for (let extra = 0; extra < 4 && (await focusedName()) === seen.at(-1); extra += 1) {
+          await page.keyboard.press('Tab');
+        }
+      }
+      seen.push(await focusedName());
       if (step === 3) await expect(page.locator(':focus')).toBeVisible();
       if (step === 3) expect(await hasFocusIndicator(page.locator(':focus'))).toBe(true);
     }

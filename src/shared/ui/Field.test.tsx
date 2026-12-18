@@ -26,6 +26,14 @@ describe('Field', () => {
     expect(input).not.toHaveAttribute('aria-describedby');
   });
 
+  it('reads the hint as the description, before the error', () => {
+    render(<Field id="exam-date" label="Data" hint="Opcional." error="Informe uma data válida." />);
+    expect(screen.getByLabelText('Data')).toHaveAccessibleDescription(
+      'Opcional. Informe uma data válida.',
+    );
+    expect(screen.getByText('Opcional.')).toHaveClass('gb-field__hint');
+  });
+
   it('with an error, sets aria-invalid and describes the input by the message', () => {
     render(<Field id="email" label="E-mail" error="Informe um e-mail válido." />);
     const input = screen.getByLabelText('E-mail');

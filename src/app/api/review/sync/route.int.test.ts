@@ -131,7 +131,7 @@ describe('SPEC-021 CA-2 — GET /api/review/snapshot against the local Supabase'
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
     const body = await response.json();
-    expect(body).toMatchObject({ version: 1, userId: user.id });
+    expect(body).toMatchObject({ version: 2, userId: user.id });
     expect(body.cards.map((entry: { card: { id: string } }) => entry.card.id)).toEqual([cardId]);
   });
 });

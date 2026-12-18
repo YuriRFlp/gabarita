@@ -90,9 +90,12 @@ describe('review screen assembly', () => {
   });
 
   it('builds the rating panel with the base of the card and the intervals at now', () => {
-    const preview = previewIntervals(card.id, card.fsrs, NOW, { desiredRetention: 0.9 });
+    const preview = previewIntervals(card.id, card.fsrs, NOW, {
+      desiredRetention: 0.9,
+      examDate: null,
+    });
 
-    expect(toRatingPanel(card, NOW, { desiredRetention: 0.9 }, 'event-1')).toEqual({
+    expect(toRatingPanel(card, NOW, { desiredRetention: 0.9, examDate: null }, 'event-1')).toEqual({
       cardId: 'card-1',
       eventId: 'event-1',
       expectedLastReview: '2026-12-04T10:00:00.000Z',
@@ -108,6 +111,8 @@ describe('review screen assembly', () => {
   it('leaves the base empty for a card never reviewed', () => {
     const fresh = { ...card, fsrs: { ...card.fsrs, state: 0 as const, lastReview: null } };
 
-    expect(toRatingPanel(fresh, NOW, { desiredRetention: 0.9 }, 'e').expectedLastReview).toBe('');
+    expect(
+      toRatingPanel(fresh, NOW, { desiredRetention: 0.9, examDate: null }, 'e').expectedLastReview,
+    ).toBe('');
   });
 });

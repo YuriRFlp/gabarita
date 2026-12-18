@@ -8,7 +8,7 @@ export {
 } from './actions/get-review';
 /** Server-only reader for GET /api/review/snapshot; never throws on a read failure. */
 export { getOfflineSnapshot } from './actions/get-offline-snapshot';
-export type { OfflineSnapshot } from './actions/offline-snapshot-schema';
+export { OFFLINE_SNAPSHOT_VERSION, type OfflineSnapshot } from './actions/offline-snapshot-schema';
 /** Server-only, for POST /api/review/sync: `body` is the parsed JSON, validated here. */
 export { syncReviewEvents, type SyncFailure, type SyncResult } from './actions/sync-review-events';
 export type { SyncResponse } from './actions/review-sync-schema';

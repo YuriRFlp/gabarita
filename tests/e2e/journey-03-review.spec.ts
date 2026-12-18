@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test';
-import { readCardsOf, readLogsOf } from '#factories/cards';
+import { addDays, calendarDate, calendarDayStart } from '#factories/calendar';
+import { createCard, readCardsOf, readLogsOf } from '#factories/cards';
+import { seedTargetExamDate } from './data/exam-weights.ts';
 import { createDeck, type Deck } from './data/review.ts';
 import { HomePage } from './pages/HomePage.ts';
 import { RATING_NAMES, ReviewPage } from './pages/ReviewPage.ts';
@@ -406,4 +408,47 @@ test.describe('Journey 3 — daily review', () => {
       }
     });
   }
+
+  test('CA-26 — opening /review pulls a card due after the exam into the days that are left', async ({
+    page,
+    account,
+  }) => {
+    const userId = account.user.id;
+    const admin = adminClient();
+    await clearStudyData(userId);
+    const today = calendarDate(new Date());
+    const tomorrow = addDays(today, 1);
+    try {
+      await seedTargetExamDate(userId, addDays(today, 3));
+      const cardId = await createCard(admin, userId, {
+        front: 'Frente fictícia',
+        back: 'Verso fictício',
+        due: new Date(Date.now() + 60 * DAY_MS).toISOString(),
+        last_review: new Date(Date.now() - 40 * DAY_MS).toISOString(),
+      });
+      const before = await cardOf(userId, cardId);
+      const review = new ReviewPage(page);
+
+      await review.open();
+
+      await expect(page.getByText('Revisão de hoje concluída.')).toBeVisible();
+      const shown = tomorrow.split('-').reverse().join('/');
+      await expect(page.getByText(`Próxima revisão: ${shown}.`)).toBeVisible();
+      const pulled = await cardOf(userId, cardId);
+      expect(Date.parse(pulled.due)).toBe(calendarDayStart(tomorrow).getTime());
+      expect({ ...pulled, due: before.due, updated_at: null }).toEqual({
+        ...before,
+        updated_at: null,
+      });
+      expect(await readLogsOf(admin, userId)).toHaveLength(0);
+
+      await review.open();
+      await expect(page.getByText(`Próxima revisão: ${shown}.`)).toBeVisible();
+      expect((await cardOf(userId, cardId)).due).toBe(pulled.due);
+    } finally {
+      // The account is shared by the tests of this file: the date must not reach the others.
+      await seedTargetExamDate(userId, null);
+      await clearStudyData(userId);
+    }
+  });
 });

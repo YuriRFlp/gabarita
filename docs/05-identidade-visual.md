@@ -54,7 +54,7 @@ Os pares de cor da direção (item atual da barra e seu anel de foco, rótulo cu
 | Componente | Classes (`design/components.css`) | No código |
 |---|---|---|
 | Button | `gb-button`, `gb-button--primary/secondary/text` | `shared/ui/Button.tsx` |
-| Field | `gb-field`, `gb-field__label`, `gb-field__input`, `gb-field__error`, `gb-field__control`, `gb-field__suffix` | `shared/ui/Field.tsx` (`suffix` opcional, ex.: "%") |
+| Field | `gb-field`, `gb-field__label`, `gb-field__input`, `gb-field__hint`, `gb-field__error`, `gb-field__control`, `gb-field__suffix` | `shared/ui/Field.tsx` (`suffix` opcional, ex.: "%"; `hint` opcional, lida como descrição do campo) |
 | SelectField | `gb-field`, `gb-field__select` | `shared/ui/SelectField.tsx` (`<select>` nativo com rótulo e erro) |
 | CheckboxField | `gb-checkbox`, `__label`, `__input`, `__text`, `__hint` | `shared/ui/CheckboxField.tsx` (alvo de 44 px, explicação opcional) |
 | PageSection | `gb-page-section`, `__header`, `__title`, `__description`, `__body`, `__block-title` | `shared/ui/PageSection.tsx` (`h2` + descrição; seções separadas por régua) |

@@ -109,7 +109,7 @@ describe('fetchSnapshot', () => {
   it('returns the validated snapshot', async () => {
     vi.stubGlobal('fetch', async () => Response.json(makeSnapshot(1)));
 
-    expect(await fetchSnapshot()).toMatchObject({ ok: true, snapshot: { version: 1 } });
+    expect(await fetchSnapshot()).toMatchObject({ ok: true, snapshot: { version: 2 } });
   });
 
   it.each([

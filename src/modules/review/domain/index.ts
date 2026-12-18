@@ -48,6 +48,13 @@ export {
   type IntervalPreview,
   type ScheduledReview,
 } from './scheduling';
+export {
+  applyFinalPassMoves,
+  finalPassDayIndex,
+  placeForFinalPass,
+  planFinalPassPull,
+  type FinalPassMove,
+} from './exam-schedule';
 export { averageRetentionByTopic, type RetentionCard } from './retention';
 export {
   FUTURE_TOLERANCE_MINUTES,

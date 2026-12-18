@@ -39,14 +39,22 @@ describe('getStudyTarget', () => {
   it('returns the saved target and the 14 active exam options', async () => {
     await admin
       .from('settings')
-      .update({ target_exam_id: 'trt2', target_notice_published: true })
+      .update({
+        target_exam_id: 'trt2',
+        target_notice_published: true,
+        target_exam_date: '2027-03-10',
+      })
       .eq('user_id', user.id);
 
     const result = await getStudyTarget(client, user.id);
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.value.target).toEqual({ targetExamId: 'trt2', targetNoticePublished: true });
+    expect(result.value.target).toEqual({
+      targetExamId: 'trt2',
+      targetNoticePublished: true,
+      targetExamDate: '2027-03-10',
+    });
     expect(result.value.examOptions).toHaveLength(14);
   });
 

@@ -4,6 +4,7 @@ import {
   S1_UNITS,
   writeExamWeightsFor,
 } from '#factories/exam-weights';
+import { setTargetExamDate } from '#factories/target-exam-date';
 import type { ThemePreference } from '../support/theme.ts';
 import { adminClient } from '../support/users.ts';
 
@@ -38,6 +39,15 @@ export async function seedStudyTarget(
   if (error) throw error;
 }
 
+/** Writes the date past the form's checks: the browser clock cannot be moved, so the date is. */
+export function seedTargetExamDate(
+  userId: string,
+  examDate: string | null,
+  examId?: string | null,
+): Promise<void> {
+  return setTargetExamDate(adminClient(), userId, examDate, examId);
+}
+
 export async function seedTheme(userId: string, theme: ThemePreference): Promise<void> {
   const { error } = await adminClient()
     .from('settings')
@@ -48,7 +58,7 @@ export async function seedTheme(userId: string, theme: ThemePreference): Promise
 export async function readSettings(userId: string) {
   const { data, error } = await adminClient()
     .from('settings')
-    .select('theme, target_exam_id, target_notice_published')
+    .select('theme, target_exam_id, target_notice_published, target_exam_date')
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw error;

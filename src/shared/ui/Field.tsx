@@ -5,6 +5,8 @@ export type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
   id: string;
   label: string;
   error?: string;
+  /** Explanation shown under the input and read as its description. */
+  hint?: string;
   /** Unit shown after the input (e.g. "%"); decorative, so the label should already name the unit. */
   suffix?: string;
   /** Keeps the label for assistive technology only, when the surroundings already name the field. */
@@ -15,16 +17,21 @@ export function Field({
   id,
   label,
   error,
+  hint,
   suffix,
   hideLabel,
   className,
   'aria-describedby': describedBy,
   ...rest
 }: FieldProps) {
+  const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
+  const hasHint = hint !== undefined && hint !== '';
   const hasError = error !== undefined && error !== '';
   const description =
-    [describedBy, hasError ? errorId : undefined].filter(Boolean).join(' ') || undefined;
+    [describedBy, hasHint ? hintId : undefined, hasError ? errorId : undefined]
+      .filter(Boolean)
+      .join(' ') || undefined;
   const classes = ['gb-field__input', className].filter(Boolean).join(' ');
 
   const input = (
@@ -54,6 +61,11 @@ export function Field({
             {suffix}
           </span>
         </div>
+      )}
+      {hasHint && (
+        <p className="gb-field__hint" id={hintId}>
+          {hint}
+        </p>
       )}
       {hasError && (
         <p className="gb-field__error" id={errorId}>

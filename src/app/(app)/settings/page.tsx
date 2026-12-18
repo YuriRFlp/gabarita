@@ -6,7 +6,9 @@ import { createSupabaseServerClient } from '@/shared/supabase';
 import { LOGIN_ROUTE } from '@/modules/auth';
 import {
   AppearanceSection,
+  ExamDateNotice,
   StudyTargetForm,
+  getExamDateNotice,
   getStudyTarget,
   readSavedTheme,
   saveStudyTarget,
@@ -28,10 +30,12 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
   const { data } = await client.auth.getUser();
   if (!data.user) redirect(LOGIN_ROUTE);
 
-  const [weights, study, savedTheme] = await Promise.all([
+  const now = new Date();
+  const [weights, study, savedTheme, examDateNotice] = await Promise.all([
     getExamWeightsSettings(client, data.user.id),
     getStudyTarget(client, data.user.id),
     readSavedTheme(client, data.user.id),
+    getExamDateNotice(client, data.user.id, now),
   ]);
 
   return (
@@ -56,6 +60,8 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
               target={study.value.target}
               examOptions={study.value.examOptions}
               action={saveStudyTarget}
+              now={now}
+              notice={<ExamDateNotice notice={examDateNotice} />}
             />
             <ExamWeightsSection
               settings={weights.value}

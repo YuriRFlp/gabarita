@@ -81,6 +81,13 @@ Tradução fixa dos termos usados no código, no banco e no design system (ADR-0
 | restaurar padrão | restore defaults | Apaga as linhas de `exam_weights` (`restoreDefaultWeights`) |
 | ajustar os demais (redistribuir) | rebalance | `rebalanceWeights`: mantém os pesos alterados e escala os outros até somar 100% |
 | edital do concurso-alvo publicado | `target_notice_published` | Coluna de `settings`; exige concurso-alvo (`target_exam_id`) |
+| data da prova | `target_exam_date` (`examDate` em `ReviewSettings`) | Coluna de `settings`, dia `'YYYY-MM-DD'` em Brasília; exige concurso-alvo (SPEC-019) |
+| reta final | final stretch (`FINAL_STRETCH_WEEKS`, `finalStretchDays`) | Da data da prova menos 28 dias até a véspera |
+| fase da prova | exam phase (`examPhase`: `no_date`, `regular`, `final_stretch`, `exam_day`, `after_exam`) | |
+| revisão na reta final | final pass (`placeForFinalPass`, `finalPassDayIndex`) | A revisão garantida de cada cartão já estudado na reta final |
+| antecipar para a reta final | pull for the final stretch (`planFinalPassPull`, `pullCardsForFinalStretch`) | Traz para a reta final os cartões já agendados para depois da véspera; muda só `due` |
+| dia da reta final | final-stretch day | |
+| vencimento da reta final | final-pass due | |
 | impressão digital dos pesos | `weightsFingerprint` | Identidade curta de um conjunto de pesos; mantém fechado o aviso já dispensado |
 | mapa do edital | topic map | Tela e módulo `topics` (rotas `/topics`); na interface, "Mapa do edital" (SPEC-004) |
 | matriz de incidência | incidence matrix | Assuntos × concursos (SPEC-004); componente `IncidenceMatrix` |

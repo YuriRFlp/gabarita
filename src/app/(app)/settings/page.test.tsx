@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SettingsPage from './page';
 
@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getStudyTarget: vi.fn(),
   getExamWeightsSettings: vi.fn(),
   saveStudyTarget: vi.fn(),
+  getExamDateNotice: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
@@ -20,8 +21,13 @@ vi.mock('@/modules/settings', () => ({
   readSavedTheme: async () => 'light',
   readThemePreference: async () => 'system',
   saveStudyTarget: mocks.saveStudyTarget,
-  StudyTargetForm: ({ action }: { action: unknown }) => (
-    <form aria-label="Concurso-alvo" data-action={String(action === mocks.saveStudyTarget)} />
+  getExamDateNotice: mocks.getExamDateNotice,
+  ExamDateNotice: ({ notice }: { notice: { phase: string } | null }) =>
+    notice ? <p data-testid="exam-date-notice">{notice.phase}</p> : null,
+  StudyTargetForm: ({ action, notice }: { action: unknown; notice?: React.ReactNode }) => (
+    <form aria-label="Concurso-alvo" data-action={String(action === mocks.saveStudyTarget)}>
+      {notice}
+    </form>
   ),
   AppearanceSection: () => <section aria-label="Aparência" />,
 }));
@@ -59,6 +65,7 @@ beforeEach(() => {
   mocks.getUser.mockResolvedValue({ data: { user: { id: 'u1' } } });
   mocks.getExamWeightsSettings.mockResolvedValue({ ok: true, value: WEIGHTS });
   mocks.getStudyTarget.mockResolvedValue({ ok: true, value: STUDY });
+  mocks.getExamDateNotice.mockResolvedValue(null);
 });
 
 describe('SettingsPage', () => {
@@ -93,6 +100,24 @@ describe('SettingsPage', () => {
       'data-action',
       'true',
     );
+  });
+
+  it('SPEC-019 CA-25 — shows the exam date notice inside the target exam block', async () => {
+    mocks.getExamDateNotice.mockResolvedValue({
+      phase: 'final_stretch',
+      examDate: '2027-03-10',
+      daysLeft: 9,
+    });
+    await renderPage();
+    expect(mocks.getExamDateNotice).toHaveBeenCalledWith(expect.anything(), 'u1', expect.any(Date));
+    expect(
+      within(screen.getByRole('form', { name: 'Concurso-alvo' })).getByTestId('exam-date-notice'),
+    ).toHaveTextContent('final_stretch');
+  });
+
+  it('shows no exam date notice when there is none', async () => {
+    await renderPage();
+    expect(screen.queryByTestId('exam-date-notice')).not.toBeInTheDocument();
   });
 
   it('CA-28 — passes ?restored=1 on to the weights section, and nothing else', async () => {

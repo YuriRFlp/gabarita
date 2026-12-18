@@ -5,8 +5,12 @@ const createSupabaseServerClient = vi.hoisted(() => vi.fn());
 const getOfflineSnapshot = vi.hoisted(() => vi.fn());
 
 vi.mock('@/shared/supabase', () => ({ createSupabaseServerClient }));
-vi.mock('@/modules/review', () => ({ getOfflineSnapshot }));
+vi.mock('@/modules/review', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/modules/review')>()),
+  getOfflineSnapshot,
+}));
 
+import { OFFLINE_SNAPSHOT_VERSION } from '@/modules/review';
 import { GET } from './route';
 
 beforeEach(() => {
@@ -30,13 +34,16 @@ describe('SPEC-021 — GET /api/review/snapshot', () => {
   });
 
   it('answers the snapshot of the user of the session with no-store', async () => {
-    getOfflineSnapshot.mockResolvedValue({ ok: true, value: { version: 1, cards: [] } });
+    getOfflineSnapshot.mockResolvedValue({
+      ok: true,
+      value: { version: OFFLINE_SNAPSHOT_VERSION, cards: [] },
+    });
 
     const response = await GET();
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(await response.json()).toEqual({ version: 1, cards: [] });
+    expect(await response.json()).toEqual({ version: OFFLINE_SNAPSHOT_VERSION, cards: [] });
     expect(getOfflineSnapshot).toHaveBeenCalledWith(expect.anything(), 'user-1', expect.any(Date));
   });
 
