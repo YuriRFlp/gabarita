@@ -10,8 +10,9 @@ import {
   type Grade,
 } from 'ts-fsrs';
 import type { FsrsCardState, FsrsState, Rating, ReviewLogEntry } from './card-types';
+import { placeForFinalPass } from './exam-schedule';
 
-export type FsrsSettings = { desiredRetention: number };
+export type FsrsSettings = { desiredRetention: number; examDate: string | null };
 export type ScheduledReview = { card: FsrsCardState; log: ReviewLogEntry };
 export type IntervalPreview = { due: Date; label: string };
 
@@ -94,9 +95,19 @@ export function scheduleReview(
   settings: FsrsSettings,
 ): ScheduledReview {
   const seeded = { ...toLibraryCard(card), [SEED_FIELD]: cardId };
-  const result = scheduler(settings).next(seeded, now, TO_GRADE[rating]);
+  const outcomes = scheduler(settings).repeat(seeded, now);
+  const result = outcomes[TO_GRADE[rating]];
+  const lowerRatings = RATINGS.filter((lower) => lower < rating).map((lower) =>
+    fromLibraryCard(outcomes[TO_GRADE[lower]].card),
+  );
   return {
-    card: fromLibraryCard(result.card),
+    card: placeForFinalPass(
+      cardId,
+      fromLibraryCard(result.card),
+      now,
+      settings.examDate,
+      lowerRatings,
+    ),
     log: {
       rating,
       state: FROM_STATE[result.log.state],

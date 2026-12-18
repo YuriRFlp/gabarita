@@ -32,10 +32,10 @@ const card: StoredCard = {
 const answeredAt = new Date('2026-12-04T09:59:00Z');
 
 const snapshot: OfflineSnapshot = {
-  version: 1,
+  version: 2,
   userId: '3f0e1d2c-4b5a-4968-8776-655443322110',
   generatedAt: '2026-12-15T12:00:00.000Z',
-  settings: { desiredRetention: 0.9, newCardsPerDay: 20 },
+  settings: { desiredRetention: 0.9, newCardsPerDay: 20, examDate: null },
   todayNewLogs: [{ reviewedAt: '2026-12-15T11:30:00.000Z' }],
   cards: [
     {
@@ -93,10 +93,26 @@ describe('SPEC-021 — offlineSnapshotSchema', () => {
   });
 
   it('refuses a snapshot of another version', () => {
-    expect(offlineSnapshotSchema.safeParse(overJson({ ...snapshot, version: 2 })).success).toBe(
+    expect(offlineSnapshotSchema.safeParse(overJson({ ...snapshot, version: 1 })).success).toBe(
       false,
     );
   });
+
+  it('SPEC-019 CA-18 — accepts an exam date or none', () => {
+    const dated = { ...snapshot, settings: { ...snapshot.settings, examDate: '2027-03-10' } };
+
+    expect(offlineSnapshotSchema.parse(overJson(dated)).settings.examDate).toBe('2027-03-10');
+    expect(offlineSnapshotSchema.parse(overJson(snapshot)).settings.examDate).toBeNull();
+  });
+
+  it.each([['10/03/2027'], ['2027-03-10T00:00:00Z'], [undefined]])(
+    'SPEC-019 CA-18 — refuses the exam date %s',
+    (examDate) => {
+      const value = { ...snapshot, settings: { ...snapshot.settings, examDate } };
+
+      expect(offlineSnapshotSchema.safeParse(overJson(value)).success).toBe(false);
+    },
+  );
 
   it.each([
     ['an extra field', { ...snapshot, email: 'x@y.z' }],
@@ -104,7 +120,7 @@ describe('SPEC-021 — offlineSnapshotSchema', () => {
     ['a generatedAt without an offset', { ...snapshot, generatedAt: '2026-12-15T12:00:00' }],
     [
       'a retention out of range',
-      { ...snapshot, settings: { desiredRetention: 2, newCardsPerDay: 20 } },
+      { ...snapshot, settings: { ...snapshot.settings, desiredRetention: 2 } },
     ],
     [
       'a card with an unknown state',

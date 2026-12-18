@@ -37,7 +37,7 @@ describe('offline store', () => {
     await writeSnapshot(makeSnapshot(2));
     expect((await readSnapshot())?.cards).toHaveLength(2);
 
-    await writeSnapshot({ ...makeSnapshot(1), version: 2 as 1 });
+    await writeSnapshot({ ...makeSnapshot(1), version: 1 as 2 });
     expect(await readSnapshot()).toBeNull();
   });
 

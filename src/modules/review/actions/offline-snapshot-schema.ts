@@ -11,7 +11,7 @@ import {
 import type { ReviewBack, ReviewFront } from './review-screen';
 
 /** A snapshot of another version is discarded and downloaded again (SPEC-021 § 5.5). */
-export const OFFLINE_SNAPSHOT_VERSION = 1;
+export const OFFLINE_SNAPSHOT_VERSION = 2;
 
 export type SerializedStoredCard = Omit<StoredCard, 'createdAt' | 'fsrs'> & {
   createdAt: string;
@@ -34,6 +34,7 @@ export type OfflineSnapshot = {
 };
 
 const isoInstant = z.iso.datetime({ offset: true });
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Dates inside front and back arrive as ISO strings from the network and may already be Date
@@ -121,6 +122,7 @@ export const offlineSnapshotSchema = z.strictObject({
   settings: z.strictObject({
     desiredRetention: z.number().min(0.7).max(0.99),
     newCardsPerDay: z.number().int().min(0),
+    examDate: z.string().regex(ISO_DATE).nullable(),
   }),
   todayNewLogs: z.array(z.strictObject({ reviewedAt: isoInstant })),
   cards: z.array(z.strictObject({ card: cardSchema, front: frontSchema, back: backSchema })),

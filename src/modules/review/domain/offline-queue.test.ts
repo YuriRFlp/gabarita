@@ -12,7 +12,7 @@ import {
 
 const NOW = new Date('2026-12-15T12:00:00Z');
 const MINUTE_MS = 60_000;
-const SETTINGS = { desiredRetention: 0.9 };
+const SETTINGS = { desiredRetention: 0.9, examDate: null };
 const SNAPSHOT_LAST_REVIEW = new Date('2026-12-05T12:00:00Z');
 
 function minutesFromNow(minutes: number): Date {

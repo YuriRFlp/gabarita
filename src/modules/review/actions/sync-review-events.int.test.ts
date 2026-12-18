@@ -9,8 +9,10 @@ import {
   signInAs,
   type TestUser,
 } from '#factories/users';
-import { readCards } from '../data/review-repository';
-import { scheduleReview, type Rating } from '../domain';
+import { calendarDate, calendarDayStart } from '#factories/calendar';
+import { readCards, readReviewableCards } from '../data/review-repository';
+import { scheduleReview, type FsrsCardState, type Rating } from '../domain';
+import { pullCardsForFinalStretch } from './pull-cards-for-final-stretch';
 import { syncReviewEvents } from './sync-review-events';
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
@@ -39,9 +41,13 @@ beforeEach(async () => {
   const { error } = await admin.from('cards').delete().in('user_id', [user.id, other.id]);
   if (error) throw error;
   await setQuestionOutdated(admin, questions[0]!, false);
-  await admin
-    .from('settings')
-    .upsert({ user_id: user.id, desired_retention: 0.9, new_cards_per_day: 20 });
+  await admin.from('settings').upsert({
+    user_id: user.id,
+    desired_retention: 0.9,
+    new_cards_per_day: 20,
+    target_exam_id: null,
+    target_exam_date: null,
+  });
 });
 
 afterEach(() => {
@@ -116,7 +122,7 @@ describe('SPEC-021 CA-9 — three cards rated offline', () => {
         before.value.get(event.cardId)!.fsrs,
         event.rating,
         new Date(event.reviewedAt),
-        { desiredRetention: 0.9 },
+        { desiredRetention: 0.9, examDate: null },
       );
       const row = rows.find((card) => card.id === event.cardId)!;
       expect({
@@ -303,5 +309,161 @@ describe('SPEC-021 CA-11 — invalid batch and failures', () => {
 
     expect(result).toEqual({ ok: false, error: 'unavailable' });
     expect(await readLogsOf(admin, user.id)).toHaveLength(0);
+  });
+});
+
+describe('SPEC-019 — the exam date in the sync', () => {
+  const EXAM = '2027-03-10';
+  const WITH_EXAM = { desiredRetention: 0.9, examDate: EXAM };
+  const MATURE = {
+    stability: 120,
+    scheduled_days: 120,
+    reps: 3,
+    due: '2027-02-09T03:00:00.000Z',
+    last_review: '2026-10-12T12:00:00.000Z',
+  };
+
+  async function setExamDate() {
+    const { error } = await admin
+      .from('settings')
+      .update({ target_exam_id: 'trt2', target_exam_date: EXAM })
+      .eq('user_id', user.id);
+    if (error) throw error;
+  }
+
+  async function baseOf(cardId: string): Promise<FsrsCardState> {
+    const cards = await readCards(client, user.id, [cardId]);
+    if (!cards.ok) throw new Error('readCards failed');
+    return cards.value.get(cardId)!.fsrs;
+  }
+
+  async function storedDue(cardId: string): Promise<Date> {
+    const { data, error } = await admin.from('cards').select('due').eq('id', cardId).single();
+    if (error) throw error;
+    return new Date(data.due);
+  }
+
+  function expectFinalStretchDay(due: Date) {
+    const day = calendarDate(due);
+    expect(day >= '2027-02-10' && day <= '2027-03-09').toBe(true);
+    expect(due).toEqual(calendarDayStart(day));
+  }
+
+  describe('CA-20 — the date changed after the snapshot', () => {
+    it('applies the event computed without a date and writes the due of the current date', async () => {
+      const cardId = await createCard(admin, user.id, MATURE);
+      const base = await baseOf(cardId);
+      const reviewedAt = new Date('2027-02-09T12:00:00Z');
+      const event = await offlineEvent(cardId, reviewedAt);
+      await setExamDate();
+
+      const result = await syncReviewEvents(
+        client,
+        user.id,
+        { events: [event] },
+        new Date('2027-02-09T13:00:00Z'),
+      );
+
+      expect(result).toEqual({
+        ok: true,
+        value: { results: [{ id: event.id, status: 'applied' }] },
+      });
+      const due = await storedDue(cardId);
+      expect(due).toEqual(scheduleReview(cardId, base, 3, reviewedAt, WITH_EXAM).card.due);
+      expectFinalStretchDay(due);
+      const natural = scheduleReview(cardId, base, 3, reviewedAt, {
+        desiredRetention: 0.9,
+        examDate: null,
+      });
+      expect(calendarDate(natural.card.due) > '2027-03-09').toBe(true);
+    });
+
+    it('decides by the day of the review, not by the day it is sent', async () => {
+      const cardId = await createCard(admin, user.id, MATURE);
+      const base = await baseOf(cardId);
+      const reviewedAt = new Date('2027-02-09T12:00:00Z');
+      const event = await offlineEvent(cardId, reviewedAt);
+      await setExamDate();
+
+      await syncReviewEvents(
+        client,
+        user.id,
+        { events: [event] },
+        new Date('2027-03-05T12:00:00Z'),
+      );
+
+      // The day may already be past on sending: the card then shows as overdue (§ 7).
+      const due = await storedDue(cardId);
+      expect(due).toEqual(scheduleReview(cardId, base, 3, reviewedAt, WITH_EXAM).card.due);
+      expectFinalStretchDay(due);
+    });
+  });
+
+  describe('CA-21 — order, resending and a pull in between', () => {
+    it('chains two events of the same card on the pulled due, and resending changes nothing', async () => {
+      await setExamDate();
+      const cardId = await createCard(admin, user.id, MATURE);
+      const base = await baseOf(cardId);
+      const t1 = new Date('2027-01-10T12:00:00Z');
+      const t2 = new Date('2027-01-20T12:00:00Z');
+      const first = await offlineEvent(cardId, t1);
+      const second = {
+        id: crypto.randomUUID(),
+        cardId,
+        rating: 3 as Rating,
+        reviewedAt: t2.toISOString(),
+        expectedLastReview: t1.toISOString(),
+      };
+      const now = new Date('2027-01-20T13:00:00Z');
+
+      const result = await syncReviewEvents(client, user.id, { events: [first, second] }, now);
+
+      expect(result.ok && result.value.results.map((entry) => entry.status)).toEqual([
+        'applied',
+        'applied',
+      ]);
+      const afterFirst = scheduleReview(cardId, base, 3, t1, WITH_EXAM).card;
+      const afterSecond = scheduleReview(cardId, afterFirst, 3, t2, WITH_EXAM).card;
+      expectFinalStretchDay(afterFirst.due);
+      expect(await storedDue(cardId)).toEqual(afterSecond.due);
+      const cardsAfter = await readCardsOf(admin, user.id);
+
+      const again = await syncReviewEvents(client, user.id, { events: [first, second] }, now);
+
+      expect(again.ok && again.value.results.map((entry) => entry.status)).toEqual([
+        'already_applied',
+        'already_applied',
+      ]);
+      expect(await readCardsOf(admin, user.id)).toEqual(cardsAfter);
+      expect(await readLogsOf(admin, user.id)).toHaveLength(2);
+    });
+
+    it('applies an event computed before a pull that only changed the due (not stale)', async () => {
+      await setExamDate();
+      const cardId = await createCard(admin, user.id, {
+        ...MATURE,
+        stability: 200,
+        scheduled_days: 200,
+        due: '2027-06-01T03:00:00.000Z',
+        last_review: '2026-10-01T12:00:00.000Z',
+      });
+      const event = await offlineEvent(cardId, new Date('2027-01-06T12:00:00Z'));
+      const cards = await readReviewableCards(client, user.id);
+      if (!cards.ok) throw new Error('readReviewableCards failed');
+      await pullCardsForFinalStretch(client, cards.value, EXAM, new Date('2027-01-05T12:00:00Z'));
+      expect(calendarDate(await storedDue(cardId)) <= '2027-03-09').toBe(true);
+
+      const result = await syncReviewEvents(
+        client,
+        user.id,
+        { events: [event] },
+        new Date('2027-01-06T13:00:00Z'),
+      );
+
+      expect(result).toEqual({
+        ok: true,
+        value: { results: [{ id: event.id, status: 'applied' }] },
+      });
+    });
   });
 });

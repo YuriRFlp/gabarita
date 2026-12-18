@@ -43,10 +43,10 @@ export function snapshotCard(index: number): OfflineSnapshot['cards'][number] {
 
 export function makeSnapshot(cards = 3, changes: Partial<OfflineSnapshot> = {}): OfflineSnapshot {
   return {
-    version: 1,
+    version: 2,
     userId: USER_ID,
     generatedAt: '2026-12-15T11:40:00.000Z',
-    settings: { desiredRetention: 0.9, newCardsPerDay: 20 },
+    settings: { desiredRetention: 0.9, newCardsPerDay: 20, examDate: null },
     todayNewLogs: [],
     cards: Array.from({ length: cards }, (_, index) => snapshotCard(index + 1)),
     ...changes,

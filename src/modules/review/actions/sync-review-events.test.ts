@@ -62,7 +62,7 @@ beforeEach(() => {
   data.readExistingReviewLogIds.mockResolvedValue({ ok: true, value: new Set() });
   data.readFsrsSettings.mockResolvedValue({
     ok: true,
-    value: { desiredRetention: 0.9, newCardsPerDay: 20 },
+    value: { desiredRetention: 0.9, newCardsPerDay: 20, examDate: null },
   });
   data.applyReviewEvents.mockImplementation(async (_client, rows: Array<{ id: string }>) => ({
     ok: true,

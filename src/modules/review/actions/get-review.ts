@@ -23,6 +23,7 @@ import {
   type ReviewBack,
   type ReviewCurrent,
 } from './review-screen';
+import { pullCardsForFinalStretch } from './pull-cards-for-final-stretch';
 import { syncPendingCards } from './sync-pending-cards';
 
 // Server-side reader, deliberately without 'use server': not callable from the client.
@@ -57,8 +58,9 @@ async function syncQuietly(client: DbClient, userId: string, now: Date): Promise
 }
 
 /**
- * /review (SPEC-023 § 5.2): creates the pending cards, builds the queue of the day and loads the
- * card of ?card= (or the first one), with its back and next intervals under ?reveal=1.
+ * /review (SPEC-023 § 5.2): creates the pending cards, pulls cards into the final stretch
+ * (SPEC-019), builds the queue of the day and loads the card of ?card= (or the first one), with its
+ * back and next intervals under ?reveal=1.
  */
 export async function getReview(
   client: DbClient,
@@ -77,8 +79,9 @@ export async function getReview(
   if (!logs.ok) return logs;
   if (!settings.ok) return settings;
 
+  const pulled = await pullCardsForFinalStretch(client, cards.value, settings.value.examDate, now);
   const queue = buildReviewQueue({
-    cards: cards.value,
+    cards: pulled,
     newIntroducedToday: countNewIntroducedToday(logs.value, now),
     newCardsPerDay: settings.value.newCardsPerDay,
     now,
@@ -86,7 +89,7 @@ export async function getReview(
   const query = reviewQuerySchema.parse(searchParams);
   const rated = query.rated === '1';
   const item = queue.items.find((entry) => entry.cardId === query.card) ?? queue.items[0];
-  const stored = item && cards.value.find((card) => card.id === item.cardId);
+  const stored = item && pulled.find((card) => card.id === item.cardId);
   if (!item || !stored) return { ok: true, value: { queue, current: null, rated } };
 
   const content = await readCardContent(client, userId, item.cardId);

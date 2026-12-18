@@ -14,7 +14,7 @@ import { RATINGS, formatInterval, previewIntervals, scheduleReview } from './sch
 const NOW = new Date('2026-12-15T12:00:00Z');
 const CARD_ID = '3f1a0c52-6c1e-4a53-9d8e-0d8f6a2b1c11';
 const DAY_MS = 86_400_000;
-const SETTINGS = { desiredRetention: 0.9 };
+const SETTINGS = { desiredRetention: 0.9, examDate: null };
 
 const NEW_CARD: FsrsCardState = {
   due: NOW,
@@ -142,8 +142,14 @@ describe('scheduleReview — CA-15: state transitions', () => {
 
 describe('scheduleReview — CA-16: desired retention', () => {
   it('gives Bom a longer interval with retention 0.80 than with 0.90', () => {
-    const at90 = scheduleReview(CARD_ID, REVIEW_CARD, 3, NOW, { desiredRetention: 0.9 }).card;
-    const at80 = scheduleReview(CARD_ID, REVIEW_CARD, 3, NOW, { desiredRetention: 0.8 }).card;
+    const at90 = scheduleReview(CARD_ID, REVIEW_CARD, 3, NOW, {
+      desiredRetention: 0.9,
+      examDate: null,
+    }).card;
+    const at80 = scheduleReview(CARD_ID, REVIEW_CARD, 3, NOW, {
+      desiredRetention: 0.8,
+      examDate: null,
+    }).card;
 
     expect(at80.scheduledDays).toBeGreaterThan(at90.scheduledDays);
     expect(at80.due.getTime()).toBeGreaterThan(at90.due.getTime());
@@ -224,5 +230,57 @@ describe('formatInterval — CA-17', () => {
 
   it('never labels a past instant as negative', () => {
     expect(formatInterval(NOW, new Date(NOW.getTime() - HOUR))).toBe('1 min');
+  });
+});
+
+describe('SPEC-019 CA-6 — without an exam date', () => {
+  it.each(RATINGS)('gives rating %i exactly what ts-fsrs gives', (rating) => {
+    const expected = libraryNext(REVIEW_CARD, rating);
+
+    const { card } = scheduleReview(CARD_ID, REVIEW_CARD, rating, NOW, SETTINGS);
+
+    expect(card.due).toEqual(expected.card.due);
+    expect(card.scheduledDays).toBe(expected.card.scheduled_days);
+  });
+});
+
+describe('SPEC-019 CA-10 — previewIntervals with an exam date', () => {
+  const REVIEWED_AT = new Date('2027-02-09T12:00:00Z');
+  const WITH_EXAM = { desiredRetention: 0.9, examDate: '2027-03-10' };
+  const MATURE: FsrsCardState = {
+    ...REVIEW_CARD,
+    due: REVIEWED_AT,
+    stability: 120,
+    elapsedDays: 120,
+    scheduledDays: 120,
+    lastReview: new Date(REVIEWED_AT.getTime() - 120 * DAY_MS),
+  };
+
+  it('shows the interval already brought into the final stretch', () => {
+    const natural = previewIntervals(CARD_ID, MATURE, REVIEWED_AT, SETTINGS)[3];
+    const shown = previewIntervals(CARD_ID, MATURE, REVIEWED_AT, WITH_EXAM)[3];
+
+    expect(natural.label).toMatch(/mês|meses/);
+    expect(shown.label).toMatch(/^\d+ dias?$/);
+    expect(shown.due.getTime()).toBeLessThan(natural.due.getTime());
+  });
+
+  it.each([2, 3, 4] as const)(
+    'shows for rating %i the due written later the same day',
+    (rating) => {
+      const shown = previewIntervals(CARD_ID, MATURE, REVIEWED_AT, WITH_EXAM)[rating];
+      const writtenAt = new Date(REVIEWED_AT.getTime() + 3_600_000);
+
+      expect(scheduleReview(CARD_ID, MATURE, rating, writtenAt, WITH_EXAM).card.due).toEqual(
+        shown.due,
+      );
+    },
+  );
+
+  it('shows for Errei the same relearning step it writes', () => {
+    const shown = previewIntervals(CARD_ID, MATURE, REVIEWED_AT, WITH_EXAM)[1];
+
+    expect(shown.label).toBe('10 min');
+    expect(scheduleReview(CARD_ID, MATURE, 1, REVIEWED_AT, WITH_EXAM).card.due).toEqual(shown.due);
   });
 });

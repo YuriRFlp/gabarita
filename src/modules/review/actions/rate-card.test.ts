@@ -59,7 +59,7 @@ beforeEach(() => {
   vi.mocked(readCard).mockResolvedValue({ ok: true, value: CARD });
   vi.mocked(readFsrsSettings).mockResolvedValue({
     ok: true,
-    value: { desiredRetention: 0.9, newCardsPerDay: 20 },
+    value: { desiredRetention: 0.9, newCardsPerDay: 20, examDate: null },
   });
 });
 

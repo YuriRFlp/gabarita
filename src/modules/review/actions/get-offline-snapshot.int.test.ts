@@ -6,6 +6,7 @@ import {
   createAdminClient,
   createUser,
   deleteUser,
+  setTargetExamDate,
   signInAs,
   type TestUser,
 } from '#factories/users';
@@ -74,7 +75,7 @@ describe('SPEC-021 — getOfflineSnapshot', () => {
     const value = await snapshot();
 
     expect(value).toMatchObject({
-      version: 1,
+      version: 2,
       userId: user.id,
       generatedAt: NOW.toISOString(),
       settings: { newCardsPerDay: expect.any(Number) },
@@ -123,6 +124,20 @@ describe('SPEC-021 — getOfflineSnapshot', () => {
     const value = await snapshot();
 
     expect(offlineSnapshotSchema.parse(JSON.parse(JSON.stringify(value)))).toEqual(value);
+  });
+
+  it('SPEC-019 CA-18: carries the exam date, or null without one', async () => {
+    await setTargetExamDate(admin, user.id, null);
+    expect((await snapshot()).settings.examDate).toBeNull();
+
+    await setTargetExamDate(admin, user.id, '2027-03-10');
+    const value = await snapshot();
+
+    expect(value).toMatchObject({ version: 2, settings: { examDate: '2027-03-10' } });
+    expect(offlineSnapshotSchema.parse(JSON.parse(JSON.stringify(value))).settings.examDate).toBe(
+      '2027-03-10',
+    );
+    await setTargetExamDate(admin, user.id, null);
   });
 
   it('answers an empty list for a user without cards', async () => {

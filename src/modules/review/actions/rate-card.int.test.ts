@@ -6,9 +6,14 @@ import {
   createAdminClient,
   createUser,
   deleteUser,
+  setTargetExamDate,
+  signInAs,
   signInIntoStore,
   type TestUser,
 } from '#factories/users';
+import { addDays, calendarDate, calendarDayStart, finalStretchDays } from '#factories/calendar';
+import { readCard } from '../data/review-repository';
+import { scheduleReview } from '../domain';
 import { rateCard } from './rate-card';
 import { INITIAL_RATING_STATE, type RatingState } from './rating-state';
 
@@ -200,5 +205,70 @@ describe('CA-18 — a tampered form', () => {
       },
     });
     expect(await readLogsOf(admin, user.id)).toEqual([]);
+  });
+});
+
+describe('SPEC-019 CA-16 — rating before the final stretch', () => {
+  const DAY = 86_400_000;
+
+  async function rateMature(examDate: string | null) {
+    await setTargetExamDate(admin, user.id, examDate);
+    const cardId = await createCard(admin, user.id, {
+      question_id: questionId,
+      stability: 200,
+      scheduled_days: 200,
+      reps: 3,
+      due: new Date(Date.now() - DAY).toISOString(),
+      last_review: new Date(Date.now() - 201 * DAY).toISOString(),
+    });
+    const before = await readCard(await signInAs(user), user.id, cardId);
+    if (!before.ok || !before.value) throw new Error('readCard failed');
+
+    expect(await submit(await newForm(cardId))).toEqual(RATED);
+
+    const [card] = await readCardsOf(admin, user.id);
+    const [log] = await readLogsOf(admin, user.id);
+    const expected = scheduleReview(cardId, before.value.fsrs, 3, new Date(log!.reviewed_at), {
+      desiredRetention: 0.9,
+      examDate,
+    });
+    return { card: card!, log: log!, expected };
+  }
+
+  it('writes the due brought into the final stretch, with the FSRS stability', async () => {
+    const examDate = addDays(calendarDate(new Date()), 60);
+    const { first, last } = finalStretchDays(examDate);
+
+    const { card, log, expected } = await rateMature(examDate);
+
+    const dueDay = calendarDate(new Date(card.due));
+    expect(dueDay >= first && dueDay <= last).toBe(true);
+    expect(new Date(card.due)).toEqual(calendarDayStart(dueDay));
+    expect(new Date(card.due)).toEqual(expected.card.due);
+    expect(card).toMatchObject({
+      scheduled_days: expected.card.scheduledDays,
+      stability: expected.card.stability,
+      difficulty: expected.card.difficulty,
+      reps: 4,
+      state: 2,
+    });
+    // The log is what ts-fsrs logs; the final pass only changes the card's due and scheduled days.
+    expect(log).toMatchObject({
+      rating: 3,
+      state: expected.log.state,
+      stability: expected.log.stability,
+      difficulty: expected.log.difficulty,
+      scheduled_days: expected.log.scheduledDays,
+      elapsed_days: expected.log.elapsedDays,
+    });
+    expect(new Date(log.due)).toEqual(expected.log.due);
+    await setTargetExamDate(admin, user.id, null);
+  });
+
+  it('writes the natural FSRS due without a date', async () => {
+    const { card, expected } = await rateMature(null);
+
+    expect(new Date(card.due)).toEqual(expected.card.due);
+    expect(card.scheduled_days).toBeGreaterThan(60);
   });
 });
