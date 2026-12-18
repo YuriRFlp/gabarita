@@ -521,14 +521,14 @@ isOneToOne: false
                   ]
                 },"settings": {
                   Row: {
-                    "ai_mode": Database["public"]['Enums']["ai_mode"],"desired_retention": number,"hours_per_day": NonNullable<Json>,"infra_quota_min_per_week": number,"new_cards_per_day": number,"target_exam_id": string | null,"target_notice_published": boolean,"theme": Database["public"]['Enums']["theme_preference"],"updated_at": string,"user_id": string
+                    "ai_mode": Database["public"]['Enums']["ai_mode"],"desired_retention": number,"hours_per_day": NonNullable<Json>,"infra_quota_min_per_week": number,"new_cards_per_day": number,"target_exam_date": string | null,"target_exam_id": string | null,"target_notice_published": boolean,"theme": Database["public"]['Enums']["theme_preference"],"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_mode"?: Database["public"]['Enums']["ai_mode"],"desired_retention"?: number,"hours_per_day"?: NonNullable<Json>,"infra_quota_min_per_week"?: number,"new_cards_per_day"?: number,"target_exam_id"?: string | null,"target_notice_published"?: boolean,"theme"?: Database["public"]['Enums']["theme_preference"],"updated_at"?: string,"user_id"?: string
+                    "ai_mode"?: Database["public"]['Enums']["ai_mode"],"desired_retention"?: number,"hours_per_day"?: NonNullable<Json>,"infra_quota_min_per_week"?: number,"new_cards_per_day"?: number,"target_exam_date"?: string | null,"target_exam_id"?: string | null,"target_notice_published"?: boolean,"theme"?: Database["public"]['Enums']["theme_preference"],"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "ai_mode"?: Database["public"]['Enums']["ai_mode"],"desired_retention"?: number,"hours_per_day"?: NonNullable<Json>,"infra_quota_min_per_week"?: number,"new_cards_per_day"?: number,"target_exam_id"?: string | null,"target_notice_published"?: boolean,"theme"?: Database["public"]['Enums']["theme_preference"],"updated_at"?: string,"user_id"?: string
+                    "ai_mode"?: Database["public"]['Enums']["ai_mode"],"desired_retention"?: number,"hours_per_day"?: NonNullable<Json>,"infra_quota_min_per_week"?: number,"new_cards_per_day"?: number,"target_exam_date"?: string | null,"target_exam_id"?: string | null,"target_notice_published"?: boolean,"theme"?: Database["public"]['Enums']["theme_preference"],"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -686,6 +686,11 @@ isOneToOne: false
 "load_exam_paper":
 { Args: { "p_paper": Json,"p_questions": Json }; Returns: {
               "loaded_count": number,"paper_id": string
+            }[]
+                           },
+"set_card_dues":
+{ Args: { "p_moves": Json }; Returns: {
+              "status": string,"target_card_id": string
             }[]
                            }
           }
