@@ -148,7 +148,7 @@ describe('CA-17 — study target', () => {
 
     await expect(readStudyTarget(client, user.id)).resolves.toEqual({
       ok: true,
-      value: { targetExamId: null, targetNoticePublished: false },
+      value: { targetExamId: null, targetNoticePublished: false, targetExamDate: null },
     });
   });
 
@@ -158,12 +158,13 @@ describe('CA-17 — study target', () => {
     const saved = await saveStudyTarget(client, user.id, {
       targetExamId: 'trt2',
       targetNoticePublished: true,
+      targetExamDate: null,
     });
 
     expect(saved).toEqual({ ok: true });
     await expect(readStudyTarget(client, user.id)).resolves.toEqual({
       ok: true,
-      value: { targetExamId: 'trt2', targetNoticePublished: true },
+      value: { targetExamId: 'trt2', targetNoticePublished: true, targetExamDate: null },
     });
   });
 
@@ -171,20 +172,32 @@ describe('CA-17 — study target', () => {
     await ensureSettings(client, user.id);
     await saveTheme(client, user.id, 'dark');
 
-    await saveStudyTarget(client, user.id, { targetExamId: 'trt3', targetNoticePublished: false });
+    await saveStudyTarget(client, user.id, {
+      targetExamId: 'trt3',
+      targetNoticePublished: false,
+      targetExamDate: null,
+    });
 
     expect(await readThemeInDb(admin, user.id)).toBe('dark');
   });
 
   it('clears the target back to "Nenhum"', async () => {
     await ensureSettings(client, user.id);
-    await saveStudyTarget(client, user.id, { targetExamId: 'trt2', targetNoticePublished: true });
+    await saveStudyTarget(client, user.id, {
+      targetExamId: 'trt2',
+      targetNoticePublished: true,
+      targetExamDate: null,
+    });
 
-    await saveStudyTarget(client, user.id, { targetExamId: null, targetNoticePublished: false });
+    await saveStudyTarget(client, user.id, {
+      targetExamId: null,
+      targetNoticePublished: false,
+      targetExamDate: null,
+    });
 
     await expect(readStudyTarget(client, user.id)).resolves.toEqual({
       ok: true,
-      value: { targetExamId: null, targetNoticePublished: false },
+      value: { targetExamId: null, targetNoticePublished: false, targetExamDate: null },
     });
   });
 
@@ -192,6 +205,7 @@ describe('CA-17 — study target', () => {
     const saved = await saveStudyTarget(client, user.id, {
       targetExamId: 'trt2',
       targetNoticePublished: false,
+      targetExamDate: null,
     });
 
     expect(saved).toEqual({ ok: false, error: 'db_failure' });
@@ -203,11 +217,12 @@ describe('CA-17 — study target', () => {
     const saved = await saveStudyTarget(client, user.id, {
       targetExamId: null,
       targetNoticePublished: true,
+      targetExamDate: null,
     });
 
     expect(saved).toEqual({ ok: false, error: 'db_failure' });
     await expect(readStudyTarget(client, user.id)).resolves.toMatchObject({
-      value: { targetNoticePublished: false },
+      value: { targetNoticePublished: false, targetExamDate: null },
     });
   });
 
@@ -217,9 +232,40 @@ describe('CA-17 — study target', () => {
     const saved = await saveStudyTarget(client, user.id, {
       targetExamId: 'nope',
       targetNoticePublished: false,
+      targetExamDate: null,
     });
 
     expect(saved).toEqual({ ok: false, error: 'db_failure' });
+  });
+
+  it('SPEC-019: saves the exam date with the target and reads it back', async () => {
+    await ensureSettings(client, user.id);
+
+    await saveStudyTarget(client, user.id, {
+      targetExamId: 'trt2',
+      targetNoticePublished: false,
+      targetExamDate: '2027-03-10',
+    });
+
+    await expect(readStudyTarget(client, user.id)).resolves.toEqual({
+      ok: true,
+      value: { targetExamId: 'trt2', targetNoticePublished: false, targetExamDate: '2027-03-10' },
+    });
+  });
+
+  it('SPEC-019 CA-22: fails, without touching the row, with a date and no target (check constraint)', async () => {
+    await ensureSettings(client, user.id);
+
+    const saved = await saveStudyTarget(client, user.id, {
+      targetExamId: null,
+      targetNoticePublished: false,
+      targetExamDate: '2027-03-10',
+    });
+
+    expect(saved).toEqual({ ok: false, error: 'db_failure' });
+    await expect(readStudyTarget(client, user.id)).resolves.toMatchObject({
+      value: { targetExamDate: null },
+    });
   });
 
   it('reads the active exams of the seed, labelled and in court order', async () => {
@@ -277,7 +323,7 @@ describe('CA-18 — study target failures', () => {
       results: { 'settings:update': { data: null, error: DATABASE_ERROR } },
     });
     const rejecting = createFakeTablesClient({ throwOn: ['settings:update'] });
-    const target = { targetExamId: 'trt2', targetNoticePublished: false };
+    const target = { targetExamId: 'trt2', targetNoticePublished: false, targetExamDate: null };
 
     const first = await saveStudyTarget(failing.client, user.id, target);
     const second = await saveStudyTarget(rejecting.client, user.id, target);

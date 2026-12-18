@@ -70,7 +70,7 @@ export async function readStudyTarget(
   try {
     const { data, error } = await client
       .from('settings')
-      .select('target_exam_id, target_notice_published')
+      .select('target_exam_id, target_notice_published, target_exam_date')
       .eq('user_id', userId)
       .maybeSingle();
     if (error) {
@@ -82,6 +82,7 @@ export async function readStudyTarget(
       value: {
         targetExamId: data?.target_exam_id ?? null,
         targetNoticePublished: data?.target_notice_published ?? false,
+        targetExamDate: data?.target_exam_date ?? null,
       },
     };
   } catch (error) {
@@ -102,6 +103,7 @@ export async function saveStudyTarget(
       .update({
         target_exam_id: target.targetExamId,
         target_notice_published: target.targetNoticePublished,
+        target_exam_date: target.targetExamDate,
       })
       .eq('user_id', userId)
       .select('user_id');
