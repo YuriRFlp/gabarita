@@ -72,6 +72,7 @@ export class SettingsPage {
   readonly targetSelect: Locator;
   readonly noticeCheckbox: Locator;
   readonly saveTargetButton: Locator;
+  readonly examDateField: Locator;
   readonly themeGroup: Locator;
 
   constructor(readonly page: Page) {
@@ -99,6 +100,7 @@ export class SettingsPage {
     this.targetSelect = page.getByLabel('Concurso-alvo', { exact: true });
     this.noticeCheckbox = page.getByLabel('O edital do concurso-alvo foi publicado');
     this.saveTargetButton = page.getByRole('button', { name: 'Salvar concurso-alvo' });
+    this.examDateField = page.getByLabel('Data da prova (opcional)');
     this.themeGroup = this.main.getByRole('group', { name: 'Tema' });
   }
 
@@ -136,6 +138,16 @@ export class SettingsPage {
       this.pageHeader.locator('hgroup, .gb-eyebrow, .gb-page-header__eyebrow'),
     ).toHaveCount(0);
     await expect(this.pageHeader.getByText('Preferências')).toHaveCount(0);
+  }
+
+  /**
+   * Turns the browser's own checks off (min, max), as a browser without them would, so that the
+   * answer of the server can be seen.
+   */
+  async skipBrowserValidation() {
+    await this.saveTargetButton.evaluate((button: HTMLButtonElement) => {
+      if (button.form) button.form.noValidate = true;
+    });
   }
 
   /** Every notice has a close button (SPEC-005 § 5.4), except the restore question. */
