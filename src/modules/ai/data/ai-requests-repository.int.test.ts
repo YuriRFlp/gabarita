@@ -12,6 +12,7 @@ import {
 import {
   discardAIRequest,
   insertAIRequest,
+  listImportedAIRequests,
   listOpenAIRequests,
   readAIMode,
   readAIRequest,
@@ -120,6 +121,72 @@ describe('ai requests repository', () => {
     const listed = await listOpenAIRequests(clientA, userA.id, ['paper_extraction']);
 
     expect(listed.ok && listed.value.map((request) => request.id)).toEqual([second, first]);
+  });
+
+  it('stores the lists of a reference as JSON arrays (SPEC-018 CA-12)', async () => {
+    const inserted = await insertAIRequest(clientA, {
+      type: 'error_tutoring',
+      mode: 'manual',
+      prompt: 'Pacote fictício',
+      reference: { skill: 'error-tutor', question_ids: ['a', 'b'] },
+    });
+    if (!inserted.ok) throw new Error('insert failed');
+
+    expect(await readAIRequest(clientA, inserted.id)).toMatchObject({
+      value: {
+        type: 'error_tutoring',
+        reference: { skill: 'error-tutor', question_ids: ['a', 'b'] },
+      },
+    });
+  });
+
+  it('lists the imported requests of one type, latest import first, up to the limit (SPEC-018 CA-10)', async () => {
+    const insertImported = async (
+      type: 'error_tutoring' | 'paper_extraction',
+      importedAt: string,
+    ) => {
+      const { data, error } = await admin
+        .from('ai_requests')
+        .insert({
+          user_id: userA.id,
+          type,
+          mode: 'manual',
+          prompt: 'p',
+          status: 'imported',
+          imported_at: importedAt,
+          reference: { question_ids: ['q'] },
+        })
+        .select('id')
+        .single();
+      if (error) throw error;
+      return data.id;
+    };
+    const older = await insertImported('error_tutoring', '2026-12-01T10:00:00Z');
+    const newer = await insertImported('error_tutoring', '2026-12-02T10:00:00Z');
+    const newest = await insertImported('error_tutoring', '2026-12-03T10:00:00Z');
+    await insertImported('paper_extraction', '2026-12-04T10:00:00Z');
+    const open = await insertAIRequest(clientA, {
+      type: 'error_tutoring',
+      mode: 'manual',
+      prompt: 'p',
+      reference: {},
+    });
+    if (!open.ok) throw new Error('insert failed');
+
+    const listed = await listImportedAIRequests(clientA, userA.id, 'error_tutoring', 2);
+
+    expect(listed.ok && listed.value.map((request) => request.id)).toEqual([newest, newer]);
+    expect(listed.ok && listed.value[0]).toMatchObject({
+      status: 'imported',
+      importedAt: new Date('2026-12-03T10:00:00Z'),
+      reference: { question_ids: ['q'] },
+    });
+    const all = await listImportedAIRequests(clientA, userA.id, 'error_tutoring', 20);
+    expect(all.ok && all.value.map((request) => request.id)).toEqual([newest, newer, older]);
+    expect(await listImportedAIRequests(clientB, userB.id, 'error_tutoring', 20)).toEqual({
+      ok: true,
+      value: [],
+    });
   });
 
   it('reads the AI mode: manual without a settings row, otherwise the stored one (CA-14)', async () => {

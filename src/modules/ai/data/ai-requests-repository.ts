@@ -1,5 +1,11 @@
 import type { DbClient, Json } from '@/shared/supabase';
-import { resolveAIMode, type AIMode, type AIRequestStatus, type AIRequestType } from '../domain';
+import {
+  resolveAIMode,
+  type AIMode,
+  type AIRequestReferenceValue,
+  type AIRequestStatus,
+  type AIRequestType,
+} from '../domain';
 
 export type LoadResult<T> = { ok: true; value: T } | { ok: false; error: 'load_failed' };
 export type WriteResult = { ok: true } | { ok: false; error: 'not_open' | 'write_failed' };
@@ -27,6 +33,17 @@ const NOT_OPEN = { ok: false, error: 'not_open' } as const;
 
 const REQUEST_COLUMNS =
   'id, type, mode, status, prompt, raw_response, reference, created_at, imported_at';
+
+function toJsonReference(reference: Readonly<Record<string, AIRequestReferenceValue>>): {
+  [key: string]: Json;
+} {
+  return Object.fromEntries(
+    Object.entries(reference).map(([key, value]) => [
+      key,
+      typeof value === 'object' && value !== null ? [...value] : value,
+    ]),
+  );
+}
 
 function isJsonObject(value: Json): value is { [key: string]: Json | undefined } {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -64,7 +81,7 @@ export async function insertAIRequest(
     type: AIRequestType;
     mode: AIMode;
     prompt: string;
-    reference: Readonly<Record<string, string | number | null>>;
+    reference: Readonly<Record<string, AIRequestReferenceValue>>;
   },
 ): Promise<{ ok: true; id: string } | { ok: false; error: 'write_failed' }> {
   try {
@@ -74,7 +91,7 @@ export async function insertAIRequest(
         type: input.type,
         mode: input.mode,
         prompt: input.prompt,
-        reference: { ...input.reference },
+        reference: toJsonReference(input.reference),
       })
       .select('id')
       .single();
@@ -141,6 +158,50 @@ export async function listOpenAIRequests(
     };
   } catch (error) {
     console.error('listOpenAIRequests: unexpected failure', error);
+    return LOAD_FAILED;
+  }
+}
+
+export type ImportedAIRequestSummary = AIRequestSummary & {
+  importedAt: Date;
+  reference: AIRequestReference;
+};
+
+/** The user's imported requests of one type, most recently imported first. */
+export async function listImportedAIRequests(
+  client: DbClient,
+  userId: string,
+  type: AIRequestType,
+  limit: number,
+): Promise<LoadResult<ImportedAIRequestSummary[]>> {
+  try {
+    const { data, error } = await client
+      .from('ai_requests')
+      .select('id, type, status, reference, created_at, imported_at')
+      .eq('user_id', userId)
+      .eq('type', type)
+      .eq('status', 'imported')
+      .order('imported_at', { ascending: false, nullsFirst: false })
+      .order('id')
+      .limit(limit);
+    if (error || !data) {
+      console.error('listImportedAIRequests: read failed', error);
+      return LOAD_FAILED;
+    }
+    return {
+      ok: true,
+      value: data.map((row) => ({
+        id: row.id,
+        type: row.type,
+        status: row.status,
+        createdAt: new Date(row.created_at),
+        // Every import function sets imported_at with the status; created_at only covers a row edited by hand.
+        importedAt: new Date(row.imported_at ?? row.created_at),
+        reference: isJsonObject(row.reference) ? row.reference : {},
+      })),
+    };
+  } catch (error) {
+    console.error('listImportedAIRequests: unexpected failure', error);
     return LOAD_FAILED;
   }
 }
