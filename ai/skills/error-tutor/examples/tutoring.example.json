@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "items": [
+    {
+      "question_id": "11111111-1111-4111-8111-111111111111",
+      "why_correct": "A segunda forma normal (2FN) parte de uma relação em 1FN e exige que todo atributo não chave dependa da chave inteira. Depender só de parte de uma chave composta é a dependência parcial que a 2FN elimina.",
+      "options": [
+        {
+          "letter": "A",
+          "verdict": "wrong",
+          "why": "A 1FN exige atributos atômicos, sem grupos repetidos; não trata de como os atributos dependem da chave."
+        },
+        {
+          "letter": "B",
+          "verdict": "wrong",
+          "why": "A forma normal de Boyce-Codd exige que todo determinante seja chave candidata. Ela já pressupõe a eliminação das dependências parciais, mas não é a forma que a introduz."
+        },
+        {
+          "letter": "C",
+          "verdict": "correct",
+          "why": "Eliminar dependências parciais da chave é exatamente a condição acrescentada pela 2FN."
+        },
+        {
+          "letter": "D",
+          "verdict": "wrong",
+          "why": "A 4FN trata de dependências multivaloradas."
+        }
+      ],
+      "true_false": null,
+      "sources": [{ "citation": "Livro Fictício de Bancos, cap. 3", "certainty": "confirmed" }],
+      "source_unknown": false,
+      "outdated_suggestion": null,
+      "cards": [
+        {
+          "topic_id": "banco_dados",
+          "subtopic": "Normalização",
+          "front": "Que tipo de dependência a segunda forma normal (2FN) elimina?",
+          "back": "A dependência parcial: atributo não chave que depende só de parte de uma chave composta.",
+          "citation": "Livro Fictício de Bancos, cap. 3"
+        },
+        {
+          "topic_id": "banco_dados",
+          "subtopic": "Normalização",
+          "front": "O que a forma normal de Boyce-Codd exige de todo determinante?",
+          "back": "Que ele seja chave candidata.",
+          "citation": null
+        }
+      ]
+    },
+    {
+      "question_id": "22222222-2222-4222-8222-222222222222",
+      "why_correct": "O princípio do menor privilégio concede a cada pessoa, processo ou sistema apenas o acesso necessário para a função que exerce.",
+      "options": null,
+      "true_false": {
+        "key": "C",
+        "exact_point": "O item afirma que o acesso deve seguir o menor privilégio, sem acrescentar exceção nem trocar o princípio por outro, como a segregação de funções."
+      },
+      "sources": [{ "citation": "Norma Fictícia NF 2:2022, 5.15", "certainty": "uncertain" }],
+      "source_unknown": false,
+      "outdated_suggestion": null,
+      "cards": [
+        {
+          "topic_id": "seg_gestao",
+          "subtopic": "Controle de acesso",
+          "front": "O que determina o princípio do menor privilégio?",
+          "back": "Conceder apenas o acesso necessário ao exercício da função.",
+          "citation": "Norma Fictícia NF 2:2022, 5.15"
+        }
+      ]
+    },
+    {
+      "question_id": "33333333-3333-4333-8333-333333333333",
+      "why_correct": "Pela NF 1:2010, a versão cobrada na questão, avaliar é o processo de governança entre as opções. A explicação vale para essa versão, que foi revista.",
+      "options": [
+        {
+          "letter": "A",
+          "verdict": "correct",
+          "why": "Na NF 1:2010, avaliar pertence à governança."
+        },
+        { "letter": "B", "verdict": "wrong", "why": "Construir é atividade de gestão." },
+        { "letter": "C", "verdict": "wrong", "why": "Executar é atividade de gestão." },
+        {
+          "letter": "D",
+          "verdict": "wrong",
+          "why": "Na versão cobrada, o gabarito trata monitorar como atividade de gestão; é um dos pontos que a revisão alterou."
+        },
+        { "letter": "E", "verdict": "wrong", "why": "Entregar é atividade de gestão." }
+      ],
+      "true_false": null,
+      "sources": [],
+      "source_unknown": true,
+      "outdated_suggestion": {
+        "reason": "A NF 1:2010 foi revista e a divisão entre os processos de governança e de gestão mudou.",
+        "replaced_by": "NF 1:2019"
+      },
+      "cards": []
+    }
+  ]
+}
