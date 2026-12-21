@@ -88,6 +88,8 @@ Os resumos ficam como **Markdown versionado em `data/materials/summaries/`**, um
 
 **Cartões de conceito por IA** (doc 04) só a partir de **resumo aprovado**, com a referência da página ou seção em cada cartão (Q-13). Os cartões são do usuário (tabela `cards`, pessoal).
 
+**Exceção (SPEC-018, decisão do dono em 2026-12-21):** o tutor de erros cria cartões pessoais a partir de uma questão oficial respondida pelo próprio usuário, com a fonte declarada em cada cartão e o selo de fonte não confirmada quando for o caso; esses cartões nunca viram referência.
+
 ### 7. O que é pessoal e o que é referência
 - **Dentro do Gabarita, o que a IA de um usuário produz é dado pessoal dele** (registrado em `ai_requests`, guardado na conta dele e reutilizado só por ele). Nada do que um usuário gera vira conteúdo compartilhado automaticamente. É o novo alcance da consequência do ADR-002.
 - **O único caminho para um texto entrar como referência compartilhada é a curadoria da § 5** (PR aprovado pelo dono), sob as regras da § 6.

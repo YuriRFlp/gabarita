@@ -10,7 +10,7 @@ src/
                               `manifest.ts` (PWA) e `api/` (Route Handlers, ex.: `api/review/`)
   proxy.ts                    Sessão e controle de acesso (proxy do Next 16)
   modules/
-    <module>/                 auth, settings, topics, questions, review, schedule, mock-exams, essays, materials, ai
+    <module>/                 auth, settings, topics, questions, review, schedule, mock-exams, essays, materials, ai, error-tutor
       domain/                 Regras de negócio puras (sem I/O). Ex.: computeUrgency, cebraspeScore
       data/                   Acesso ao Supabase (repositórios). Único lugar com queries.
       actions/                Server actions e leitores de servidor: validam com Zod, chamam domain + data

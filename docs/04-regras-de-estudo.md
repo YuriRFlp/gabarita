@@ -92,7 +92,10 @@ Seleção de questões de um assunto técnico (prática avulsa; o encaixe no cic
 | Questão desatualizada ou anulada | Nenhum cartão |
 | Questão de prova com gabarito preliminar | Nenhum cartão enquanto o gabarito for preliminar |
 | Resultado externo | Nenhum cartão (não há questão guardada) |
-| Botão "gerar cartões" no resumo | Cartões `concept` a partir dos pontos-chave (via IA manual) |
+| Botão "gerar cartões" no resumo **aprovado** na curadoria | Cartões `concept` a partir dos pontos-chave (via IA manual), cada um com a referência |
+| Tutor de erros (questão errada, em branco ou certa com chute ou dúvida, a pedido do usuário, via skill; SPEC-018) | 1 a 3 cartões `concept` por questão, com a fonte no verso; nenhum quando a skill sugere que a questão está desatualizada |
+
+O tutor de erros não considera questão anulada, desatualizada ou de prova com gabarito preliminar, e é a única exceção à regra de que cartão de conceito por IA nasce de resumo aprovado. A explicação dele fica na conta de quem pediu; não vira comentário da questão.
 
 O limite de cartões novos por dia [20] vale para a fila de revisão, não para a criação.
 

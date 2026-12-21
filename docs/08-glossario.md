@@ -128,6 +128,15 @@ Tradução fixa dos termos usados no código, no banco e no design system (ADR-0
 | auditoria de desatualizadas | outdated audit | `npm run bank:audit-outdated` |
 | candidata (a desatualizada) | outdated candidate | `findOutdatedCandidates` |
 | padrão de norma | outdated pattern | `OUTDATED_PATTERNS` |
+| tutor de erros | error tutor (módulo `error-tutor`, skill `error-tutor`, tipo `error_tutoring` de `ai_request_type`) | Explica questões erradas, em branco ou acertadas no chute ou na dúvida e cria cartões `concept` (SPEC-018) |
+| tutoria | tutoring (`ErrorTutoring`, `validateErrorTutoring`) | Uma solicitação do tutor, com até `MAX_TUTORING_QUESTIONS` questões |
+| pacote de entrada | input pack (`buildErrorTutoringInput`, `PackedQuestion`) | Texto que a plataforma gera e o usuário cola no Claude com a skill; sem dado pessoal |
+| desfecho da resposta | tutoring outcome (`TutoringOutcome`: `wrong`, `blank`, `correct_guess`, `correct_doubt`) | `tutoringOutcome` |
+| candidata à tutoria | tutoring candidate (`selectTutoringCandidates`) | Questão com resposta qualificada nos últimos `TUTORING_WINDOW_DAYS` dias (Brasília), ainda sem tutoria importada |
+| ponto exato (Certo/Errado) | exact point (`exact_point`) | O que torna o item certo ou errado |
+| fonte confirmada / não confirmada | `confirmed` / `uncertain` (`certainty`) | Certeza de cada fonte; `source_unknown` quando a IA não indica fonte |
+| citação | citation (`citation`) | Norma com versão e artigo; no cartão, igual à de uma fonte do item |
+| sugestão de desatualizada | outdated suggestion (`outdated_suggestion`, `composeOutdatedSnippet`) | A skill só sugere; a marca continua sendo do dono, pelo arquivo da prova |
 
 ## Banco
 

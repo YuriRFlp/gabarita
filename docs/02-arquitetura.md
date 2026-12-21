@@ -56,6 +56,8 @@ Toda funcionalidade de IA passa por uma interface única, e o modo configurado e
 
 Cada interação fica registrada em `ai_requests`, com prompt, resposta bruta e status.
 
+No modo `manual`, as instruções podem vir de uma skill versionada em `ai/skills/` (ADR-022): a plataforma gera o pacote de entrada e importa a saída, validada como qualquer resposta colada. O tutor de erros (SPEC-018) funciona assim.
+
 ## Segurança
 
 - **Chaves de API** nunca no front-end nem no repositório; apenas em variável de ambiente do servidor.
