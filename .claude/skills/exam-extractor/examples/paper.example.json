@@ -1,0 +1,132 @@
+{
+  "schema_version": "1.1",
+  "id": "trt-99-2024-analista-ti",
+  "agency_kind": "court",
+  "court_id": "trt99",
+  "court": "TRT-99",
+  "year": 2024,
+  "exam_board": "FCC",
+  "level": "analista",
+  "position": "Analista Judiciário",
+  "specialty": "Tecnologia da Informação",
+  "format": "multiple_choice",
+  "answer_key": {
+    "status": "definitivo"
+  },
+  "sources": [
+    {
+      "file": "caderno.pdf",
+      "kind": "caderno",
+      "url": "https://www.trt99.jus.br/concurso/caderno.pdf"
+    }
+  ],
+  "stimuli": [],
+  "questions": [
+    {
+      "id": "trt-99-2024-analista-ti-q001",
+      "number": 1,
+      "section": "Conhecimentos específicos",
+      "statement": "Enunciado fictício da questão 1 da prova inventada.",
+      "options": [
+        {
+          "key": "A",
+          "text": "Alternativa fictícia A da questão 1."
+        },
+        {
+          "key": "B",
+          "text": "Alternativa fictícia B da questão 1."
+        },
+        {
+          "key": "C",
+          "text": "Alternativa fictícia C da questão 1."
+        },
+        {
+          "key": "D",
+          "text": "Alternativa fictícia D da questão 1."
+        }
+      ],
+      "answer": "B",
+      "status": "valida",
+      "topics": [
+        {
+          "topic_id": "portugues",
+          "subtopic": null,
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null
+    },
+    {
+      "id": "trt-99-2024-analista-ti-q002",
+      "number": 2,
+      "section": "Conhecimentos específicos",
+      "statement": "Enunciado fictício da questão 2 da prova inventada.",
+      "options": [
+        {
+          "key": "A",
+          "text": "Alternativa fictícia A da questão 2."
+        },
+        {
+          "key": "B",
+          "text": "Alternativa fictícia B da questão 2."
+        },
+        {
+          "key": "C",
+          "text": "Alternativa fictícia C da questão 2."
+        },
+        {
+          "key": "D",
+          "text": "Alternativa fictícia D da questão 2."
+        }
+      ],
+      "answer": "B",
+      "status": "valida",
+      "topics": [
+        {
+          "topic_id": "raciocinio_logico",
+          "subtopic": null,
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null
+    },
+    {
+      "id": "trt-99-2024-analista-ti-q003",
+      "number": 3,
+      "section": "Conhecimentos específicos",
+      "statement": "Enunciado fictício da questão 3 da prova inventada.",
+      "options": [
+        {
+          "key": "A",
+          "text": "Alternativa fictícia A da questão 3."
+        },
+        {
+          "key": "B",
+          "text": "Alternativa fictícia B da questão 3."
+        },
+        {
+          "key": "C",
+          "text": "Alternativa fictícia C da questão 3."
+        },
+        {
+          "key": "D",
+          "text": "Alternativa fictícia D da questão 3."
+        }
+      ],
+      "answer": null,
+      "status": "anulada",
+      "topics": [
+        {
+          "topic_id": "banco_dados",
+          "subtopic": "normalização",
+          "confidence": "high"
+        }
+      ],
+      "needs_manual_check": null,
+      "outdated": null
+    }
+  ],
+  "notes": ["exam-extractor 1.0.0 · classificar · 2026-12-21"]
+}
