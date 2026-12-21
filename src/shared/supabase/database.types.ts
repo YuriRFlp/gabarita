@@ -675,6 +675,9 @@ isOneToOne: false
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"import_error_tutoring":
+{ Args: { "p_ai_request_id": string,"p_cards": Json }; Returns: number
+                           },
 "import_question_batch":
 { Args: { "p_ai_request_id": string,"p_paper": Json,"p_questions": Json }; Returns: {
               "imported_count": number,"paper_id": string
@@ -695,7 +698,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "agency_kind": "court"|"other","ai_mode": "off"|"manual"|"api","ai_request_status": "awaiting_response"|"imported"|"discarded","ai_request_type": "summary"|"questions"|"essay_grading"|"classification"|"cards"|"paper_extraction","answer_key_status": "preliminary"|"final","card_type": "question"|"concept","confidence_level": "guess"|"doubt"|"certain","content_source": "past_paper"|"ai_manual"|"ai_api"|"user"|"official","cycle_stage": "reading"|"questions"|"review","essay_type": "general_essay"|"technical_case_study"|"technical_question"|"technical_questions_and_case_study","item_status": "pending"|"done"|"skipped","material_type": "summary"|"link"|"note","question_format": "multiple_choice"|"true_false","session_type": "cycle"|"review"|"mock_exam"|"essay","study_phase": "pre_notice"|"post_notice","theme_preference": "system"|"light"|"dark","topic_category": "specific"|"general","topic_profile": "systems"|"infra"|"common"
+            "agency_kind": "court"|"other","ai_mode": "off"|"manual"|"api","ai_request_status": "awaiting_response"|"imported"|"discarded","ai_request_type": "summary"|"questions"|"essay_grading"|"classification"|"cards"|"paper_extraction"|"error_tutoring","answer_key_status": "preliminary"|"final","card_type": "question"|"concept","confidence_level": "guess"|"doubt"|"certain","content_source": "past_paper"|"ai_manual"|"ai_api"|"user"|"official","cycle_stage": "reading"|"questions"|"review","essay_type": "general_essay"|"technical_case_study"|"technical_question"|"technical_questions_and_case_study","item_status": "pending"|"done"|"skipped","material_type": "summary"|"link"|"note","question_format": "multiple_choice"|"true_false","session_type": "cycle"|"review"|"mock_exam"|"essay","study_phase": "pre_notice"|"post_notice","theme_preference": "system"|"light"|"dark","topic_category": "specific"|"general","topic_profile": "systems"|"infra"|"common"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -815,7 +818,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "agency_kind": ["court", "other"],"ai_mode": ["off", "manual", "api"],"ai_request_status": ["awaiting_response", "imported", "discarded"],"ai_request_type": ["summary", "questions", "essay_grading", "classification", "cards", "paper_extraction"],"answer_key_status": ["preliminary", "final"],"card_type": ["question", "concept"],"confidence_level": ["guess", "doubt", "certain"],"content_source": ["past_paper", "ai_manual", "ai_api", "user", "official"],"cycle_stage": ["reading", "questions", "review"],"essay_type": ["general_essay", "technical_case_study", "technical_question", "technical_questions_and_case_study"],"item_status": ["pending", "done", "skipped"],"material_type": ["summary", "link", "note"],"question_format": ["multiple_choice", "true_false"],"session_type": ["cycle", "review", "mock_exam", "essay"],"study_phase": ["pre_notice", "post_notice"],"theme_preference": ["system", "light", "dark"],"topic_category": ["specific", "general"],"topic_profile": ["systems", "infra", "common"]
+            "agency_kind": ["court", "other"],"ai_mode": ["off", "manual", "api"],"ai_request_status": ["awaiting_response", "imported", "discarded"],"ai_request_type": ["summary", "questions", "essay_grading", "classification", "cards", "paper_extraction", "error_tutoring"],"answer_key_status": ["preliminary", "final"],"card_type": ["question", "concept"],"confidence_level": ["guess", "doubt", "certain"],"content_source": ["past_paper", "ai_manual", "ai_api", "user", "official"],"cycle_stage": ["reading", "questions", "review"],"essay_type": ["general_essay", "technical_case_study", "technical_question", "technical_questions_and_case_study"],"item_status": ["pending", "done", "skipped"],"material_type": ["summary", "link", "note"],"question_format": ["multiple_choice", "true_false"],"session_type": ["cycle", "review", "mock_exam", "essay"],"study_phase": ["pre_notice", "post_notice"],"theme_preference": ["system", "light", "dark"],"topic_category": ["specific", "general"],"topic_profile": ["systems", "infra", "common"]
           }
         }
 } as const
