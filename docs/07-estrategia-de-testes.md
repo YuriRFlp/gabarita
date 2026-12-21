@@ -50,6 +50,8 @@ Derivados de `docs/04-regras-de-estudo.md`; cada um vira teste com nome descriti
 | `npm run db:test:remote` | pgTAP contra o projeto remoto ligado, depois de cada `db:push` | Sim | Não |
 | `npm run bank:audit-outdated -- --bank <pasta>` | Auditoria de candidatas a questão desatualizada no banco local de provas (SPEC-006 § 10); grava `<pasta>/reports/outdated-candidates.md` e recusa pasta versionada | Não | Não (o teste unitário roda, com fixtures fictícias) |
 | `npm run bank:migrate-schema -- --bank <pasta>` | Converte os arquivos de prova de 1.0 para 1.1 (SPEC-022) | Não | Não (o teste unitário roda) |
+| `npm run bank:compare -- --bank <pasta> --paper <id> --before <arquivo> --mode classify\|verify` | Guarda de conteúdo da skill `exam-extractor` (SPEC-016): falha se mudou campo fora da lista do modo; mostra só caminhos | Não | Não (o teste unitário roda) |
+| `python3 -I tools/question-bank/<script>.py --bank <pasta>` | Scripts de extração de provas (SPEC-016); dependências em `tools/question-bank/README.md` | Não | Não (`tests/tools/` roda: compilação e recusas de caminho, só com `python3`) |
 | `npm run questions:load -- --bank <pasta> [--check] [--remote]` | Carga do banco de questões (SPEC-022); `--check` não grava. Casos: carga idempotente por `source_key`, nenhum texto de questão na saída, `marked_on` em Brasília | Sim | Não (os testes rodam com fixtures fictícias) |
 | `npm run check:prod` | Checagem sem credenciais contra produção (redirecionamento, cabeçalhos, cadastro desligado, leitura anônima negada nas 24 tabelas e escrita anônima negada nas 10 de referência) | Não | Não |
 

@@ -137,6 +137,10 @@ Tradução fixa dos termos usados no código, no banco e no design system (ADR-0
 | fonte confirmada / não confirmada | `confirmed` / `uncertain` (`certainty`) | Certeza de cada fonte; `source_unknown` quando a IA não indica fonte |
 | citação | citation (`citation`) | Norma com versão e artigo; no cartão, igual à de uma fonte do item |
 | sugestão de desatualizada | outdated suggestion (`outdated_suggestion`, `composeOutdatedSnippet`) | A skill só sugere; a marca continua sendo do dono, pelo arquivo da prova |
+| skill de extração de provas | `exam-extractor` | Modos `conferir` e `classificar`; prepara o arquivo, não carrega (SPEC-016) |
+| conferir manualmente | `needs_manual_check` | Bloqueia a carga da prova até ser resolvido |
+| confiança da classificação | classification confidence (`topics[].confidence`: `high`, `medium`, `low`) | Diferente da confiança da resposta (`guess`, `doubt`, `certain`) |
+| guarda de conteúdo | content guard (`comparePaperContent`, `bank:compare`) | Lista fechada de campos que cada modo pode mudar |
 
 ## Banco
 
@@ -352,5 +356,6 @@ Termos novos da direção visual "Folha de prova" e do mapa do edital (SPEC-004 
 | `data/seed/taxonomia_tribunais_ti_v0.1.json` | `data/seed/court_it_taxonomy_v0.1.json` |
 | `supabase/migrations/20261116000000_schema_inicial.sql` | `20261116000000_initial_schema.sql` |
 | `supabase/migrations/20261117000000_tema_configuracoes.sql` | `20261117000000_settings_theme.sql` |
+| (novo, SPEC-016) | `bank:compare` (`scripts/question-bank/compare.ts`), `tools/question-bank/` |
 | (novo, SPEC-006 § 10) npm | `bank:audit-outdated` (`scripts/audit-outdated.ts`) |
 | npm `format:verificar`, `test:cobertura`, `db:iniciar`, `db:parar`, `e2e:usuario` | `format:check`, `test:coverage`, `db:start`, `db:stop`, `e2e:user` |

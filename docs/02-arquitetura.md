@@ -58,6 +58,8 @@ Cada interação fica registrada em `ai_requests`, com prompt, resposta bruta e 
 
 No modo `manual`, as instruções podem vir de uma skill versionada em `ai/skills/` (ADR-022): a plataforma gera o pacote de entrada e importa a saída, validada como qualquer resposta colada. O tutor de erros (SPEC-018) funciona assim.
 
+A extração de provas é a exceção: skill do Claude Code em `.claude/skills/exam-extractor/`, que só prepara arquivos na pasta privada do banco, sem registro em `ai_requests`; a carga é pelo script do dono (SPEC-016, ADR-026, ADR-028).
+
 ## Segurança
 
 - **Chaves de API** nunca no front-end nem no repositório; apenas em variável de ambiente do servidor.
