@@ -1,0 +1,8 @@
+{
+  "paper": { "schema_version": "1.0", "id": "trt-99-2024-analista-ti" },
+  "parsed": "work/trt-99-2024-analista-ti/parts.json",
+  "layout": "work/trt-99-2024-analista-ti/layout.txt",
+  "key": { "file": "work/trt-99-2024-analista-ti/key.txt", "method": "pairs" },
+  "sections": [{ "from": 1, "to": 2, "section": "Conhecimentos específicos" }],
+  "stimuli": {}
+}
