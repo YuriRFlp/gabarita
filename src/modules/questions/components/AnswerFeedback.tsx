@@ -37,9 +37,12 @@ const CONFIDENCE_LABELS = { guess: 'Chute', doubt: 'Dúvida', certain: 'Certeza'
 export function AnswerFeedback({
   feedback,
   nextHref,
+  tutorHref,
 }: {
   feedback: PracticeFeedback;
   nextHref: string;
+  /** "Explicar com o tutor"; the page decides whether the answer qualifies (SPEC-018 CA-22). */
+  tutorHref?: string;
 }) {
   const { label, Icon } = RESULTS[feedback.result];
   const spoken = (letter: string) => spokenAnswer(feedback.format, letter);
@@ -81,6 +84,11 @@ export function AnswerFeedback({
           <p className="gb-answer-feedback__key">Gabarito: {spoken(feedback.answerKey)}</p>
         )}
         {feedback.cardStatus === null ? null : <CardNotice status={feedback.cardStatus} />}
+        {tutorHref === undefined ? null : (
+          <p className="gb-answer-feedback__tutor">
+            <Link href={tutorHref}>Explicar com o tutor</Link>
+          </p>
+        )}
         {feedback.commentaryMd === null ? null : (
           <div className="gb-answer-feedback__commentary">
             <h2 className="gb-answer-feedback__title">

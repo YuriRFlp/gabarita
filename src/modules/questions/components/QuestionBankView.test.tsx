@@ -47,6 +47,18 @@ describe('QuestionBankView — CA-40, CA-41, CA-42, CA-58, CA-64', () => {
     expect(link).toHaveClass('gb-button--primary');
   });
 
+  it('links to the tutor only when the page passes its address (SPEC-018 CA-13)', () => {
+    const result = { ok: true as const, value: questionBank() };
+    const { rerender } = render(<QuestionBankView result={result} />);
+    expect(screen.queryByRole('link', { name: 'Tutor de erros' })).not.toBeInTheDocument();
+
+    rerender(<QuestionBankView result={result} tutorHref="/questions/tutor" />);
+    expect(screen.getByRole('link', { name: 'Tutor de erros' })).toHaveAttribute(
+      'href',
+      '/questions/tutor',
+    );
+  });
+
   it('explains the missing coverage and draws no table or gap message without active exam boards', () => {
     const base = questionBank();
     renderView({

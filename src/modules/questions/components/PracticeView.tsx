@@ -12,6 +12,8 @@ export type PracticeViewProps = {
   answerAction: AnswerAction;
   /** Address of the current page, for "Tentar de novo". */
   retryHref: string;
+  /** Link to the error tutor in the correction; absent = no link. */
+  tutorHref?: string;
 };
 
 function Header({ title, meta }: { title: string; meta?: string }) {
@@ -55,7 +57,7 @@ function EmptyFilter({ ways }: { ways: Extract<Practice, { kind: 'practice' }>['
 }
 
 /** /questions/practice (CA-33 to CA-39): topic choice, question or correction. */
-export function PracticeView({ result, answerAction, retryHref }: PracticeViewProps) {
+export function PracticeView({ result, answerAction, retryHref, tutorHref }: PracticeViewProps) {
   if (!result.ok) {
     return (
       <>
@@ -110,7 +112,12 @@ export function PracticeView({ result, answerAction, retryHref }: PracticeViewPr
       {warnings}
       <PracticeFilters practice={practice} />
       {feedback !== null ? (
-        <AnswerFeedback key={feedback.answerId} feedback={feedback} nextHref={practice.nextHref} />
+        <AnswerFeedback
+          key={feedback.answerId}
+          feedback={feedback}
+          nextHref={practice.nextHref}
+          tutorHref={tutorHref}
+        />
       ) : question !== null ? (
         <AnswerForm
           key={question.id}

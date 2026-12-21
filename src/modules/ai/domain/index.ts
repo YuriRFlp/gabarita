@@ -7,6 +7,7 @@ export {
   type AIMode,
   type AIProvider,
   type AIRequestInput,
+  type AIRequestReferenceValue,
   type AIRequestStarted,
   type AIRequestStatus,
   type AIRequestType,

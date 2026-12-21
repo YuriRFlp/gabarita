@@ -57,6 +57,8 @@ export type PracticeFeedback = PracticeQuestion & {
   commentaryByAI: boolean;
   /** Show "Gabarito preliminar: pode mudar após os recursos" (CA-65). */
   preliminaryKey: boolean;
+  annulled: boolean;
+  outdated: boolean;
   /** Which card notice the correction shows; null = none (SPEC-023 CA-5, CA-8). */
   cardStatus: QuestionCardStatus | null;
 };
@@ -140,6 +142,8 @@ function toFeedback(
     commentaryByAI:
       question.commentarySource === 'ai_manual' || question.commentarySource === 'ai_api',
     preliminaryKey: question.paper?.answerKeyStatus === 'preliminary',
+    annulled: question.annulled,
+    outdated: question.outdated !== null,
     cardStatus,
   };
 }

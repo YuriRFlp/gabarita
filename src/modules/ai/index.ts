@@ -7,6 +7,7 @@ export {
   type AIMode,
   type AIProvider,
   type AIRequestInput,
+  type AIRequestReferenceValue,
   type AIRequestStarted,
   type AIRequestStatus,
   type AIRequestType,
@@ -14,6 +15,7 @@ export {
 export { createAIProvider } from './actions/create-ai-provider';
 export {
   discardAIRequest,
+  listImportedAIRequests,
   listOpenAIRequests,
   readAIMode,
   readAIRequest,
@@ -21,4 +23,5 @@ export {
   type AIRequest,
   type AIRequestReference,
   type AIRequestSummary,
+  type ImportedAIRequestSummary,
 } from './data/ai-requests-repository';

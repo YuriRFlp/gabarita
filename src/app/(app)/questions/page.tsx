@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { LOGIN_ROUTE } from '@/modules/auth';
+import { getTutorAvailability, tutorHref } from '@/modules/error-tutor';
 import { QuestionBankView, getQuestionBank } from '@/modules/questions';
 import { createSupabaseServerClient } from '@/shared/supabase';
 
@@ -16,6 +17,10 @@ export default async function QuestionsPage({ searchParams }: QuestionsPageProps
   const { data } = await client.auth.getUser();
   if (!data.user) redirect(LOGIN_ROUTE);
 
-  const result = await getQuestionBank(client, data.user.id, params, new Date());
-  return <QuestionBankView result={result} />;
+  const [result, tutor] = await Promise.all([
+    getQuestionBank(client, data.user.id, params, new Date()),
+    getTutorAvailability(client, data.user.id),
+  ]);
+  const showTutor = tutor.ok && tutor.value.available;
+  return <QuestionBankView result={result} tutorHref={showTutor ? tutorHref() : undefined} />;
 }

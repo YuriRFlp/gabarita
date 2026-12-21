@@ -3,5 +3,6 @@
 export { CommentaryMarkdown } from './components/CommentaryMarkdown';
 export { QuestionChoices, spokenAnswer } from './components/QuestionChoices';
 export { QuestionSheet } from './components/QuestionSheet';
+export { RichText } from './components/RichText';
 export { originLabel } from './actions/display';
 export { PRACTICE_ROUTE } from './actions/routes';

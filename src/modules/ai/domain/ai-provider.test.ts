@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveAIMode } from './ai-provider';
+import { AI_REQUEST_TYPES, resolveAIMode } from './ai-provider';
 
 describe('resolveAIMode', () => {
   it('falls back to manual when the user has no settings row', () => {
@@ -8,5 +8,11 @@ describe('resolveAIMode', () => {
 
   it.each(['off', 'manual', 'api'] as const)('keeps the stored mode %s', (mode) => {
     expect(resolveAIMode(mode)).toBe(mode);
+  });
+});
+
+describe('AI_REQUEST_TYPES', () => {
+  it('has the error tutor type (SPEC-018)', () => {
+    expect(AI_REQUEST_TYPES).toContain('error_tutoring');
   });
 });

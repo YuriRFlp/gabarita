@@ -894,3 +894,32 @@ pre.gb-rich__block { padding: var(--space-3); border: 1px solid var(--border); b
 @media (prefers-reduced-motion: no-preference) {
   .gb-button, .gb-option, .gb-segmented__option, .gb-shell__link { transition: background-color .12s, border-color .12s; }
 }
+
+/* Error tutor (/questions/tutor): candidates, the pack to copy, and one disclosure per question in
+   the preview and in the imported explanation. */
+.gb-answer-feedback__tutor { margin: 0; }
+.gb-answer-feedback__tutor a { display: inline-flex; align-items: center; min-height: 44px; }
+.gb-tutor-list { min-width: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.gb-tutor-list > li { min-width: 0; padding-block: var(--space-2); border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.gb-tutor-list .gb-checkbox__text { min-width: 0; font-weight: 400; }
+.gb-tutor-link { display: inline-flex; align-items: center; min-height: 44px; }
+.gb-tutor-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; font: 400 15px/22px var(--font-text); color: var(--graphite-soft); }
+.gb-tutor-list .gb-tutor-meta { padding-left: calc(24px + var(--space-3)); }
+.gb-tutor-meta svg { width: 18px; height: 18px; flex: none; }
+.gb-tutor-meta__outcome { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 700; color: var(--graphite); }
+.gb-tutor-pack { min-width: 0; max-height: 320px; margin: 0; padding: var(--space-3); overflow: auto; border: 1px solid var(--border); background: var(--paper-2); font: 400 15px/22px var(--font-code); white-space: pre-wrap; overflow-wrap: anywhere; }
+.gb-tutor-pack:focus-visible { outline: 3px solid transparent; box-shadow: var(--focus-shadow); }
+.gb-tutor-items { display: grid; gap: var(--space-3); min-width: 0; }
+.gb-tutor-item { min-width: 0; border: 1px solid var(--rule); background: var(--paper); }
+.gb-tutor-item > summary { min-height: 44px; padding: var(--space-3); cursor: pointer; font: 700 17px/22px var(--font-text); overflow-wrap: anywhere; }
+.gb-tutor-item > summary:focus-visible { outline: 3px solid transparent; box-shadow: var(--focus-shadow); }
+.gb-tutor-item__body { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-3); border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.gb-tutor-item__body p { max-width: 64ch; margin: 0; font: 400 17px/27px var(--font-text); }
+.gb-tutor-item__body p.gb-tutor-meta { font: 400 15px/22px var(--font-text); }
+.gb-tutor-item__title { margin: 0; font: 700 17px/22px var(--font-text); }
+.gb-tutor-item__list { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.gb-tutor-item__list > li { min-width: 0; }
+.gb-tutor-verdict { display: flex; align-items: center; gap: var(--space-1); font: 700 15px/22px var(--font-text); }
+.gb-tutor-verdict svg { width: 18px; height: 18px; flex: none; }
+.gb-tutor-verdict--correct svg { color: var(--correct); }
+.gb-tutor-verdict--wrong svg { color: var(--error); }

@@ -15,6 +15,8 @@ import { VolumeSummary } from './VolumeSummary';
 
 export type QuestionBankViewProps = {
   result: { ok: true; value: QuestionBank } | { ok: false };
+  /** "Tutor de erros"; absent when the tutor is not available (SPEC-018 CA-13). */
+  tutorHref?: string;
 };
 
 function Header({ meta }: { meta?: string }) {
@@ -27,7 +29,7 @@ function Header({ meta }: { meta?: string }) {
 }
 
 /** /questions (CA-40 to CA-42, CA-58, CA-64). */
-export function QuestionBankView({ result }: QuestionBankViewProps) {
+export function QuestionBankView({ result, tutorHref }: QuestionBankViewProps) {
   if (!result.ok) {
     return (
       <div className="gb-practice">
@@ -61,6 +63,11 @@ export function QuestionBankView({ result }: QuestionBankViewProps) {
         <Link className="gb-button gb-button--primary" href={PRACTICE_ROUTE}>
           Praticar
         </Link>
+        {tutorHref === undefined ? null : (
+          <Link className="gb-button gb-button--secondary" href={tutorHref}>
+            Tutor de erros
+          </Link>
+        )}
         <Link className="gb-button gb-button--secondary" href={externalResultsRoute()}>
           Lançar resultado externo
         </Link>

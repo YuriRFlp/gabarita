@@ -31,6 +31,8 @@ const FEEDBACK: PracticeFeedback = {
   commentaryMd: 'Comentário **fictício** <img src=x onerror=alert(1)>',
   commentaryByAI: true,
   preliminaryKey: true,
+  annulled: false,
+  outdated: false,
   cardStatus: null,
 };
 
@@ -234,5 +236,29 @@ describe('PracticeView — card notice (SPEC-023 CA-5, CA-8)', () => {
     renderView(withStatus(null));
 
     expect(screen.queryByText(/[Cc]artão/)).not.toBeInTheDocument();
+  });
+});
+
+describe('PracticeView error tutor link (SPEC-018 CA-22)', () => {
+  const corrected = running({ question: null, feedback: FEEDBACK });
+
+  it('links to the tutor when the page gives the address', () => {
+    render(
+      <PracticeView
+        result={{ ok: true, value: corrected }}
+        answerAction={idle}
+        retryHref="/questions/practice"
+        tutorHref="/questions/tutor?q=q-1"
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Explicar com o tutor' })).toHaveAttribute(
+      'href',
+      '/questions/tutor?q=q-1',
+    );
+  });
+
+  it('has no link without it', () => {
+    renderView(corrected);
+    expect(screen.queryByRole('link', { name: 'Explicar com o tutor' })).not.toBeInTheDocument();
   });
 });
