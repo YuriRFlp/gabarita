@@ -1,6 +1,6 @@
 # ADR-022 — Skills de estudo como parte do modo manual de IA
 
-**Status:** aceito · **Data:** 2026-11-30 · **Complementa:** [ADR-002](ADR-002-modos-de-ia.md) · **Origem:** [SPEC-016](../specs/SPEC-016-extracao-e-importacao-de-arquivos-de-prova.md), [SPEC-017](../specs/SPEC-017-correcao-de-discursivas-por-skill.md), [SPEC-018](../specs/SPEC-018-tutor-de-erros-por-skill.md)
+**Status:** aceito · **Data:** 2026-11-30 · **Complementa:** [ADR-002](ADR-002-modos-de-ia.md) · **Origem:** [SPEC-016](../specs/SPEC-016-extracao-e-importacao-de-arquivos-de-prova.md), [SPEC-017](../specs/SPEC-017-correcao-de-discursivas-por-skill.md), [SPEC-018](../specs/SPEC-018-tutor-de-erros-por-skill.md) · **Substituído em parte por:** [ADR-028](ADR-028-extracao-de-provas-so-no-claude-code-validada-pelo-zod.md)
 
 ## Contexto
 O ADR-002 define o modo `manual`: a plataforma gera o prompt, o dono cola no chat do Claude e importa a resposta; cada interação fica em `ai_requests` (`prompt not null`, `raw_response`, `status`). A SPEC-006 já segue esse fluxo na extração de provas e nas inéditas.

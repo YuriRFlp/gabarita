@@ -1,6 +1,6 @@
 # ADR-025 — Arquivos do banco de questões fora do repositório público
 
-**Status:** aceito · **Data:** 2026-11-30 · **Origem:** Etapa 0; [SPEC-016](../specs/SPEC-016-extracao-e-importacao-de-arquivos-de-prova.md)
+**Status:** aceito · **Data:** 2026-11-30 · **Origem:** Etapa 0; [SPEC-016](../specs/SPEC-016-extracao-e-importacao-de-arquivos-de-prova.md) · **Substituído em parte por:** [ADR-028](ADR-028-extracao-de-provas-so-no-claude-code-validada-pelo-zod.md)
 
 ## Contexto
 O repositório `gabarita` é público (doc 02: o GitHub Actions não tem segredo porque o repositório é público). A pasta `data/question-bank/` está versionada desde o commit `bdbe78c` (2026-11-18), que já está na `main` do remoto: 11 provas com enunciados, textos-base, 11 figuras recortadas dos cadernos, configs de extração com trechos das provas e o relatório de fidelidade.

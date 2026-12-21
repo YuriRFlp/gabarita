@@ -22,7 +22,7 @@ Levar as provas oficiais do banco local (`data/question-bank/`, fora do Git) par
 | Testes de scripts com executor injetado; integração contra o Supabase local | doc 07 § Comandos | `load.test.ts` no `npm test`; `load.int.test.ts` no `npm run test:int`. |
 
 ### 2.1 Relação com a SPEC-016
-A SPEC-016 (aprovada em 2026-11-30) previa importar o arquivo de prova **pela aplicação**. Esta spec substitui essa parte e assume o que o script precisa para funcionar; a skill continua lá.
+A SPEC-016 (aprovada em 2026-11-30) previa importar o arquivo de prova **pela aplicação**. Esta spec substitui essa parte e assume o que o script precisa para funcionar; a skill continua lá. A SPEC-016 foi revista em 2026-12-21: modos conferir e classificar, sem o JSON Schema gerado (ADR-028).
 
 | Item da SPEC-016 | Fica com | Observação |
 |---|---|---|
