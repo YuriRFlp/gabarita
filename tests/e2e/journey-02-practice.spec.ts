@@ -202,6 +202,10 @@ test.describe('Journey 2 — practice by topic', () => {
     await answerWrong();
     await expect(page.getByText('Cartão criado para revisão.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Abrir a revisão' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Explicar com o tutor' })).toHaveAttribute(
+      'href',
+      /^\/questions\/tutor\?q=[0-9a-f-]{36}$/,
+    );
     await expectNoSeriousA11yViolations(page);
 
     await answerWrong();
@@ -230,6 +234,7 @@ test.describe('Journey 2 — practice by topic', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Acertou' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Abrir a revisão' })).toHaveCount(0);
     await expect(page.getByText(/Cartão|cartão/)).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Explicar com o tutor' })).toHaveCount(0);
     expect(await readCardsOf(adminClient(), account.user.id)).toEqual([]);
   });
 
