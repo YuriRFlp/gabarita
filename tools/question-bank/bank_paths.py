@@ -34,7 +34,7 @@ def ensure_private_bank(bank: Path, repo_root: Path = REPO_ROOT) -> None:
     if not _is_inside(target, root):
         return
     # Probes a file inside the folder: a "folder/" ignore rule does not match a folder that does not exist yet.
-    probe = target / "papers" / "paper.json"
+    probe = target / ".bank-probe"
     try:
         ignored = subprocess.run(
             ["git", "check-ignore", "-q", "--no-index", str(probe.relative_to(root))],

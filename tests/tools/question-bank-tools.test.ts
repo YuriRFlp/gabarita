@@ -87,11 +87,14 @@ describe('CA-5 — guardas de caminho', () => {
     expect(resolveIn(bank, 'work/a.txt')).toMatch(/question-bank-\w+\/work\/a\.txt$/);
   });
 
-  it.each(['/home/claude/a.txt', 'C:\\banco\\a.txt'])('recusa o caminho absoluto %s', (value) => {
-    expect(resolveIn(folder(), value)).toBe(
-      'erro: Caminho absoluto em layout: use um caminho relativo à pasta do banco',
-    );
-  });
+  it.each(['/home/claude/a.txt', 'C:\\banco\\a.txt', 'C:/banco/a.txt'])(
+    'recusa o caminho absoluto %s',
+    (value) => {
+      expect(resolveIn(folder(), value)).toBe(
+        'erro: Caminho absoluto em layout: use um caminho relativo à pasta do banco',
+      );
+    },
+  );
 
   it('recusa caminho que sai da pasta', () => {
     expect(resolveIn(folder(), '../x')).toBe('erro: layout aponta para fora da pasta do banco');
