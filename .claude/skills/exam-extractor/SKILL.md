@@ -35,8 +35,10 @@ A skill edita **um** arquivo `papers/<id>.json` da pasta do banco (padrão `data
    ```bash
    ~/.venvs/question-bank/bin/python -I tools/question-bank/check_fidelity.py --bank <banco> papers/<id>.json sources/<id>/<caderno>.pdf
    ```
-3. **Zero trechos não encontrados** e URL `https` de domínio oficial: troque a URL do item `caderno` em `sources` (e `file`, pelo nome do PDF em `sources/<id>/`).
-4. **Com trechos não encontrados:** preencha `needs_manual_check` das questões afetadas com o motivo e **não** troque a fonte. Trecho de texto-base vai em `needs_manual_check` das questões que o usam.
+3. **Zero trechos não encontrados** (os "não verificáveis pelo PDF" não contam) e URL `https` de domínio oficial: troque a URL do item `caderno` em `sources` (e `file`, pelo nome do PDF em `sources/<id>/`).
+4. A fidelidade separa os trechos em dois grupos:
+   - **Não verificáveis pelo PDF** (questão com figura, fórmula transcrita de imagem, opção que começa por `[imagem]`): o `pdftotext` não os lê. Não impedem a troca da fonte, mas as questões afetadas ganham `needs_manual_check` ("conferir figura ou fórmula no caderno") e entram na parte 7 do relatório, pelo número.
+   - **Não encontrados** (diferença de texto): preencha `needs_manual_check` das questões afetadas com o motivo e **não** troque a fonte. Trecho de texto-base vai em `needs_manual_check` das questões que o usam.
 5. Com o gabarito oficial: confira `answer`, `status`, `status_note` e `answer_key`, ajuste só o que divergir e registre o gabarito anterior em `answer_changed_from`.
 
 ### classificar
@@ -51,7 +53,7 @@ A skill edita **um** arquivo `papers/<id>.json` da pasta do banco (padrão `data
 - Nunca apague nem reescreva um `needs_manual_check` já preenchido (quem o resolve é o dono); um motivo novo é acrescentado ao texto que já está lá.
 - Nunca preencha `outdated`: rode `npm run bank:audit-outdated -- --bank <banco>` e apenas liste as candidatas.
 - Nunca edite prova já carregada.
-- Troque a fonte só por domínio oficial e com fidelidade sem faltas.
+- Troque a fonte só por domínio oficial e sem trechos não encontrados; os não verificáveis pelo PDF não impedem a troca, mas ficam em `needs_manual_check`.
 - Escreva só dentro da pasta do banco, nunca no repositório (ADR-025).
 - Nunca rode `questions:load` com `--remote` nem sem `--check`.
 

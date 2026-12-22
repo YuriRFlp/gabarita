@@ -214,4 +214,43 @@ describe('CA-14 — fidelidade confere comando e título', () => {
     expect(result.stdout).toContain('s1 title');
     expect(result.stdout).toContain('q1 command');
   });
+
+  it('separa o que o PDF não consegue provar', () => {
+    const bank = folder();
+    const bin = join(bank, 'bin');
+    mkdirSync(bin);
+    writeFileSync(join(bin, 'pdftotext'), '#!/bin/sh\necho "Texto qualquer do caderno."\n');
+    chmodSync(join(bin, 'pdftotext'), 0o755);
+    const paper = {
+      id: 'x',
+      stimuli: [],
+      questions: [
+        {
+          number: 1,
+          has_figure: true,
+          statement: 'Enunciado que depende de uma figura do caderno.',
+          options: [{ key: 'A', text: '[imagem] Opção desenhada no caderno' }],
+        },
+        {
+          number: 2,
+          review: 'Fórmula transcrita da imagem do caderno',
+          statement: '(∃x)(maisIdade(x) → maisJovem(x))',
+        },
+        { number: 3, statement: 'Enunciado inventado que não está no caderno.' },
+      ],
+    };
+    writeFileSync(join(bank, 'paper.json'), JSON.stringify(paper));
+
+    const result = spawnSync(
+      'python3',
+      ['-I', '-B', join(TOOLS, 'check_fidelity.py'), '--bank', bank, 'paper.json', 'booklet.pdf'],
+      { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } },
+    );
+
+    expect(result.stdout).toContain('x: 1 trechos não encontrados');
+    expect(result.stdout).toContain('x: 3 trechos não verificáveis pelo PDF');
+    expect(result.stdout).toContain("('q3'");
+    const [notFound] = result.stdout.split('não verificáveis');
+    expect(notFound).not.toMatch(/'q[12]/);
+  });
 });
