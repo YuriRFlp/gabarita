@@ -33,9 +33,11 @@ def ensure_private_bank(bank: Path, repo_root: Path = REPO_ROOT) -> None:
         raise refused
     if not _is_inside(target, root):
         return
+    # Probes a file inside the folder: a "folder/" ignore rule does not match a folder that does not exist yet.
+    probe = target / "papers" / "paper.json"
     try:
         ignored = subprocess.run(
-            ["git", "check-ignore", "-q", "--no-index", str(target.relative_to(root))],
+            ["git", "check-ignore", "-q", "--no-index", str(probe.relative_to(root))],
             cwd=root,
             check=False,
         )
@@ -47,7 +49,7 @@ def ensure_private_bank(bank: Path, repo_root: Path = REPO_ROOT) -> None:
 
 def resolve_in_bank(bank: Path, value: str, field: str) -> Path:
     """Resolves a bank-relative path; raises BankPathError for absolute paths or paths escaping the bank."""
-    if Path(value).is_absolute() or value[1:3] == ":\\":
+    if Path(value).is_absolute() or value[1:3] in (":\\", ":/"):
         raise BankPathError(f"Caminho absoluto em {field}: use um caminho relativo à pasta do banco")
     root = bank.resolve()
     target = (root / value).resolve()

@@ -41,7 +41,8 @@ try:
     for p in pdfs:
         with pdfplumber.open(p) as doc:
             pdf_text += "".join((pg.extract_text(x_tolerance=1.5) or "") + "\n" for pg in doc.pages)
-except ImportError:
+except Exception:  # noqa: BLE001
+    # pdfplumber is an optional second reader: pdftotext above already covers the text.
     pass
 hay = norm(pdf_text.replace("²", "2"))
 miss = []
@@ -64,7 +65,6 @@ for q in paper["questions"]:
     check(f"q{q['number']} command", q.get("command"))
     for o in q.get("options") or []:
         check(f"q{q['number']}{o['key']}", o["text"])
-total = sum(1 + len(q.get("options") or []) for q in paper["questions"])
 print(f"{paper['id']}: {len(miss)} trechos não encontrados")
 for m in miss:
     print("  ", m)

@@ -97,11 +97,22 @@ describe('CA-5 — guardas de caminho', () => {
     expect(resolveIn(folder(), '../x')).toBe('erro: layout aponta para fora da pasta do banco');
   });
 
-  it.each([
-    ['fora do repositório', () => folder()],
-    ['ignorada pelo Git', () => join(REPO, 'data/question-bank')],
-  ])('aceita pasta %s', (_case, bank) => {
-    expect(ensure(bank())).toBe('None');
+  it('aceita pasta fora do repositório', () => {
+    expect(ensure(folder())).toBe('None');
+  });
+
+  it('aceita pasta ignorada pelo Git mesmo que ainda não exista', () => {
+    const repo = folder();
+    execFileSync('git', ['init', '-q'], { cwd: repo });
+    writeFileSync(join(repo, '.gitignore'), 'bank/\n');
+
+    const result = callBankPaths(
+      'bank_paths.ensure_private_bank(Path(sys.argv[2]), repo_root=Path(sys.argv[3]))',
+      join(repo, 'bank'),
+      repo,
+    );
+
+    expect(result).toBe('None');
   });
 
   it.each([
