@@ -181,18 +181,30 @@ describe('CA-6 — recusa antes de escrever', () => {
   });
 });
 
+// A fake pdftotext stands in for the booklet, so the tests need neither a PDF nor poppler.
+function checkFidelity(booklet: string, paper: { stimuli?: unknown[]; questions?: unknown[] }) {
+  const bank = folder();
+  const bin = join(bank, 'bin');
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'pdftotext'), `#!/bin/sh\necho "${booklet}"\n`);
+  chmodSync(join(bin, 'pdftotext'), 0o755);
+  writeFileSync(
+    join(bank, 'paper.json'),
+    JSON.stringify({ id: 'x', stimuli: [], questions: [], ...paper }),
+  );
+  const { stdout } = spawnSync(
+    'python3',
+    ['-I', '-B', join(TOOLS, 'check_fidelity.py'), '--bank', bank, 'paper.json', 'booklet.pdf'],
+    { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } },
+  );
+  const [notFound = '', unverifiable = ''] = stdout.split(/^x: \d+ trechos não verificáveis.*$/m);
+  const labels = (text: string) => [...text.matchAll(/^ +\('([^']+)'/gm)].map((match) => match[1]);
+  return { stdout, notFound: labels(notFound), unverifiable: labels(unverifiable) };
+}
+
 describe('CA-14 — fidelidade confere comando e título', () => {
   it('lista o que não está no PDF', () => {
-    const bank = folder();
-    const bin = join(bank, 'bin');
-    mkdirSync(bin);
-    writeFileSync(
-      join(bin, 'pdftotext'),
-      '#!/bin/sh\necho "Enunciado inventado presente no caderno."\n',
-    );
-    chmodSync(join(bin, 'pdftotext'), 0o755);
-    const paper = {
-      id: 'x',
+    const result = checkFidelity('Enunciado inventado presente no caderno.', {
       stimuli: [{ id: 's1', title: 'Título que não está no caderno', text: '' }],
       questions: [
         {
@@ -201,56 +213,135 @@ describe('CA-14 — fidelidade confere comando e título', () => {
           command: 'Comando que não está no caderno',
         },
       ],
-    };
-    writeFileSync(join(bank, 'paper.json'), JSON.stringify(paper));
-
-    const result = spawnSync(
-      'python3',
-      ['-I', '-B', join(TOOLS, 'check_fidelity.py'), '--bank', bank, 'paper.json', 'booklet.pdf'],
-      { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } },
-    );
+    });
 
     expect(result.stdout).toContain('x: 2 trechos não encontrados');
-    expect(result.stdout).toContain('s1 title');
-    expect(result.stdout).toContain('q1 command');
+    expect(result.notFound).toEqual(['s1 title', 'q1 command']);
+    expect(result.unverifiable).toEqual([]);
   });
+});
 
-  it('separa o que o PDF não consegue provar', () => {
-    const bank = folder();
-    const bin = join(bank, 'bin');
-    mkdirSync(bin);
-    writeFileSync(join(bin, 'pdftotext'), '#!/bin/sh\necho "Texto qualquer do caderno."\n');
-    chmodSync(join(bin, 'pdftotext'), 0o755);
-    const paper = {
-      id: 'x',
-      stimuli: [],
+describe('CA-15 — só a linha marcada com [imagem] é isenta', () => {
+  it('lista à parte a linha marcada, de qualquer tamanho', () => {
+    const result = checkFidelity('Assinale a opção correta.', {
       questions: [
         {
           number: 1,
-          has_figure: true,
-          statement: 'Enunciado que depende de uma figura do caderno.',
-          options: [{ key: 'A', text: '[imagem] Opção desenhada no caderno' }],
+          statement: 'Assinale a opção correta.',
+          options: [
+            { key: 'A', text: '[imagem] Tela com título. E um botão desenhado.' },
+            { key: 'B', text: '[imagem] X' },
+          ],
         },
-        {
-          number: 2,
-          review: 'Fórmula transcrita da imagem do caderno',
-          statement: '(∃x)(maisIdade(x) → maisJovem(x))',
-        },
-        { number: 3, statement: 'Enunciado inventado que não está no caderno.' },
       ],
-    };
-    writeFileSync(join(bank, 'paper.json'), JSON.stringify(paper));
+    });
 
-    const result = spawnSync(
-      'python3',
-      ['-I', '-B', join(TOOLS, 'check_fidelity.py'), '--bank', bank, 'paper.json', 'booklet.pdf'],
-      { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } },
-    );
+    expect(result.stdout).toContain('x: 0 trechos não encontrados');
+    expect(result.stdout).toContain('x: 2 trechos não verificáveis pelo PDF');
+    expect(result.unverifiable).toEqual(['q1A', 'q1B']);
+  });
 
-    expect(result.stdout).toContain('x: 1 trechos não encontrados');
-    expect(result.stdout).toContain('x: 3 trechos não verificáveis pelo PDF');
-    expect(result.stdout).toContain("('q3'");
-    const [notFound] = result.stdout.split('não verificáveis');
-    expect(notFound).not.toMatch(/'q[12]/);
+  it.each([
+    ['has_figure', { has_figure: true }],
+    ['"imagem" em review', { review: 'Fórmula transcrita da imagem do caderno' }],
+  ])('não isenta a questão inteira por %s', (_case, signal) => {
+    const result = checkFidelity('Texto qualquer do caderno.', {
+      questions: [
+        {
+          number: 1,
+          ...signal,
+          statement: 'Enunciado diferente do que está no caderno.',
+          command: 'Comando diferente do que está no caderno.',
+          options: [{ key: 'A', text: 'Alternativa diferente da que está no caderno.' }],
+        },
+      ],
+    });
+
+    expect(result.notFound).toEqual(['q1', 'q1 command', 'q1A']);
+    expect(result.unverifiable).toEqual([]);
+  });
+
+  it('isenta a linha marcada e confere as outras do mesmo texto', () => {
+    const result = checkFidelity('Texto qualquer do caderno.', {
+      questions: [
+        { number: 1, statement: '[imagem] Gráfico de barras\nEnunciado que não está no caderno.' },
+      ],
+    });
+
+    expect(result.notFound).toEqual(['q1']);
+    expect(result.unverifiable).toEqual(['q1']);
+  });
+
+  it('não isenta o marcador no meio da linha', () => {
+    const result = checkFidelity('Texto qualquer do caderno.', {
+      questions: [{ number: 1, statement: 'Enunciado inventado com [imagem] no meio' }],
+    });
+
+    expect(result.notFound).toEqual(['q1']);
+    expect(result.unverifiable).toEqual([]);
+  });
+
+  it('confere trechos com menos de 12 caracteres', () => {
+    const result = checkFidelity('Assinale a opção correta. ~r', {
+      questions: [
+        {
+          number: 1,
+          statement: 'Assinale a opção correta.',
+          options: [
+            { key: 'A', text: 'r ↔ s' },
+            { key: 'B', text: '~r' },
+          ],
+        },
+      ],
+    });
+
+    expect(result.notFound).toEqual(['q1A']);
+  });
+
+  it('confere alternativas só de símbolos que a normalização apaga', () => {
+    const result = checkFidelity('Assinale o operador correto: ||', {
+      questions: [
+        {
+          number: 1,
+          statement: 'Assinale o operador correto:',
+          options: [
+            { key: 'A', text: '`*`' },
+            { key: 'B', text: '`||`' },
+          ],
+        },
+      ],
+    });
+
+    expect(result.notFound).toEqual(['q1A']);
+  });
+
+  it('ignora linha vazia, cerca de código e separador de tabela', () => {
+    const result = checkFidelity('Texto qualquer do caderno. a b', {
+      questions: [
+        {
+          number: 1,
+          statement: 'Texto qualquer do caderno.\r\n\r\n```sql\na\n```\n\n| a | b |\n|---|---|\n"',
+        },
+      ],
+    });
+
+    expect(result.stdout).toContain('x: 0 trechos não encontrados');
+    expect(result.unverifiable).toEqual([]);
+  });
+
+  it('aceita o marcador com espaço antes, no comando e no texto-base', () => {
+    const result = checkFidelity('Texto qualquer do caderno.', {
+      stimuli: [{ id: 's1', text: '  [imagem] Diagrama inventado' }],
+      questions: [
+        {
+          number: 1,
+          statement: 'Texto qualquer do caderno.',
+          command: '[imagem] Tela inventada',
+        },
+      ],
+    });
+
+    expect(result.notFound).toEqual([]);
+    expect(result.unverifiable).toEqual(['s1', 'q1 command']);
   });
 });

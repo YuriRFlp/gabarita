@@ -1,8 +1,8 @@
 """Checks that statements, options and base texts appear in the text of the source PDFs.
 
 Both sides are normalized (no emphasis marks, spaces, hyphens or quotes) before the search.
-Excerpts the PDF text cannot prove (questions with a figure or transcribed from an image, and options starting
-with "[imagem]") are listed apart, as "não verificáveis", and are not counted as missing.
+Lines starting with "[imagem]" describe an image, which the PDF text cannot prove: they are listed apart, as
+"não verificáveis", and are not counted as missing. Nothing else is exempt, whatever the question's figure or notes.
 Usage: check_fidelity.py --bank DIR papers/id.json sources/id/booklet.pdf [more.pdf ...]
 """
 import argparse
@@ -26,6 +26,14 @@ def norm(s):
     return s.lower()
 
 
+# Code fences, table separators and quotes left alone by the sentence split are not booklet text.
+MARKUP_ONLY = re.compile(r"\s*```\w*\s*|(?=.*---)[\s|:-]+|[\s\"'“”‘’]*")
+
+
+def bare(s):
+    return re.sub(r"[\s`]", "", s)
+
+
 ap = argparse.ArgumentParser()
 ap.add_argument("paper")
 ap.add_argument("pdfs", nargs="+")
@@ -47,20 +55,24 @@ except Exception:  # noqa: BLE001
     # pdfplumber is an optional second reader: pdftotext above already covers the text.
     pass
 hay = norm(pdf_text.replace("²", "2"))
+bare_hay = bare(pdf_text)
 miss = []
 unverifiable = []
 
 
-def check(label, text, from_image=False):
+def check(label, text):
     # Checked line by line and sentence by sentence, to tolerate column reordering.
-    text = (text or "").replace("²", "2")
-    for part in re.split(r"\n|(?<=[.;:?!])\s+|\.\.\.[IVX]+\.\.\.|■", text):
-        n = norm(part)
-        if len(n) >= 12 and n not in hay:
-            # pdftotext cannot read images or formulas, so these can never be proved by the PDF text.
-            if from_image or part.startswith("[imagem]"):
-                unverifiable.append((label, part[:90]))
-            else:
+    for line in (text or "").replace("²", "2").split("\n"):
+        if line.lstrip().startswith("[imagem]"):
+            unverifiable.append((label, line.strip()[:90]))
+            continue
+        for part in re.split(r"(?<=[.;:?!])\s+|\.\.\.[IVX]+\.\.\.|■", line):
+            # No minimum length: a formula that only exists as an image is often just a few characters long.
+            if MARKUP_ONLY.fullmatch(part):
+                continue
+            # Options such as "*" or "||" are erased by norm(), so they are searched as written.
+            found = norm(part) in hay if norm(part) else bare(part) in bare_hay
+            if not found:
                 miss.append((label, part[:90]))
 
 
@@ -68,15 +80,14 @@ for st in paper["stimuli"]:
     check(st["id"], st["text"])
     check(f"{st['id']} title", st.get("title"))
 for q in paper["questions"]:
-    image = bool(q.get("has_figure")) or "imagem" in (q.get("review") or "").lower()
-    check(f"q{q['number']}", q["statement"], image)
-    check(f"q{q['number']} command", q.get("command"), image)
+    check(f"q{q['number']}", q["statement"])
+    check(f"q{q['number']} command", q.get("command"))
     for o in q.get("options") or []:
-        check(f"q{q['number']}{o['key']}", o["text"], image)
+        check(f"q{q['number']}{o['key']}", o["text"])
 print(f"{paper['id']}: {len(miss)} trechos não encontrados")
 for m in miss:
     print("  ", m)
 if unverifiable:
-    print(f"{paper['id']}: {len(unverifiable)} trechos não verificáveis pelo PDF (imagem ou fórmula)")
+    print(f"{paper['id']}: {len(unverifiable)} trechos não verificáveis pelo PDF (marcados com [imagem])")
     for m in unverifiable:
         print("  ", m)
