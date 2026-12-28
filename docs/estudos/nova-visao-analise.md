@@ -270,6 +270,7 @@ As marcadas **B** bloqueiam a aprovação da spec indicada.
 - **Q-7:** (a) "Restaurar padrão" sai; entram "Distribuir igualmente" e "Remover alvo".
 - **Q-8:** interpretação C-16 confirmada: a publicação do edital vem do catálogo; a inscrição é do usuário e só aparece depois da publicação; antes disso o alvo é "pretendido".
 - **Q-9:** (a) + (b): programa do último edital de TI do mesmo tribunal e cargo, marcado como "programa do edital anterior"; sem edital anterior, o alvo fica sem incidência, com aviso, e fora do denominador das fatias.
+- **Q-10, Q-11 e Q-22 (2026-12-28, ao aceitar o ADR-015):** recomendação (a) na Q-10 e na Q-22; ordem dos lotes como proposta na Q-11.
 - **Q-14:** reta final mínima aceita (últimos 14 dias, sem abrir assunto novo, teto de revisão de 60%, só para alvo com fatia ≥ 25%).
 - **Q-16:** parâmetros do método reverso aceitos como propostos na SPEC-010.
 - **Q-17:** (a) o plano propõe a mudança de peso e o usuário confirma.

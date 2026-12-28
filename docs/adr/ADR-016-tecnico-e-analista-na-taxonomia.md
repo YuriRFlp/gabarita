@@ -1,6 +1,6 @@
 # ADR-016 — Técnico e analista na taxonomia: cargo como nível e especialidade, incidência por cargo no concurso
 
-**Status:** proposto · **Data:** 2026-12-03 · **Origem:** [análise da nova visão](../estudos/nova-visao-analise.md) (C-2, Q-9, Q-11, § 1.2 `exams` e `incidences`) · **Relacionado:** [ADR-004](ADR-004-taxonomia-json-como-fonte.md), [ADR-015](ADR-015-catalogo-de-tribunais-e-pesos-zerados.md)
+**Status:** aceito (dono, 2026-12-28) · **Data:** 2026-12-03 · **Origem:** [análise da nova visão](../estudos/nova-visao-analise.md) (C-2, Q-9, Q-11, § 1.2 `exams` e `incidences`) · **Relacionado:** [ADR-004](ADR-004-taxonomia-json-como-fonte.md), [ADR-015](ADR-015-catalogo-de-tribunais-e-pesos-zerados.md)
 
 ## Contexto
 O Gabarita foi desenhado para o cargo de **Analista Judiciário — TI**. Hoje:

@@ -1,7 +1,7 @@
 # SPEC-013 — Painel de desempenho unificado
 
 **Status:** rascunho · **Criada:** 2026-12-03 · **Atualizada:** 2026-12-03
-**Módulo:** `src/modules/dashboard` (novo); regras de sinal em `src/modules/replanning/domain/signals/` (módulo da SPEC-011, nome provisório); `design/` · **ADRs relacionados:** ADR-003, ADR-006, ADR-007, ADR-010, ADR-011, ADR-012, ADR-014 (proposto), ADR-015 (proposto), ADR-019 (proposto)
+**Módulo:** `src/modules/dashboard` (novo); regras de sinal em `src/modules/replanning/domain/signals/` (módulo da SPEC-011, nome provisório); `design/` · **ADRs relacionados:** ADR-003, ADR-006, ADR-007, ADR-010, ADR-011, ADR-012, ADR-014 (proposto), ADR-015 (aceito), ADR-019 (proposto)
 
 ## 1. Objetivo
 Entregar o módulo 7 da nova visão: um painel que mostra o desempenho real do usuário juntando o que ele respondeu no Gabarita (`answers`) e o que praticou fora (`external_practice`, SPEC-014), cada origem separada e as duas combinadas com o peso λ. Além de mostrar, o painel define as regras puras e testadas que transformam esses números em **sinais para o replanejamento** (SPEC-011): cumprimento baixo do plano, fila de revisão acima do teto e cobertura insuficiente até a prova. A regra de queda de desempenho é a mesma da SPEC-011, numa implementação só.

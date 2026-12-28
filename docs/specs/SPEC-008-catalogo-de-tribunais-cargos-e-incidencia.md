@@ -1,7 +1,7 @@
 # SPEC-008 — Catálogo de tribunais, concursos, cargos e incidência
 
-**Status:** rascunho · **Criada:** 2026-12-03 · **Atualizada:** 2026-12-03
-**Módulo:** `src/modules/catalog` (novo: leitura e navegação do catálogo), `src/modules/topics` (leitores do mapa atual protegidos durante a expansão), `data/catalog/`, `data/taxonomy/`, `scripts/` (gerador, validação, `catalog:check`, perfil do dono), `supabase/` · **ADRs relacionados:** [ADR-015](../adr/ADR-015-catalogo-de-tribunais-e-pesos-zerados.md) (proposto), [ADR-016](../adr/ADR-016-tecnico-e-analista-na-taxonomia.md) (proposto), [ADR-014](../adr/ADR-014-multiusuario-e-lgpd.md) (proposto; RLS só leitura), ADR-004 (estendido pelo ADR-015), ADR-007, ADR-011
+**Status:** aprovada · **Criada:** 2026-12-03 · **Atualizada:** 2026-12-28
+**Módulo:** `src/modules/catalog` (novo: leitura e navegação do catálogo), `src/modules/topics` (leitores do mapa atual protegidos durante a expansão), `data/catalog/`, `data/taxonomy/`, `scripts/` (gerador, validação, `catalog:check`, perfil do dono), `supabase/` · **ADRs relacionados:** [ADR-015](../adr/ADR-015-catalogo-de-tribunais-e-pesos-zerados.md) (aceito em 2026-12-28), [ADR-016](../adr/ADR-016-tecnico-e-analista-na-taxonomia.md) (aceito em 2026-12-28), [ADR-014](../adr/ADR-014-multiusuario-e-lgpd.md) (aceito; RLS só leitura), ADR-004 (estendido pelo ADR-015), ADR-007, ADR-011
 
 ## 1. Objetivo
 Trocar a lista de 14 editais de analista escolhidos pelo dono por um **catálogo** de tribunais, concursos e cargos (técnico e analista de TI), com situação, banca, link do edital, fonte e data de conferência, e com a **incidência por cargo no concurso** declarando de onde veio. O catálogo é dado de referência mantido só pelo administrador, em JSON versionado. Esta spec entrega o modelo, o gerador com validação, o lote 0 (os 14 editais remodelados), a página de catálogo só de leitura e o script que guarda o perfil de pesos do dono fora do repositório. Os lotes 1 a 4 são só dado.
@@ -31,17 +31,17 @@ Trocar a lista de 14 editais de analista escolhidos pelo dono por um **catálogo
 ## 3. Escopo
 **Dentro:**
 - **Migração de expansão** (§ 5.3): enums novos; tabelas `courts`, `positions`, `exam_courts`, `exam_positions`, `position_incidences` (referência, só leitura); colunas novas em `exams` (`status`, `notice_url`, `source_url`, `verified_at`, `revision`) e `exam_board_id`, `year`, `court`, `position`, `duration_min`, `objective` anuláveis; tabela pessoal `user_targets`.
-- **JSON dividido** em `data/catalog/` (bancas, rubricas, tribunais, cargos, um arquivo por concurso) e `data/taxonomy/topics.json`; o arquivo `court_it_taxonomy_v0.2.json` sai do uso (continua no histórico do Git).
+- **JSON dividido** em `data/catalog/` (bancas, rubricas, tribunais, cargos, um arquivo por concurso) e `data/taxonomy/topics.json`; o arquivo `court_it_taxonomy_v0.3.json` sai do uso (continua no histórico do Git). `topics.json` leva tudo o que a v0.3 tem por assunto, inclusive `court_only` e `recency_window_years` (SPEC-006), e os assuntos gerais. Quem lê o arquivo antigo muda no mesmo PR: skill `exam-extractor`, skill `commit`, agente `especialista-banco`, `docs/operacao/carga-do-banco-de-questoes.md`, `scripts/generate-seed.test.ts` e `tests/factories/seed-topic-map.ts`.
 - **Gerador novo** `scripts/generate-seed.ts` com validação (esquema Zod + regras entre arquivos), que gera o `supabase/seed.sql` com o catálogo novo e, durante a expansão, também as linhas antigas (`exams` com as colunas antigas, `incidences`) idênticas às de hoje.
 - **Validação do JSON no CI** (`scripts/catalog/catalog.test.ts`): esquema; todo concurso com `source_url` e `verified_at`; banca a partir de `board_defined`; link do edital a partir de `notice_published`; incidência completa ou com base válida; nenhum tribunal, concurso ou cargo duplicado; referências resolvidas.
-- **Lote 0:** os 14 editais remodelados como concurso + tribunal + cargo de analista, com situação, fonte e data de conferência; os cargos de técnico de TI desses editais **só se o edital for relido** (§ 5.5); a "próxima edição" de cada um dos 14 tribunais conforme a P-1.
+- **Lote 0:** os 14 editais remodelados como concurso + tribunal + cargo de analista, com situação, fonte e data de conferência; os cargos de técnico de TI desses editais **só se o edital for relido** (§ 5.5); a "próxima edição" de cada um dos 14 tribunais (P-1 = sim), aplicada depois do merge (§ 5.6).
 - **Script do perfil do dono** (`npm run owner:targets`): lê um arquivo local não versionado, valida contra o catálogo, mostra as fatias e grava `user_targets` do dono com RLS aplicada.
 - **`npm run catalog:check`** (local, com rede).
 - **Página de catálogo** só de leitura: `/catalog` (tribunais com filtros) e `/catalog/<courtId>` (concursos e cargos do tribunal), com link "Catálogo" na barra lateral.
-- **Proteção do mapa atual:** os leitores da SPEC-004 e da SPEC-005 passam a considerar só os concursos que têm a matriz antiga (`incidences`), para os lotes 1 a 4 não aparecerem no mapa nem nos pesos antes da SPEC-009.
+- **Proteção do mapa atual:** os leitores da SPEC-004 e da SPEC-005 passam a considerar só os concursos que têm a matriz antiga (`incidences`), para as próximas edições e os lotes 1 a 4 não aparecerem no mapa nem nos pesos antes da SPEC-009. O recorte é obrigatório: hoje um único concurso sem banca derruba a carga do mapa, dos pesos e do concurso-alvo (`toExam` e `readActiveExamOptions` falham). O leitor de concursos do módulo de questões (`readReferenceCatalog`) recebe o mesmo recorte.
 - **Linha de marca do login** passa a "Técnico e Analista Judiciário · Tecnologia da Informação" (análise C-2), quando o catálogo tiver ao menos um cargo de técnico (P-4).
 - **Fase C (contração), num PR separado depois da SPEC-009 em produção:** remove `incidences`, `v_topic_priority` e as colunas antigas de `exams`; `status`, `source_url` e `verified_at` viram `not null`; sai o arquivo transitório de pesos (§ 5.3). Coordenada com a contração da SPEC-009.
-- **Documentação** (na implementação): glossário (termos de § 5.2), doc 03 (blocos, tabelas, carga inicial, decisões de modelagem), doc 06 (módulo `catalog`), doc 07 (pgTAP e jornada 12), runbook (radar mensal, fluxo de edital novo, `catalog:check`, script do dono), ADR-004 com nota de "estendido pelo ADR-015", `CHANGELOG.md`.
+- **Documentação** (na implementação): glossário (termos de § 5.2), doc 03 (blocos, tabelas, carga inicial, decisões de modelagem), doc 06 (módulo `catalog`), doc 07 (pgTAP e jornada 14), runbook (radar mensal, fluxo de edital novo, `catalog:check`, script do dono), ADR-004 com nota de "estendido pelo ADR-015", `CHANGELOG.md`.
 
 **Fora (fica para depois):**
 - Mapa do programa por cargo-alvo, prioridade com fatias, alvos e onboarding (SPEC-009).
@@ -53,7 +53,7 @@ Trocar a lista de 14 editais de analista escolhidos pelo dono por um **catálogo
 - Matriz assunto × cargo na página de catálogo (o detalhe mostra o resumo do programa; a matriz por alvo é do mapa, SPEC-009).
 
 ## 4. Critérios de aceite
-Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `result_published`), cargo `trt3__analyst_it` com matriz própria; próxima edição `trt3_2` (`expected`, sem banca, sem ano) com o cargo `trt3_2__analyst_it` de base `previous_notice` → `trt3__analyst_it` (se a P-1 for aceita).
+Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `result_published`), cargo `trt3__analyst_it` com matriz própria; próxima edição `trt3_2` (`expected`, sem banca, sem ano) com o cargo `trt3_2__analyst_it` de base `previous_notice` → `trt3__analyst_it` (P-1 = sim).
 
 ### 4.1 Regras de domínio e do catálogo
 | # | Dado / Quando / Então | Teste |
@@ -83,17 +83,17 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 ### 4.4 Mapa atual durante a expansão
 | # | Dado / Quando / Então | Teste |
 |---|---|---|
-| CA-14 | Dado o banco local com o lote 0 e mais um concurso de lote 1 (fixture, sem linhas em `incidences`), quando o mapa do edital, a tabela de pesos e a seleção do concurso-alvo (SPEC-005) são lidos, então mostram exatamente os 14 concursos de hoje, com as mesmas prioridades (os CA-1 e CA-15 da SPEC-004 e os CA-1, CA-16 e CA-20 da SPEC-005 seguem passando); o concurso novo não aparece em nenhum deles. | integração + E2E (jornadas 8 e 9, sem alteração) |
+| CA-14 | Dado o banco local com o lote 0 e mais um concurso de lote 1 (fixture, sem linhas em `incidences`), sem banca e sem ano, quando o mapa do edital, a tabela de pesos, a seleção do concurso-alvo (SPEC-005) e o catálogo de referência das questões (`readReferenceCatalog`) são lidos, então mostram exatamente os 14 concursos de hoje, com as mesmas prioridades (os CA-1 e CA-15 da SPEC-004 e os CA-1, CA-16 e CA-20 da SPEC-005 seguem passando); o concurso novo não aparece em nenhum deles. | integração + E2E (jornadas 8 e 9, sem alteração) |
 
 ### 4.5 Página de catálogo
 | # | Dado / Quando / Então | Teste |
 |---|---|---|
-| CA-15 | Dado o usuário logado, quando aciona "Catálogo" na barra lateral (ícone `Landmark`), então chega em `/catalog`, o item fica com `aria-current="page"`, o `h1` é "Catálogo" com o resumo "N tribunais · M concursos · K cargos" à direita (ADR-013), e os tribunais aparecem agrupados por ramo (`h2` por ramo), cada um com sigla, nome, UF da sede, a situação do concurso mais recente (etiqueta com ícone e texto) e o número de cargos. | E2E (jornada 12) + componente |
-| CA-16 | Dado um tribunal sem concurso no catálogo, então ele aparece no grupo do ramo com a etiqueta "Sem edital de TI conhecido" e "Conferido em dd/mm/aaaa"; no detalhe, o texto "Não encontramos edital de TI deste tribunal até dd/mm/aaaa." | componente + E2E (jornada 12) |
-| CA-17 | Dado os filtros "Ramo", "UF", "Nível" e "Situação", quando escolho e aplico (com e sem JavaScript; estado na URL, como no mapa da SPEC-004), então a lista segue o CA-4; sem resultado, aparece o estado vazio "Nenhum tribunal com esses filtros." com "Limpar filtros". | E2E (jornada 12) + componente |
-| CA-18 | Dado `/catalog/trt3`, então o `h1` é o nome do tribunal, com esfera, ramo, região, sede e UFs; os concursos aparecem do mais novo para o mais antigo, cada um com ano (ou "Ano a definir"), banca (ou "Banca a definir"), situação, "Edital" (link externo, `rel="noopener noreferrer"`, ícone e texto "abre em nova aba") quando houver, "Fonte" e "Conferido em dd/mm/aaaa"; e a tabela de cargos com título do edital, nível, especialidade, remuneração ("R$ 13.994,78 (edital de 2022)" ou "—"), data e turno da prova (ou "A definir") e o programa ("Edital próprio: 21 assuntos cobrados", "Programa do edital de 2022" ou "Programa não lido"). `/catalog/inexistente` responde 404 em português. | E2E (jornada 12) + componente |
+| CA-15 | Dado o usuário logado, quando aciona "Catálogo" na barra lateral (ícone `Landmark`), então chega em `/catalog`, o item fica com `aria-current="page"`, o `h1` é "Catálogo" com o resumo "N tribunais · M concursos · K cargos" à direita (ADR-013), e os tribunais aparecem agrupados por ramo (`h2` por ramo), cada um com sigla, nome, UF da sede, a situação do concurso mais recente (etiqueta com ícone e texto) e o número de cargos. | E2E (jornada 14) + componente |
+| CA-16 | Dado um tribunal sem concurso no catálogo, então ele aparece no grupo do ramo com a etiqueta "Sem edital de TI conhecido" e "Conferido em dd/mm/aaaa"; no detalhe, o texto "Não encontramos edital de TI deste tribunal até dd/mm/aaaa." | componente + E2E (jornada 14) |
+| CA-17 | Dado os filtros "Ramo", "UF", "Nível" e "Situação", quando escolho e aplico (com e sem JavaScript; estado na URL, como no mapa da SPEC-004), então a lista segue o CA-4; sem resultado, aparece o estado vazio "Nenhum tribunal com esses filtros." com "Limpar filtros". | E2E (jornada 14) + componente |
+| CA-18 | Dado `/catalog/trt3`, então o `h1` é o nome do tribunal, com esfera, ramo, região, sede e UFs; os concursos aparecem do mais novo para o mais antigo, cada um com ano (ou "Ano a definir"), banca (ou "Banca a definir"), situação, "Edital" (link externo, `rel="noopener noreferrer"`, ícone e texto "abre em nova aba") quando houver, "Fonte" e "Conferido em dd/mm/aaaa"; e a tabela de cargos com título do edital, nível, especialidade, remuneração ("R$ 13.994,78 (edital de 2022)" ou "—"), data e turno da prova (ou "A definir") e o programa ("Edital próprio: 21 assuntos cobrados", "Programa do edital de 2022" ou "Programa não lido"). `/catalog/inexistente` responde 404 em português. | E2E (jornada 14) + componente |
 | CA-19 | Dado falha ao carregar, então `/catalog` e o detalhe mostram "Não foi possível carregar o catálogo. Tente de novo em instantes." com "Tentar de novo", sem detalhe técnico; dado o banco sem tribunais (seed não carregado), o estado vazio "O catálogo ainda não foi carregado." | componente |
-| CA-20 | Dado `/catalog` e o detalhe nos temas claro e escuro, em 360 px e só com teclado, então o axe não acha violação séria nem crítica, não há rolagem horizontal (a tabela de cargos vira lista de definição em telas estreitas), alvos têm 44 × 44 px, filtros e links são alcançáveis em ordem lógica com foco visível, e as etiquetas de situação têm ícone e texto. | E2E (jornada 12) |
+| CA-20 | Dado `/catalog` e o detalhe nos temas claro e escuro, em 360 px e só com teclado, então o axe não acha violação séria nem crítica, não há rolagem horizontal (a tabela de cargos vira lista de definição em telas estreitas), alvos têm 44 × 44 px, filtros e links são alcançáveis em ordem lógica com foco visível, e as etiquetas de situação têm ícone e texto. | E2E (jornada 14) |
 | CA-21 | Dado o catálogo com pelo menos um cargo de técnico, então o painel de marca do login (a partir de 1024 px) mostra "Técnico e Analista Judiciário · Tecnologia da Informação"; o CA-42 da SPEC-005 passa com o texto novo. | componente + E2E (jornada 1) |
 
 ### 4.6 Scripts e lotes
@@ -127,13 +127,14 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 | módulo | `src/modules/catalog/index.ts` | Criar | `getCatalog`, `getCourtDetail`, `parseCatalogQuery`, componentes |
 | data | `src/modules/topics/data/exam-catalog.ts`, `topics-repository.ts` (+ testes) | Alterar | Só concursos com linhas em `incidences` (CA-14) |
 | data | `src/modules/settings/data/settings-repository.ts` (+ teste) | Alterar | `readActiveExamOptions` com o mesmo recorte (CA-14) |
+| data | `src/modules/questions/data/reference-catalog.ts` (+ teste) | Alterar | `readReferenceCatalog` com o mesmo recorte (CA-14); `court` e `year` passam a anuláveis nos tipos |
 | app | `src/app/(app)/catalog/page.tsx`, `catalog/[courtId]/page.tsx` (+ testes) | Criar | Rotas (CA-15 a CA-19) |
 | app | `src/app/(app)/navigation.tsx` | Alterar | Item "Catálogo" (`Landmark`) depois de "Mapa do edital" |
 | app | `src/app/(public)/login/page.tsx` | Alterar | Linha de marca (CA-21, P-4) |
 | dados | `data/catalog/exam_boards.json`, `rubrics.json`, `courts.json`, `positions.json`, `exams/<id>.json`; `data/taxonomy/topics.json`; `data/catalog/legacy/target-weights.json` (transitório) | Criar | § 5.3 |
-| dados | `data/seed/court_it_taxonomy_v0.2.json` | Remover | Substituído; continua no histórico |
+| dados | `data/seed/court_it_taxonomy_v0.3.json` | Remover | Substituído; continua no histórico |
 | scripts | `scripts/catalog/catalog-schema.ts`, `load-catalog.ts`, `validate-catalog.ts` (+ `catalog.test.ts` e fixtures em `scripts/catalog/fixtures/`) | Criar | Esquema Zod, leitura, regras entre arquivos (CA-6, CA-7) |
-| scripts | `scripts/generate-seed.ts` (+ `.test.ts`); `scripts/generate_seed.py` | Criar; Remover | Gerador (CA-8, CA-9); `npm run seed:generate` |
+| scripts | `scripts/generate-seed.ts` (+ `.test.ts`); `scripts/generate_seed.py` | Criar (o teste já existe e é reescrito); Remover | Gerador (CA-8, CA-9); `npm run seed:generate` |
 | scripts | `scripts/catalog-check.ts` (+ teste) | Criar | `npm run catalog:check` (CA-24) |
 | scripts | `scripts/owner-targets.ts` (+ `.test.ts`, `.int.test.ts`) | Criar | `npm run owner:targets` (CA-22, CA-23) |
 | scripts | `scripts/public-tables.ts` (+ teste) | Alterar | Tabelas novas nas listas de referência e pessoal (SPEC-007) |
@@ -144,7 +145,7 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 | testes | `supabase/tests/catalog.test.sql` | Criar | CA-8 a CA-13 |
 | testes | `supabase/tests/rls.test.sql`, `schema_constraints.test.sql` | Alterar | Listas de tabelas; enums novos; formato do seed |
 | testes | `tests/factories/seed-topic-map.ts`, `src/modules/topics/domain/priority-seed.test.ts`, `enums-sync.test.ts` | Alterar | Ler o JSON novo (e o arquivo transitório de pesos) sem mudar os números esperados |
-| testes | `tests/e2e/journey-12-catalog.spec.ts`, `tests/e2e/pages/CatalogPage.ts` | Criar | Jornada 12 |
+| testes | `tests/e2e/journey-14-catalog.spec.ts`, `tests/e2e/pages/CatalogPage.ts` | Criar | Jornada 14 (a 12 é do tutor de erros, e a 13 está reservada ao onboarding, SPEC-009) |
 | design | `design/components.css`, doc 05 | Alterar | `gb-catalog-list`, `gb-court-card`, `gb-position-table` (com variante em lista de definição para telas estreitas), etiquetas de situação, antes do código |
 | banco (fase C) | `supabase/migrations/<timestamp>_contract_legacy_exams.sql` | Criar (PR separado) | CA-27 |
 | docs | ver § 3 | Alterar | |
@@ -295,7 +296,7 @@ export function buildOwnerTargetsSql(file: OwnerTargetsFile): string;
 **Termos novos (glossário, antes do código):** os da análise § 3.4 (tribunal, esfera, ramo, região judiciária, sede, cargo, nível, especialidade, cargo no concurso, situação do concurso, sem edital de TI conhecido, base da incidência, alvo, peso relativo, inscrito, data estimada da prova) e os dos ADRs 015 e 016 (macrorregião `macro_region`, família da especialidade `specialty_family`, turno da prova `exam_shift`, título do cargo no edital `notice_title`); mais: abrangência nacional = `national`; UFs abrangidas = `states`; revisão do catálogo = `revision`; data de conferência = `verified_at`; programa não lido = *not read*; catálogo = `catalog`.
 
 ### 5.3 Banco
-**Migração nova:** `supabase/migrations/<timestamp>_catalog_expansion.sql` (timestamp maior que o da SPEC-007).
+**Migração nova:** `supabase/migrations/<timestamp>_catalog_expansion.sql` (timestamp maior que `20261221000000`, a última do repositório).
 
 ```sql
 -- Catalog of courts, exams and positions with per-position incidence; user targets (SPEC-008, ADR-015, ADR-016). Expansion only.
@@ -429,7 +430,7 @@ comment on table user_targets is
 - **Compatível com o código em produção:** só acrescenta tabelas e colunas e tira `not null` de colunas que o código atual lê nas 14 linhas existentes, que continuam preenchidas. O código atual lê **todos** os concursos (`selectExams`, `readActiveExamOptions`), então qualquer linha nova em `exams` apareceria no mapa e nos pesos. Por isso a ordem de § 5.6: no primeiro `db:push`, o seed traz só os 14 concursos remodelados (e cargos de técnico deles, que o código atual não lê); as "próximas edições" da P-1 e os lotes 1 a 4 só são aplicados **depois** do merge do código com o recorte do CA-14.
 - **Seed (gerado):** `exam_boards`, `rubrics`, `courts`, `positions`, `topics`, `subtopics`, `exams` (colunas novas para todos; colunas antigas e `target_weight` só para os 14), `exam_courts`, `exam_positions`, `position_incidences` e, durante a expansão, `incidences` (cópia da matriz do cargo de analista de cada um dos 14). Tudo com `on conflict … do update` e sem `delete`.
 - **Remoções:** o seed nunca apaga. Concurso errado é corrigido (situação, fonte); se uma linha precisar mesmo sair, o administrador escreve uma migração explícita, ciente de que `user_targets` cai em cascata (ADR-011) e de que precisa avisar os usuários afetados.
-- **Pesos antigos durante a expansão:** `data/catalog/legacy/target-weights.json` guarda só os 14 valores de `meta.target_weights` que já estão públicos na v0.2, para o gerador continuar preenchendo `exams.target_weight` até a contração da SPEC-009. Nenhum valor pessoal novo entra no repositório (R-2). O arquivo sai na fase C.
+- **Pesos antigos durante a expansão:** `data/catalog/legacy/target-weights.json` guarda só os 14 valores de `meta.target_weights` que já estão públicos na v0.3, para o gerador continuar preenchendo `exams.target_weight` até a contração da SPEC-009. Nenhum valor pessoal novo entra no repositório (R-2). O arquivo sai na fase C.
 - **Índices:** chaves primárias e `unique` atendem as leituras por concurso e por cargo; `idx_exam_courts_court` atende o detalhe do tribunal; `idx_position_incidences_topic` atende o mapa por assunto (SPEC-009); `idx_exam_positions_position` atende a busca da base da incidência. `user_targets` lê por `user_id` (prefixo da chave primária).
 - **Visões:** nenhuma muda nesta fase. `v_topic_priority` sai na fase C.
 - **Fase C (`<timestamp>_contract_legacy_exams.sql`, PR separado, depois da SPEC-009 em produção e coordenado com a contração dela):** `drop view v_topic_priority`; `drop table incidences`; `alter table exams drop column court, drop column position, drop column duration_min, drop column objective, drop column essay, drop column rubric_id`; `alter column status set not null`, `source_url set not null`, `verified_at set not null`; as restrições `check` perdem o `status is null or`. `exams.target_weight` sai na contração da SPEC-009; como `v_topic_priority` depende dessa coluna, a contração da SPEC-009 vai na mesma migração da fase C ou depois dela, nunca antes. Recomendação: uma única migração de contração no PR de fechamento da SPEC-009, cobrindo as duas specs.
@@ -464,10 +465,10 @@ comment on table user_targets is
 
 ### 5.5 Lote 0 e lotes de pesquisa
 **Lote 0 (dentro desta spec):**
-1. Para cada um dos 14 editais: tribunal em `courts.json` (com `verified_at`), concurso em `exams/<id>.json` com o mesmo `id`, situação atual conferida na fonte, `notice_url`, `source_url`, `verified_at`, e o cargo de analista com o título literal (de `exams.position`), especialidade (as notas da v0.2 registram as escolhas), data da prova e remuneração **quando estiverem no edital lido**, formato da prova (de `objective`, `essay`, `rubric`) e a matriz de `incidence` copiada da v0.2 (`own_notice`).
+1. Para cada um dos 14 editais: tribunal em `courts.json` (com `verified_at`), concurso em `exams/<id>.json` com o mesmo `id`, situação atual conferida na fonte, `notice_url`, `source_url`, `verified_at`, e o cargo de analista com o título literal (de `exams.position`), especialidade (as notas da v0.3 registram as escolhas), data da prova e remuneração **quando estiverem no edital lido**, formato da prova (de `objective`, `essay`, `rubric`) e a matriz de `incidence` copiada da v0.3 (`own_notice`).
 2. **Técnico de TI:** só quando o edital for relido e trouxer o cargo; o programa é lido no PDF e mapeado nos assuntos, com `source_note` citando a página. Sem releitura, o técnico não entra (nem como "programa não lido"). Se um programa de técnico exigir assunto novo, ele entra pelo fluxo do ADR-016 § 4.
-3. **Próxima edição** de cada um dos 14 tribunais, conforme a P-1: concurso `expected` (ou a situação real, se houver ato oficial), cargo de analista com `incidence_basis` no cargo do lote 0, `source_url` da página de concursos do tribunal ou da notícia que embasa a situação.
-4. As notas da v0.2 vão para o `notes` de cada concurso.
+3. **Próxima edição** de cada um dos 14 tribunais (P-1 = sim): concurso `expected` (ou a situação real, se houver ato oficial), cargo de analista com `incidence_basis` no cargo do lote 0, `source_url` da página de concursos do tribunal ou da notícia que embasa a situação.
+4. As notas da v0.3 vão para o `notes` de cada concurso.
 
 **Critério de pronto de cada lote (1 a 4)** — ADR-015 § 2, checklist no PR (CA-25):
 | Item | Como se confere |
@@ -498,7 +499,7 @@ Lotes: 1 — concursos `authorized` ou `board_defined` com prova prevista em 202
 | Componente | `CatalogView`, `CatalogFilters`, `CourtDetailView`, `ExamStatusTag`, páginas, linha de marca do login | CA-15 a CA-19, CA-21 |
 | Integração | Gerador + `db reset` (idempotência, contagens); `catalog-repository`; recorte dos leitores do mapa e das configurações com um concurso novo; script do dono no banco local | CA-8, CA-9, CA-14, CA-23 |
 | pgTAP | `catalog.test.sql` (estrutura, `check`, seed, sem cadeia), `rls.test.sql` (listas e catálogo da SPEC-007), `schema_constraints.test.sql` (enums) | CA-8 a CA-13, CA-27 |
-| E2E | **Jornada 12 (nova)**: catálogo, filtros com e sem JavaScript, tribunal sem edital, detalhe com cargos e links, 404, teclado, axe nos dois temas, 360 px; **jornadas 8 e 9** sem alteração (prova do CA-14); **jornada 1** com a linha de marca | CA-14 a CA-18, CA-20, CA-21 |
+| E2E | **Jornada 14 (nova)**: catálogo, filtros com e sem JavaScript, tribunal sem edital, detalhe com cargos e links, 404, teclado, axe nos dois temas, 360 px; **jornadas 8 e 9** sem alteração (prova do CA-14); **jornada 1** com a linha de marca | CA-14 a CA-18, CA-20, CA-21 |
 | Manual | Implantação e checklist de lote | CA-25, CA-26 |
 
 Casos-limite: prova no próprio dia (`isExamOver` falso) e no dia anterior; `verified_at` com 90 e 91 dias; concurso `expected` sem ano e sem banca; concurso unificado com vários tribunais (aparece em cada um); tribunal nacional no filtro por UF; base de incidência em cadeia; matriz com um assunto a menos; todos os pesos 0 no script do dono; usuário B não recebe alvo pelo script de A (CA-23) e não lê `user_targets` de A (CA-13).
@@ -507,8 +508,9 @@ Casos-limite: prova no próprio dia (`isExamOver` falso) e no dia anterior; `ver
 **Riscos**
 - **Trabalho de pesquisa** (R-11): lotes com critério de pronto; o produto funciona com catálogo parcial.
 - **Catálogo envelhece** (R-8): `verified_at`, `catalog:check`, radar mensal no runbook.
-- **Os 14 editais atuais já tiveram prova:** com a regra "prova realizada sai da prioridade" (ADR-015 § 5), o perfil do dono mapeado para esses cargos não geraria prioridade nenhuma. Por isso a P-1 propõe a "próxima edição" de cada tribunal, com o programa do edital anterior declarado. Sem ela, o script do dono e o onboarding de qualquer usuário só teriam alvos com edital em andamento.
+- **Os 14 editais atuais já tiveram prova:** com a regra "prova realizada sai da prioridade" (ADR-015 § 5), o perfil do dono mapeado para esses cargos não geraria prioridade nenhuma. Por isso a P-1 (aceita) traz a "próxima edição" de cada tribunal, com o programa do edital anterior declarado. Sem ela, o script do dono e o onboarding de qualquer usuário só teriam alvos com edital em andamento.
 - **Recorte dos leitores antigos por `incidences`:** é transitório e sai na SPEC-009; se a SPEC-009 atrasar, os lotes 1 a 4 ficam invisíveis no mapa (só no catálogo), o que é o comportamento desejado.
+- **Data da prova em dois lugares até a SPEC-009:** a reta final da revisão (SPEC-019) lê `settings.target_exam_date`, ligada ao concurso-alvo antigo; `user_targets.estimated_exam_date` nasce aqui sem consumidor. A SPEC-009, escrita antes da SPEC-019, não prevê a troca nem a saída dessa coluna na contração: precisa ser revista antes de aprovada.
 - **Pesos antigos ainda versionados** até a contração (arquivo transitório): os valores já são públicos; nenhum valor novo entra.
 - **Aproximação do perfil do dono na escala 0 a 10** (ADR-015 § 6): o `--dry-run` mostra as fatias antes de gravar.
 - **Script do dono grava em produção pela conexão do banco:** os mesmos guardas do `db:push` (senha só na sessão, confirmação do projeto) e `set local role authenticated` para a RLS valer.
@@ -526,16 +528,18 @@ Casos-limite: prova no próprio dia (`isExamOver` falso) e no dia anterior; `ver
 | # | Pergunta | Recomendação | Resposta |
 |---|---|---|---|
 | **Q-9** (bloqueante; análise § 5) | Concurso previsto sem edital novo: qual incidência usar? | (a) a do último edital de TI do mesmo tribunal e cargo, marcada "programa do edital anterior"; senão (b), sem incidência e com aviso (ADR-016 § 2). || (a) + (b) (dono, 2026-12-03) |
-| Q-10 (análise § 5) | Abrangência além dos tribunais. | (a) só tribunais, inclusive STF e os TJMs de MG, SP e RS. | |
-| Q-11 (análise § 5) | Ordem dos lotes. | 0 → 1 (autorizados ou com banca em 2026–2027) → 2 (TRTs e TRFs) → 3 (Eleitoral) → 4 (superiores, TJDFT, TJs, TJMs). | |
-| Q-22 (análise § 5) | Remuneração: do edital ou atualizada? | (a) só a do edital, com o ano. | |
-| **P-1** (bloqueante) | Registrar no lote 0 a **próxima edição** de cada um dos 14 tribunais (`expected`, sem banca, ano anulável, programa do edital anterior) para servir de alvo? Os 14 editais atuais já tiveram prova e, pela regra do ADR-015 § 5, sairiam da prioridade. | **Sim.** A fonte é a página de concursos do tribunal (ou notícia); a incidência é a do edital anterior, declarada. Sem isso, o perfil do dono não gera prioridade. O ADR-015 § 6 fala em mapear para "o cargo correspondente do lote 0"; com a resposta "sim", o mapeamento é para o cargo da próxima edição. | |
+| Q-10 (análise § 5) | Abrangência além dos tribunais. | (a) só tribunais, inclusive STF e os TJMs de MG, SP e RS. | (a), pela aceitação do ADR-015 § 1 (dono, 2026-12-28) |
+| Q-11 (análise § 5) | Ordem dos lotes. | 0 → 1 (autorizados ou com banca em 2026–2027) → 2 (TRTs e TRFs) → 3 (Eleitoral) → 4 (superiores, TJDFT, TJs, TJMs). | Essa ordem, pela aceitação do ADR-015 § 2 (dono, 2026-12-28) |
+| Q-22 (análise § 5) | Remuneração: do edital ou atualizada? | (a) só a do edital, com o ano. | (a), pela aceitação do ADR-015 § 1 (dono, 2026-12-28) |
+| **P-1** (bloqueante) | Registrar no lote 0 a **próxima edição** de cada um dos 14 tribunais (`expected`, sem banca, ano anulável, programa do edital anterior) para servir de alvo? Os 14 editais atuais já tiveram prova e, pela regra do ADR-015 § 5, sairiam da prioridade. | **Sim.** A fonte é a página de concursos do tribunal (ou notícia); a incidência é a do edital anterior, declarada. Sem isso, o perfil do dono não gera prioridade. O ADR-015 § 6 fala em mapear para "o cargo correspondente do lote 0"; com a resposta "sim", o mapeamento é para o cargo da próxima edição. | **Sim** (dono, 2026-12-28) |
 | P-2 | Na escala 0 a 10 do ADR-015, aceita a aproximação do seu perfil (10, 6, 5, 2 e 1)? | Responder na Q-6 (SPEC-009). Esta spec só grava o que o arquivo local disser. || Sim, respondida na Q-6 (dono, 2026-12-03) |
-| P-3 | Gerador em TypeScript no lugar do `generate_seed.py`? | **Sim**, um esquema Zod para validar, gerar e testar no CI. Requer uma nota no ADR-004 (ou no ADR-015) trocando o nome do script. | |
-| P-4 | Linha de marca do login com "Técnico e Analista" já nesta spec (se o lote 0 tiver algum técnico relido) ou só quando houver técnico no catálogo? | **Quando houver técnico no catálogo**, para não anunciar o que ainda não existe. | |
+| P-3 | Gerador em TypeScript no lugar do `generate_seed.py`? | **Sim**, um esquema Zod para validar, gerar e testar no CI. Requer uma nota no ADR-004 (ou no ADR-015) trocando o nome do script. | **Sim** (dono, 2026-12-28) |
+| P-4 | Linha de marca do login com "Técnico e Analista" já nesta spec (se o lote 0 tiver algum técnico relido) ou só quando houver técnico no catálogo? | **Quando houver técnico no catálogo**, para não anunciar o que ainda não existe. | **Quando houver técnico no catálogo** (dono, 2026-12-28) |
 
 ## 9. Histórico
 | Data | Mudança |
 |---|---|
 | 2026-12-03 | Criação, a partir da análise da nova visão e dos ADRs 015 e 016 (propostos). |
 | 2026-12-03 | Referências à SPEC-007 ajustadas depois da divisão dela (estrutura na SPEC-007, cadastro na SPEC-015): teste de catálogo agora é o CA-3 de lá; o CAPTCHA no login passa a ser da SPEC-015. |
+| 2026-12-28 | Dono responde a P-1 (sim) e aceita os ADRs 015 e 016, o que também responde Q-10, Q-11 e Q-22. Spec conferida contra o código entregue depois de 2026-12-03: taxonomia v0.3 (`court_only`, `recency_window_years` e quem lê o arquivo); jornada E2E passa de 12 a 14; `readReferenceCatalog` entra no recorte do CA-14; risco da data da prova da SPEC-019 registrado. |
+| 2026-12-28 | Dono aceita as recomendações da P-3 (gerador em TypeScript) e da P-4 (linha do login só com técnico no catálogo) e aprova a spec. |
