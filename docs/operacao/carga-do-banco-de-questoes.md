@@ -11,10 +11,21 @@ Como levar as provas oficiais da pasta local (`data/question-bank/`, fora do Git
    ```
 
 ## 2. Preparar cada prova
+### Preparar a prova com a skill
+No Claude Code, peça à skill `exam-extractor` para **conferir** (fonte oficial e gabarito) ou **classificar** (assuntos) uma prova ainda não carregada, informando o `id` (SPEC-016). Ela edita só o arquivo da pasta do banco, guarda a cópia anterior em `work/<id>/`, roda `bank:compare` e o `--check` e entrega um relatório. A conferência de fidelidade precisa do ambiente Python de `tools/question-bank/README.md`. O que a skill resolve está nos itens abaixo; a decisão final é sua.
+
+### Regras do arquivo
 - **Fonte oficial:** em `sources`, o item `caderno` precisa de um link `https` do domínio da banca ou do órgão (ADR-018). Prova sem esse link fica bloqueada. Antes de trocar um link de agregador pelo oficial, confira o texto das questões contra o PDF oficial.
 - **Classificação:** toda questão precisa de 1 a 3 itens em `topics` (`topic_id`, `subtopic` ou `null`, `confidence`), inclusive as de conhecimentos gerais e as que dependem de figura, que depois são puladas. Use só ids e subtópicos de `data/seed/court_it_taxonomy_v0.3.json`.
 - **Conferência:** o que não foi possível ler ou decidir vai em `needs_manual_check`, que bloqueia a carga até ser resolvido.
 - **Desatualizadas:** revise as candidatas de relevância alta (`npm run bank:audit-outdated -- --bank data/question-bank`) e preencha `outdated` **antes** da primeira carga; depois dela ainda não há como marcar.
+
+### Arrumar a pasta do banco (uma vez)
+Faça antes uma cópia da pasta: ela não está no Git. Depois:
+1. Mova `tools/config/` para `config/` e troque nos configs os caminhos `/home/claude/…` por caminhos relativos à pasta do banco (os scripts recusam caminho absoluto).
+2. Crie `sources/<id>/` (PDFs oficiais) e `work/`.
+3. Mova `papers/trt4-2022-tecnico-administrativa.json` para `excluded/`, que nenhum script lê.
+4. Apague `tools/`, `schema/`, `questions.jsonl`, `stimuli.jsonl` e `index.json`, e atualize o `README.md` da pasta, que ainda manda importar o `questions.jsonl`. Antes de apagar `tools/`, confirme que os scripts de `tools/question-bank/` produzem o mesmo resultado numa prova.
 
 ## 3. Conferir e carregar no local
 ```bash

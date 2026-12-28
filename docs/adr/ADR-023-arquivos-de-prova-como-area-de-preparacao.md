@@ -1,6 +1,6 @@
 # ADR-023 — Arquivos de prova como área de preparação, com o esquema Zod como fonte
 
-**Status:** aceito · **Data:** 2026-11-30 · **Origem:** [SPEC-016](../specs/SPEC-016-extracao-e-importacao-de-arquivos-de-prova.md)
+**Status:** aceito · **Data:** 2026-11-30 · **Origem:** [SPEC-016](../specs/SPEC-016-extracao-e-importacao-de-arquivos-de-prova.md) · **Substituído em parte por:** [ADR-028](ADR-028-extracao-de-provas-so-no-claude-code-validada-pelo-zod.md)
 
 ## Contexto
 Existem hoje duas representações de uma prova:

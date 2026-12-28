@@ -373,11 +373,24 @@ describe('practice reader', () => {
   });
 
   it('proposes the ways out when the filter is empty', async () => {
-    const view = await practice({ topic: 'banco_dados', board: 'cebraspe' });
+    // A real board may have questions of this topic when the local database holds loaded papers.
+    const board = {
+      id: 'fictitious_board',
+      name: 'Banca Fictícia',
+      default_format: 'multiple_choice' as const,
+    };
+    const { error } = await admin.from('exam_boards').upsert(board);
+    if (error) throw error;
+    try {
+      const view = await practice({ topic: 'banco_dados', board: board.id });
 
-    expect(view.question).toBeNull();
-    expect(view.counts.inFilter).toBe(0);
-    expect(view.emptyState.widenToOtherAgenciesHref).toContain('layer=all_agencies');
+      expect(view.question).toBeNull();
+      expect(view.counts.inFilter).toBe(0);
+      expect(view.emptyState.widenToOtherAgenciesHref).toContain('layer=all_agencies');
+    } finally {
+      const removed = await admin.from('exam_boards').delete().eq('id', board.id);
+      if (removed.error) console.warn('Fictitious board left behind', removed.error);
+    }
   });
 
   it('ignores an unknown topic with a notice and asks for a topic', async () => {

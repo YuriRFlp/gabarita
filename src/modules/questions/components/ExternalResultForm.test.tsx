@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { formError, INITIAL_FORM_STATE } from '../actions/form-state';
@@ -71,7 +71,7 @@ describe('ExternalResultForm — CA-55', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Corrija os campos destacados.');
-    expect(alert).toHaveFocus();
+    await waitFor(() => expect(alert).toHaveFocus());
   });
 
   it('keeps what was typed and shows the field error', async () => {

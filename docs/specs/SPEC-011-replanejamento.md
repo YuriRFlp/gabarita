@@ -1,6 +1,6 @@
 # SPEC-011 — Replanejamento
 
-**Status:** rascunho · **Criada:** 2026-12-03 · **Atualizada:** 2026-12-03
+**Status:** rascunho · **Criada:** 2026-12-03 · **Atualizada:** 2026-12-28
 **Módulo:** `src/modules/planner` (o mesmo da SPEC-010; regras desta spec em `src/modules/planner/domain/replanning/`), `src/shared/ui`, `design/` · **ADRs relacionados:** ADR-003, ADR-006, ADR-007, ADR-014 (RLS de dono e FK para `auth.users`), ADR-015 (pesos relativos; edital vem do catálogo), ADR-019 (prática externa agregada)
 
 ## 1. Objetivo
@@ -130,7 +130,7 @@ Recuperados: 210 min. **Liberados:** aberturas de `portugues`, `governanca_ti` e
 
 #### 4.5.2 Cenário 2: dois dias perdidos a 5 dias da prova
 **Entrada.**
-- Fixture F com T1 publicado e inscrito, prova em **2027-02-05 (sexta)**, peso 6 (fatia 600 → reta final desde 22/01); T2 sem data. Hoje **2027-01-31 (domingo)**.
+- Fixture F com T1 publicado e inscrito, prova em **2027-02-05 (sexta)**, peso 6 (fatia 600 → reta final desde 08/01); T2 sem data. Hoje **2027-01-31 (domingo)**.
 - Não cumpridos, sem visita nesses dias:
   - 29/01: `seg_infra` lote (30, cl. 2), `banco_dados` manutenção (30, cl. 4), `legislacao_tribunal` teoria completa + 10 (60, cl. 1);
   - 30/01: `portugues` lote (30, cl. 2), `eng_software` manutenção (30, cl. 4), `redes` manutenção (30, cl. 4), `governanca_ti` lote (30, cl. 2).
@@ -543,7 +543,7 @@ Migração `supabase/migrations/<timestamp>_replanning.sql`, aditiva, depois da 
   7. "Peso do TRT-3: 6 → 10. Ele passa a ter 71,4% do seu plano."
   8. "O edital do TRT-3 foi publicado: prova em 5/2/2027, daqui a 60 dias. Nenhuma revisão será marcada para depois da prova."
   9. "Seu acerto em Banco de dados e SQL caiu de 80% para 65% nas últimas 20 questões. O assunto voltou para estudo: teoria e 10 questões na quarta, 9/12."
-  10. "Faltam 14 dias para a prova do TRT-3: começou a reta final. Nenhum assunto novo será aberto, e as revisões podem ocupar até 60% do dia."
+  10. "Faltam 28 dias para a prova do TRT-3: começou a reta final. Nenhum assunto novo será aberto, e as revisões podem ocupar até 60% do dia."
   11. "Você trocou Analista por Técnico no TRT-3. Arquitetura de sistemas saiu do seu programa; as revisões dele continuam na fila."
   12. "Todos os seus pesos estão em 0, então o plano foi pausado. As revisões vencidas continuam aqui."
   13. "Dia travado: mantido como estava (180 min planejados; sua disponibilidade agora é 90 min)."
@@ -590,3 +590,4 @@ Migração `supabase/migrations/<timestamp>_replanning.sql`, aditiva, depois da 
 | Data | Mudança |
 |---|---|
 | 2026-12-03 | Criação (rascunho), a partir da nova visão §§ 2, 5 e 6, do relatório da TEC § 8, da SPEC-010 e da SPEC-013 (S-1, S-3, sacrifício, modo recuperação) |
+| 2026-12-28 | Reta final de 28 dias no lugar de 14 (SPEC-019 Q9), na fixture e no texto de exemplo. |

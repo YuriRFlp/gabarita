@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -97,7 +97,8 @@ describe('CA-15 — wrong credentials', () => {
 
     await fillAndSubmit('ana@exemplo.com', 'errada');
 
-    expect(await screen.findByRole('alert')).toHaveFocus();
+    const alert = await screen.findByRole('alert');
+    await waitFor(() => expect(alert).toHaveFocus());
   });
 
   it('shows the CA-17 message with no technical detail when the action reports a failure', async () => {

@@ -37,6 +37,7 @@
     "check:prod": "node scripts/check-production.ts",
     "bank:audit-outdated": "node scripts/audit-outdated.ts",
     "bank:migrate-schema": "node scripts/question-bank/migrate-schema.ts",
+    "bank:compare": "node scripts/question-bank/compare.ts",
     "questions:load": "node scripts/question-bank/load.ts"
   },
   "dependencies": {

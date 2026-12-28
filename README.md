@@ -10,7 +10,7 @@ O princípio central: em concurso, o que conta é **o quanto você lembra na hor
 
 ## Estado atual
 
-Fundação da aplicação concluída ([SPEC-001](docs/specs/SPEC-001-fundacao-da-aplicacao.md)); implantação concluída ([SPEC-002](docs/specs/SPEC-002-implantacao.md), runbooks em `docs/operacao/`); primeiro módulo do MVP, o Mapa do edital, implementado ([SPEC-004](docs/specs/SPEC-004-mapa-do-edital.md)); próximos passos: demais módulos.
+Fundação da aplicação concluída ([SPEC-001](docs/specs/SPEC-001-fundacao-da-aplicacao.md)); implantação concluída ([SPEC-002](docs/specs/SPEC-002-implantacao.md), runbooks em `docs/operacao/`); três módulos do MVP em uso: Mapa do edital, Banco de questões e Revisão espaçada. Próximos passos: demais módulos.
 
 | Item | Situação |
 |---|---|
@@ -24,6 +24,9 @@ Fundação da aplicação concluída ([SPEC-001](docs/specs/SPEC-001-fundacao-da
 | Banco de questões (módulo 02): prática por assunto, resultados externos, cobertura e carga por script local | ✅ SPEC-006 e SPEC-022 |
 | Revisão espaçada (módulo 03): cartões dos erros e fila diária em `/review` com FSRS | ✅ SPEC-023 |
 | Revisão no celular: app instalável (PWA) e revisão sem conexão | ✅ SPEC-021 |
+| Data da prova e reta final: aviso da fase e uma revisão garantida por cartão nas 4 semanas antes da prova | ✅ SPEC-019 |
+| Tutor de erros: explicação das questões erradas e cartões de conceito, por skill do Claude | ✅ SPEC-018 |
+| Preparação dos arquivos de prova (skill `exam-extractor` no Claude Code) | ✅ SPEC-016 |
 | Demais módulos do MVP | ⏳ próximas specs |
 
 ## Conta de demonstração
@@ -86,7 +89,7 @@ Variáveis de ambiente: `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLI
 | `npm run backup:verify -- <diretório>` | Ensaio de restauração de um backup no Supabase local |
 | `npm run check:prod` | Checagem sem credenciais contra a produção |
 
-Os comandos de implantação e backup rodam só na máquina do dono do projeto e exigem Docker. Procedimentos: [implantação](docs/operacao/implantacao.md) e [backup e restauração](docs/operacao/backup-e-restauracao.md). A URL de produção não é publicada neste repositório.
+Os comandos de implantação e backup rodam só na máquina do dono do projeto e exigem Docker. Procedimentos: [implantação](docs/operacao/implantacao.md) e [backup e restauração](docs/operacao/backup-e-restauracao.md). A URL de produção aparece neste repositório só na seção [Conta de demonstração](#conta-de-demonstração).
 
 ## Documentação
 

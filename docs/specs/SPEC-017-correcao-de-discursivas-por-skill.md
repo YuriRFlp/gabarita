@@ -1,7 +1,9 @@
 # SPEC-017 — Correção de discursivas por skill
 
-**Status:** aprovada · **Criada:** 2026-11-30 · **Atualizada:** 2026-11-30
-**Módulo:** `ai/skills/essay-grader/` (nova), `src/modules/essays` (novo, fatia mínima do módulo 6), `src/modules/ai`, `scripts/pack-skills.ts` · **ADRs relacionados:** ADR-002, ADR-005, ADR-007, ADR-021, [ADR-022](../adr/ADR-022-skills-de-estudo-no-modo-manual.md) (proposto)
+**Status:** rascunho · **Criada:** 2026-11-30 · **Atualizada:** 2026-12-28
+**Módulo:** `ai/skills/essay-grader/` (nova), `src/modules/essays` (novo, fatia mínima do módulo 6), `src/modules/ai`, `scripts/pack-skills.ts` · **ADRs relacionados:** ADR-002, ADR-007, ADR-014, ADR-021, [ADR-022](../adr/ADR-022-skills-de-estudo-no-modo-manual.md) (aceito)
+
+> **Revisar antes de implementar (2026-12-28).** A aprovação é anterior à SPEC-007 e à SPEC-018, e dois pontos não valem mais: (1) `essay_prompts` passou a ser referência só de leitura, então a aplicação não pode cadastrar tema como previsto nas §§ 3 e 5.3 (pergunta Q6, bloqueante); (2) `npm run skills:pack` e `ai/skills/` (CA-12) já foram entregues pela SPEC-018.
 
 ## 1. Objetivo
 Corrigir a discursiva do dono pela rubrica da banca, sem nota inflada, usando uma skill do Claude (aplicativo e celular) que aceita a resposta digitada ou a foto da folha manuscrita. A plataforma gera o pacote de entrada (tema, rubrica, limites de linhas, texto), valida a saída com Zod e grava a correção em `essays`, no formato que o futuro painel de evolução por critério (módulo 7) vai ler. É a primeira fatia do módulo 6 (Discursivas).
@@ -150,7 +152,7 @@ Sem tabela nova (`essays`, `essay_prompts` e `rubrics` existem). Migração `<ti
 
 ## 8. Perguntas em aberto
 
-> **Respondidas pelo dono em 2026-11-30.** Vale a recomendação em todas.
+> **Q1 a Q5 respondidas pelo dono em 2026-11-30:** vale a recomendação em todas. **Q6 em aberto** (2026-12-28).
 | # | Pergunta | Opções | Recomendação | Bloqueia? |
 |---|---|---|---|---|
 | Q1 | A transcrição de foto pela skill contradiz "OCR fora do MVP" (doc 01)? | (a) aceitar, com o texto de § 5.5 no doc 01; (b) só resposta digitada nesta spec | **(a)**: a plataforma não faz OCR nem recebe a imagem; o dono confere a transcrição | **Sim** |
@@ -158,9 +160,11 @@ Sem tabela nova (`essays`, `essay_prompts` e `rubrics` existem). Migração `<ti
 | Q3 | Qual contagem de linhas vale, a da skill ou a da plataforma? | (a) plataforma, com aviso de divergência; (b) skill | **(a)**, conforme doc 04 | Não |
 | Q4 | Discursiva com várias questões (FCC estudo de caso, AOCP 3 casos, Vunesp 6+1): uma `essays` por questão? | (a) uma por questão; (b) uma por prova | **(a)**: rubrica por questão, painel por critério continua simples | Não |
 | Q5 | Temas: cadastrar à mão aqui e importar dos arquivos de prova depois? | (a) à mão agora; (b) importar `essay` dos arquivos (STJ tem padrão de resposta) nesta spec | **(a)** agora; (b) numa emenda depois da SPEC-016 | Não |
+| Q6 | Onde fica o tema cadastrado pelo usuário, se `essay_prompts` é só de leitura (SPEC-007, ADR-014)? | (a) numa tabela pessoal nova, com RLS de dono, mantendo `essay_prompts` para temas oficiais; (b) só temas de `essay_prompts`, carregados pelo dono por script; (c) no próprio `essays`, sem reaproveitar o tema | A definir pelo `arquiteto` na revisão | **Sim** (em aberto) |
 
 ## 9. Histórico
 | Data | Mudança |
 |---|---|
 | 2026-11-30 | Criação (rascunho) pelo `arquiteto`. |
 | 2026-11-30 | Perguntas respondidas e spec aprovada pelo dono. |
+| 2026-12-28 | Registrada a divergência com a SPEC-007 (`essay_prompts` só de leitura) e aberta a Q6, bloqueante; anotado o que a SPEC-018 já entregou. Volta a `rascunho` por decisão do dono, até a Q6 ser respondida. |

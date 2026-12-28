@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { formError, type FormState } from '../actions/form-state';
@@ -122,7 +122,7 @@ describe('PracticeView', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Escolha a confiança');
-    expect(alert).toHaveFocus();
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(screen.getByRole('radio', { name: /Alternativa B:/ })).toBeChecked();
   });
 

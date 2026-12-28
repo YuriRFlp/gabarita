@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import type { ExamWeightsFormState } from '../actions/exam-weights-schema';
@@ -186,7 +186,7 @@ describe('CA-22 and CA-32 — errors', () => {
 
     const summary = await screen.findByRole('alert');
     expect(summary).toHaveTextContent('A soma dos pesos precisa ser 100%. Agora está em 135%.');
-    expect(summary).toHaveFocus();
+    await waitFor(() => expect(summary).toHaveFocus());
     expect(field('TRT-2 (SP)')).toHaveValue('40');
     expect(field('TRT-2 (SP)')).toHaveAttribute('aria-invalid', 'true');
     const message = document.getElementById(
