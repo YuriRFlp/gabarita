@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { formError, INITIAL_FORM_STATE } from '../actions/form-state';
@@ -67,6 +67,6 @@ describe('DeleteExternalResult — CA-60', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Não foi possível excluir');
-    expect(alert).toHaveFocus();
+    await waitFor(() => expect(alert).toHaveFocus());
   });
 });

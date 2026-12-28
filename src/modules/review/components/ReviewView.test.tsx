@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { CARD_ID, QUESTION_REVEALED, makeCurrent, makeReview } from '#factories/review-views';
@@ -208,7 +208,7 @@ describe('ReviewView — rating', () => {
     await user.click(screen.getByRole('button', { name: 'Bom · 3 dias' }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(message);
-    expect(alert).toHaveFocus();
+    await waitFor(() => expect(alert).toHaveFocus());
 
     const nextId = '9c3f5ea4-2b30-4d75-9fa0-2fab8c4d3e33';
     rerender(view(makeReview({ current: makeCurrent({ cardId: nextId }) }), action));

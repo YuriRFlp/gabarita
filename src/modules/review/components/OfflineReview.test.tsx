@@ -88,7 +88,7 @@ describe('OfflineReview (CA-15)', () => {
       await reveal();
       await rate('Bom');
       await screen.findByText(`Frente fictícia ${next}`);
-      expect(screen.getByRole('heading', { name: 'Conceito' })).toHaveFocus();
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'Conceito' })).toHaveFocus());
     }
 
     expect(screen.getByText('3 revisões aguardando envio')).toBeInTheDocument();
@@ -111,7 +111,7 @@ describe('OfflineReview (CA-15)', () => {
 
     await screen.findByText('1 revisão aguardando envio');
     expect(screen.getByText('Frente fictícia 1')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Conceito' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Conceito' })).toHaveFocus());
   });
 
   it('says that everything downloaded was reviewed', async () => {
@@ -121,7 +121,9 @@ describe('OfflineReview (CA-15)', () => {
     await rate('Fácil');
 
     expect(await screen.findByText('Você revisou tudo o que foi baixado.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Fila de hoje' })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Fila de hoje' })).toHaveFocus(),
+    );
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 

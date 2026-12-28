@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExamWeightsFormState } from '../actions/exam-weights-schema';
@@ -56,7 +56,7 @@ describe('CA-28 — restore defaults', () => {
     await userEvent.click(confirmButton());
     expect(action).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole('status')).toHaveTextContent('Pesos padrão restaurados.');
-    expect(router.replace).toHaveBeenCalledWith('/settings#exam-weights');
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/settings#exam-weights'));
   });
 
   it('tells the server JavaScript is running, so it answers with state instead of a redirect', async () => {
@@ -72,7 +72,7 @@ describe('CA-28 — restore defaults', () => {
     await userEvent.click(confirmButton());
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Não foi possível salvar');
-    expect(alert).toHaveFocus();
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(router.replace).not.toHaveBeenCalled();
   });
 });
