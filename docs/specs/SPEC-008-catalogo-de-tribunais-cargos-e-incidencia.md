@@ -25,13 +25,14 @@ Trocar a lista de 14 editais de analista escolhidos pelo dono por um **catálogo
 | `user_targets (user_id, exam_position_id, weight smallint 0..10, enrolled, estimated_exam_date)` | ADR-015 § 4 | **A tabela nasce nesta spec**, sem consumidor no aplicativo, porque o script do dono precisa dela. Regras, telas e a troca do mapa são da SPEC-009 (§ 7, "Alternativas"). |
 | Expandir e contrair; RLS só leitura em referência; FK de pessoal para `auth.users` | doc 06 § Banco; ADR-014 § A.2 | As tabelas novas de catálogo entram com `read_<t>`; `user_targets` com `owner_user_targets` e FK. O teste de catálogo da SPEC-007 cobre as duas regras. A contração de `incidences`, `v_topic_priority` e das colunas antigas de `exams` fica para depois da SPEC-009 (fase C). |
 | Nada de prioridade nova aqui | ADR-015 § 4; ADR-016 § 3 | A fórmula com cargos-alvo é da SPEC-009. O mapa atual continua com os 14 concursos e os pesos da SPEC-005 até lá (CA-14). |
+| Chave textual estável de subtópico | ADR-017 § Consequências; SPEC-012 D-3 e P-M9 (dono: sim, vem nesta spec) | `subtopics.key` entra anulável; o JSON traz a chave de cada subtópico e o seed a preenche. Vira `not null` na fase C. |
 | Domínio puro, Zod, camadas | doc 06 | § 5.2. |
 | Interface AA, teclado, 360 px, componente novo em `design/` antes | doc 05; doc 06 § Interface | § 5.4. |
 
 ## 3. Escopo
 **Dentro:**
-- **Migração de expansão** (§ 5.3): enums novos; tabelas `courts`, `positions`, `exam_courts`, `exam_positions`, `position_incidences` (referência, só leitura); colunas novas em `exams` (`status`, `notice_url`, `source_url`, `verified_at`, `revision`) e `exam_board_id`, `year`, `court`, `position`, `duration_min`, `objective` anuláveis; tabela pessoal `user_targets`.
-- **JSON dividido** em `data/catalog/` (bancas, rubricas, tribunais, cargos, um arquivo por concurso) e `data/taxonomy/topics.json`; o arquivo `court_it_taxonomy_v0.3.json` sai do uso (continua no histórico do Git). `topics.json` leva tudo o que a v0.3 tem por assunto, inclusive `court_only` e `recency_window_years` (SPEC-006), e os assuntos gerais. Quem lê o arquivo antigo muda no mesmo PR: skill `exam-extractor`, skill `commit`, agente `especialista-banco`, `docs/operacao/carga-do-banco-de-questoes.md`, `scripts/generate-seed.test.ts` e `tests/factories/seed-topic-map.ts`.
+- **Migração de expansão** (§ 5.3): enums novos; tabelas `courts`, `positions`, `exam_courts`, `exam_positions`, `position_incidences` (referência, só leitura); colunas novas em `exams` (`status`, `notice_url`, `source_url`, `verified_at`, `revision`) e `exam_board_id`, `year`, `court`, `position`, `duration_min`, `objective` anuláveis; `subtopics.key` anulável; tabela pessoal `user_targets`.
+- **JSON dividido** em `data/catalog/` (bancas, rubricas, tribunais, cargos, um arquivo por concurso) e `data/taxonomy/topics.json`; o arquivo `court_it_taxonomy_v0.3.json` sai do uso (continua no histórico do Git). `topics.json` leva tudo o que a v0.3 tem por assunto, inclusive `court_only` e `recency_window_years` (SPEC-006), e os assuntos gerais; cada subtópico passa de texto a `{ "key", "name" }` (SPEC-012 D-3). Quem lê o arquivo antigo muda no mesmo PR: skill `exam-extractor`, skill `commit`, agente `especialista-banco`, `docs/operacao/carga-do-banco-de-questoes.md`, `scripts/generate-seed.test.ts` e `tests/factories/seed-topic-map.ts`.
 - **Gerador novo** `scripts/generate-seed.ts` com validação (esquema Zod + regras entre arquivos), que gera o `supabase/seed.sql` com o catálogo novo e, durante a expansão, também as linhas antigas (`exams` com as colunas antigas, `incidences`) idênticas às de hoje.
 - **Validação do JSON no CI** (`scripts/catalog/catalog.test.ts`): esquema; todo concurso com `source_url` e `verified_at`; banca a partir de `board_defined`; link do edital a partir de `notice_published`; incidência completa ou com base válida; nenhum tribunal, concurso ou cargo duplicado; referências resolvidas.
 - **Lote 0:** os 14 editais remodelados como concurso + tribunal + cargo de analista, com situação, fonte e data de conferência; os cargos de técnico de TI desses editais **só se o edital for relido** (§ 5.5); a "próxima edição" de cada um dos 14 tribunais (P-1 = sim), aplicada depois do merge (§ 5.6).
@@ -79,6 +80,8 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 | CA-11 | Dado `exams` depois da migração, então: inserir (como dono) `status = 'board_defined'` sem banca falha com `23514`; `notice_url` com `status = 'authorized'` falha; `year` nulo com `status = 'authorized'` falha e com `expected` passa; as 14 linhas existentes continuam válidas com `status` nulo antes do seed; `revision` tem padrão 1 e `check (revision >= 1)`. | pgTAP |
 | CA-12 | Dado `position_incidences`, então: `value` fora de 0, 0,5 e 1 falha; `basis = 'previous_notice'` sem `basis_exam_position_id` falha; `own_notice` com `basis_exam_position_id` falha; `basis_exam_position_id` igual ao próprio cargo falha. Dado `exam_positions`, remuneração sem ano falha, e `exam_shift` aceita só `morning`, `afternoon`, `evening` e `full_day`. | pgTAP |
 | CA-13 | Dado `user_targets`, então tem chave `(user_id, exam_position_id)`, `user_id` com FK para `auth.users` e `on delete cascade`, `exam_position_id` com FK e `on delete cascade` (ADR-011), `weight smallint not null default 0 check (weight between 0 and 10)`, `enrolled boolean not null default false`, `estimated_exam_date date`, `created_at` e `updated_at` (gatilho); política `owner_user_targets`; A não lê nem grava alvo de B; peso 11 ou −1 falha com `23514`. | pgTAP (`catalog.test.sql`, `rls.test.sql`) |
+
+| CA-28 | Dado `subtopics` depois da migração, então `key` é anulável, segue `^[a-z0-9_]{1,64}$` (senão `23514`) e não se repete no mesmo assunto (`23505`), mas pode se repetir em assuntos diferentes. Dado o seed gerado, então todo subtópico tem chave e nenhum `subtopics.id` existente muda. Dado o JSON, a validação falha com subtópico sem chave ou com chave repetida no assunto. | pgTAP + integração + unitário (`catalog.test.ts`) |
 
 ### 4.4 Mapa atual durante a expansão
 | # | Dado / Quando / Então | Teste |
@@ -142,7 +145,7 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 | banco | `supabase/migrations/<timestamp>_catalog_expansion.sql` | Criar | § 5.3 |
 | banco | `supabase/seed.sql` | Regenerar | Só pelo gerador |
 | banco | `src/shared/supabase/database.types.ts` | Regenerar | |
-| testes | `supabase/tests/catalog.test.sql` | Criar | CA-8 a CA-13 |
+| testes | `supabase/tests/catalog.test.sql` | Criar | CA-8 a CA-13, CA-28 |
 | testes | `supabase/tests/rls.test.sql`, `schema_constraints.test.sql` | Alterar | Listas de tabelas; enums novos; formato do seed |
 | testes | `tests/factories/seed-topic-map.ts`, `src/modules/topics/domain/priority-seed.test.ts`, `enums-sync.test.ts` | Alterar | Ler o JSON novo (e o arquivo transitório de pesos) sem mudar os números esperados |
 | testes | `tests/e2e/journey-14-catalog.spec.ts`, `tests/e2e/pages/CatalogPage.ts` | Criar | Jornada 14 (a 12 é do tutor de erros, e a 13 está reservada ao onboarding, SPEC-009) |
@@ -351,6 +354,11 @@ alter table exams
   add constraint exams_notice_url_after_notice  check (notice_url is null or status >= 'notice_published'),
   add constraint exams_year_unless_expected     check (status is null or status = 'expected' or year is not null);
 
+-- Stable text key so materials and external maps survive a rename (SPEC-012 D-3). Nullable until the seed fills it.
+alter table subtopics
+  add column key text check (key ~ '^[a-z0-9_]{1,64}$'),
+  add constraint subtopics_topic_id_key_key unique (topic_id, key);
+
 create table exam_courts (
   exam_id  text not null references exams(id) on delete cascade,
   court_id text not null references courts(id),
@@ -429,12 +437,13 @@ comment on table user_targets is
 
 - **Compatível com o código em produção:** só acrescenta tabelas e colunas e tira `not null` de colunas que o código atual lê nas 14 linhas existentes, que continuam preenchidas. O código atual lê **todos** os concursos (`selectExams`, `readActiveExamOptions`), então qualquer linha nova em `exams` apareceria no mapa e nos pesos. Por isso a ordem de § 5.6: no primeiro `db:push`, o seed traz só os 14 concursos remodelados (e cargos de técnico deles, que o código atual não lê); as "próximas edições" da P-1 e os lotes 1 a 4 só são aplicados **depois** do merge do código com o recorte do CA-14.
 - **Seed (gerado):** `exam_boards`, `rubrics`, `courts`, `positions`, `topics`, `subtopics`, `exams` (colunas novas para todos; colunas antigas e `target_weight` só para os 14), `exam_courts`, `exam_positions`, `position_incidences` e, durante a expansão, `incidences` (cópia da matriz do cargo de analista de cada um dos 14). Tudo com `on conflict … do update` e sem `delete`.
+- **Chave de subtópico:** durante a expansão, o seed continua casando por `(topic_id, name)` e só preenche `key`, para manter os `id` que questões e cartões já usam. Depois de preenchida em produção, a fase C a torna `not null`, e o seed passa a casar por `(topic_id, key)`. Até lá, subtópico não se renomeia.
 - **Remoções:** o seed nunca apaga. Concurso errado é corrigido (situação, fonte); se uma linha precisar mesmo sair, o administrador escreve uma migração explícita, ciente de que `user_targets` cai em cascata (ADR-011) e de que precisa avisar os usuários afetados.
 - **Pesos antigos durante a expansão:** `data/catalog/legacy/target-weights.json` guarda só os 14 valores de `meta.target_weights` que já estão públicos na v0.3, para o gerador continuar preenchendo `exams.target_weight` até a contração da SPEC-009. Nenhum valor pessoal novo entra no repositório (R-2). O arquivo sai na fase C.
 - **Índices:** chaves primárias e `unique` atendem as leituras por concurso e por cargo; `idx_exam_courts_court` atende o detalhe do tribunal; `idx_position_incidences_topic` atende o mapa por assunto (SPEC-009); `idx_exam_positions_position` atende a busca da base da incidência. `user_targets` lê por `user_id` (prefixo da chave primária).
 - **Visões:** nenhuma muda nesta fase. `v_topic_priority` sai na fase C.
-- **Fase C (`<timestamp>_contract_legacy_exams.sql`, PR separado, depois da SPEC-009 em produção e coordenado com a contração dela):** `drop view v_topic_priority`; `drop table incidences`; `alter table exams drop column court, drop column position, drop column duration_min, drop column objective, drop column essay, drop column rubric_id`; `alter column status set not null`, `source_url set not null`, `verified_at set not null`; as restrições `check` perdem o `status is null or`. `exams.target_weight` sai na contração da SPEC-009; como `v_topic_priority` depende dessa coluna, a contração da SPEC-009 vai na mesma migração da fase C ou depois dela, nunca antes. Recomendação: uma única migração de contração no PR de fechamento da SPEC-009, cobrindo as duas specs.
-- **pgTAP:** `catalog.test.sql` (estrutura e `check` dos CA-10 a CA-13, contagens e coerência do seed do CA-8 e do CA-9, nenhuma base em cadeia); `rls.test.sql` com as 6 tabelas novas nas listas; `schema_constraints.test.sql` com os enums novos.
+- **Fase C (`<timestamp>_contract_legacy_exams.sql`, PR separado, depois da SPEC-009 em produção e coordenado com a contração dela):** `drop view v_topic_priority`; `drop table incidences`; `alter table exams drop column court, drop column position, drop column duration_min, drop column objective, drop column essay, drop column rubric_id`; `alter column status set not null`, `source_url set not null`, `verified_at set not null`; `alter table subtopics alter column key set not null`; as restrições `check` perdem o `status is null or`. `exams.target_weight` sai na contração da SPEC-009; como `v_topic_priority` depende dessa coluna, a contração da SPEC-009 vai na mesma migração da fase C ou depois dela, nunca antes. Recomendação: uma única migração de contração no PR de fechamento da SPEC-009, cobrindo as duas specs.
+- **pgTAP:** `catalog.test.sql` (estrutura e `check` dos CA-10 a CA-13 e do CA-28, contagens e coerência do seed do CA-8 e do CA-9, nenhuma base em cadeia); `rls.test.sql` com as 6 tabelas novas nas listas; `schema_constraints.test.sql` com os enums novos.
 - **Tipos e docs:** `npm run db:types`; doc 03 (bloco Referência com as tabelas novas, `user_targets` no bloco Usuário, carga inicial com os arquivos e contagens novas, decisões "concurso ≠ cargo" e "incidência com base declarada").
 
 ### 5.4 Interface
@@ -495,10 +504,10 @@ Lotes: 1 — concursos `authorized` ou `board_defined` com prova prevista em 202
 ## 6. Plano de testes
 | Nível | O que cobre | Critérios |
 |---|---|---|
-| Unitário | `exam-status`, `program`, `catalog-filters`, `stale-exams`, `ownerTargetShares`; validação do JSON com fixtures inválidas; gerador (saída determinística, sem `delete`, matriz copiada da base); `catalog-check` e `owner-targets` com dependências simuladas; esquema dos filtros | CA-1 a CA-7, CA-22, CA-24 |
+| Unitário | `exam-status`, `program`, `catalog-filters`, `stale-exams`, `ownerTargetShares`; validação do JSON com fixtures inválidas; gerador (saída determinística, sem `delete`, matriz copiada da base); `catalog-check` e `owner-targets` com dependências simuladas; esquema dos filtros | CA-1 a CA-7, CA-22, CA-24, CA-28 |
 | Componente | `CatalogView`, `CatalogFilters`, `CourtDetailView`, `ExamStatusTag`, páginas, linha de marca do login | CA-15 a CA-19, CA-21 |
-| Integração | Gerador + `db reset` (idempotência, contagens); `catalog-repository`; recorte dos leitores do mapa e das configurações com um concurso novo; script do dono no banco local | CA-8, CA-9, CA-14, CA-23 |
-| pgTAP | `catalog.test.sql` (estrutura, `check`, seed, sem cadeia), `rls.test.sql` (listas e catálogo da SPEC-007), `schema_constraints.test.sql` (enums) | CA-8 a CA-13, CA-27 |
+| Integração | Gerador + `db reset` (idempotência, contagens); `catalog-repository`; recorte dos leitores do mapa e das configurações com um concurso novo; script do dono no banco local | CA-8, CA-9, CA-14, CA-23, CA-28 |
+| pgTAP | `catalog.test.sql` (estrutura, `check`, seed, sem cadeia), `rls.test.sql` (listas e catálogo da SPEC-007), `schema_constraints.test.sql` (enums) | CA-8 a CA-13, CA-27, CA-28 |
 | E2E | **Jornada 14 (nova)**: catálogo, filtros com e sem JavaScript, tribunal sem edital, detalhe com cargos e links, 404, teclado, axe nos dois temas, 360 px; **jornadas 8 e 9** sem alteração (prova do CA-14); **jornada 1** com a linha de marca | CA-14 a CA-18, CA-20, CA-21 |
 | Manual | Implantação e checklist de lote | CA-25, CA-26 |
 
@@ -543,3 +552,4 @@ Casos-limite: prova no próprio dia (`isExamOver` falso) e no dia anterior; `ver
 | 2026-12-03 | Referências à SPEC-007 ajustadas depois da divisão dela (estrutura na SPEC-007, cadastro na SPEC-015): teste de catálogo agora é o CA-3 de lá; o CAPTCHA no login passa a ser da SPEC-015. |
 | 2026-12-28 | Dono responde a P-1 (sim) e aceita os ADRs 015 e 016, o que também responde Q-10, Q-11 e Q-22. Spec conferida contra o código entregue depois de 2026-12-03: taxonomia v0.3 (`court_only`, `recency_window_years` e quem lê o arquivo); jornada E2E passa de 12 a 14; `readReferenceCatalog` entra no recorte do CA-14; risco da data da prova da SPEC-019 registrado. |
 | 2026-12-28 | Dono aceita as recomendações da P-3 (gerador em TypeScript) e da P-4 (linha do login só com técnico no catálogo) e aprova a spec. |
+| 2026-12-28 | Incluída a chave estável de subtópico (`subtopics.key`, CA-28), que a resposta do dono à P-M9 da SPEC-012 já atribuía a esta spec e o texto não trazia. |
