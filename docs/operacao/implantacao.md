@@ -3,7 +3,7 @@
 Procedimentos para colocar o Gabarita no ar e mantê-lo. Origem: [SPEC-002](../specs/SPEC-002-implantacao.md) e [ADR-008](../adr/ADR-008-implantacao-e-backup-locais.md). Backup e restauração ficam em [backup-e-restauracao.md](backup-e-restauracao.md).
 
 Convenções:
-- **URL de produção** é a que aparece no painel da Vercel. O valor real não é escrito neste repositório público (P-15); ele fica só nos painéis e no seu `.env.production.local` (já ignorado pelo git).
+- **URL de produção** é a que aparece no painel da Vercel. Neste repositório público, o valor real aparece só no `README.md`, junto da conta de demonstração (exceção à P-15 da SPEC-002); os runbooks não o repetem. No mais, ele fica nos painéis e no seu `.env.production.local` (já ignorado pelo git).
 - `<ref>` é o identificador do projeto Supabase (painel do Supabase, em Project Settings).
 - Todos os comandos rodam na raiz do repositório, na sua máquina (WSL), com Node 26 (`nvm use`) e **Docker em execução** (a CLI usa a imagem do Postgres).
 - Nenhuma senha ou chave entra em arquivo versionado, `.env*` ou segredo do GitHub Actions. A senha do banco remoto vive no gerenciador de senhas.

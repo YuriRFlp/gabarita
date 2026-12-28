@@ -5,7 +5,10 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/). Data
 ## [Não lançado]
 
 ### Conhecido
-- Testes unitários e de componente instáveis com a máquina sem memória: três falharam numa rodada de 2026-12-14 (nomes não capturados) e passaram na seguinte; `ExternalResultForm.test.tsx` (foco no aviso de erro) já havia falhado uma vez sob cobertura (observado na SPEC-023).
+- Três testes unitários ou de componente falharam numa rodada de 2026-12-14, com a máquina sem memória (nomes não capturados), e passaram na seguinte. Podem ser os corrigidos em "Testes instáveis", abaixo, mas não há como confirmar.
+
+### Corrigido
+- Testes instáveis: os de componente que conferem foco ou navegação depois de um aviso passam a esperar o efeito (`waitFor`), e o teste de integração do filtro vazio da prática usa uma banca fictícia, para não depender das provas carregadas no banco local.
 
 ### Alterado
 - "Sair" sem conexão com o servidor (SPEC-021, Emenda 2): o servidor encerra a sessão primeiro (rota nova `POST /api/auth/logout`, com conferência de origem, `signOut` local, 204 ou 503 com `no-store`) e só depois o aparelho apaga IndexedDB e caches e vai ao login; sem conexão, servidor inalcançável, prazo de 10 s esgotado ou erro, nada é apagado e aparece um aviso abaixo de "Sair" ("Você está sem conexão…" ou "Não foi possível confirmar a saída…"), no lugar da tela "Algo deu errado". O botão mostra "Saindo…" enquanto espera. Os motivos da confirmação da Emenda 1 perdem o "com internet". Sem JavaScript, nada muda. `src/app/api/review/http.ts` passa a `src/app/api/http.ts`. Com o Supabase Auth fora (rede ou 5xx), o proxy responde 503 em `/api/*` em vez de 401, para a falha não parecer sessão encerrada.

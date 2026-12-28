@@ -1,6 +1,6 @@
 # SPEC-010 — Planejador e calendário
 
-**Status:** rascunho · **Criada:** 2026-12-03 · **Atualizada:** 2026-12-03
+**Status:** rascunho · **Criada:** 2026-12-03 · **Atualizada:** 2026-12-28
 **Módulo:** `src/modules/planner` (novo), `src/modules/settings` (seção de preferências do plano), `src/shared/ui`, `design/` · **ADRs relacionados:** ADR-003 (FSRS), ADR-006, ADR-007, ADR-014 (multiusuário; RLS de dono e FK para `auth.users`), ADR-015 (alvos com peso relativo), ADR-017 (material curado ou "sem material"), ADR-019 (prática externa sem acesso automatizado)
 
 ## 1. Objetivo
@@ -26,7 +26,7 @@ Transformar perfil, alvos, catálogo e histórico de cada usuário num **plano d
 | Fuso e virada do dia | nova visão R-13; `docs/06` § Regras de dependência | O domínio recebe `today` como data local (`YYYY-MM-DD`), calculada em `actions/` com o fuso do perfil (SPEC-009, padrão `America/Sao_Paulo`). Nada de `Date.now()` no domínio. |
 | Prática fora do Gabarita entra agregada | ADR-019; `viabilidade-tec-concursos.md` § 7 (item 2) e § 8; SPEC-014 | Um item "faça 20 questões de X" pode ser cumprido fora. O usuário registra feitas, acertos, acertos com dúvida ou chute (opcional) e subtópicos com erro (opcional). Até a SPEC-014 existir, esse registro fica no próprio `schedule_items` (§ 5.3). Depois, a SPEC-014 o trata como prática externa **provisória**, substituída por uma importação que cubra o mesmo dia e assunto (§ 7 do relatório). O planejador lê as duas origens sem contar duas vezes. |
 | Material da teoria | ADR-017; SPEC-012 | O bloco de teoria mostra o material **aprovado** da SPEC-012 para o assunto ou subtópico. Se não houver, mostra explicitamente **"Sem material curado para este assunto"**. O bloco continua no plano. |
-| Reta final | nova visão A-2 e Q-14 | **Não existe regra "B2" nem nenhuma regra de reta final anterior** no repositório (A-2). A regra mínima da § 5.2.7 é proposta nova e depende de Q-14. |
+| Reta final | nova visão A-2 e Q-14 | **Não existe regra "B2" nem nenhuma regra de reta final anterior** no repositório (A-2). A regra mínima da § 5.2.7 nasceu aqui (Q-14); a duração passou a ser a da SPEC-019 (Q9): 28 dias. |
 | Sem peso > 0, sem plano | nova visão § 3.3; ADR-015 | `generatePlan` devolve `{ ok: false, reason: 'no_weighted_target' }`. A interface orienta a dar peso a um alvo e leva às Configurações (SPEC-009). As revisões vencidas continuam visíveis, porque não dependem do plano. |
 | Domínio puro, resultado tipado, tempo injetado | `docs/06` § Regras de dependência e § TypeScript | Toda regra desta spec é função pura em `src/modules/planner/domain/`, com `today` e parâmetros por argumento. A aleatoriedade não é usada: empates são resolvidos por `sort_order` e `id`. |
 | Termos novos no glossário antes do código | ADR-007; nova visão § 3.4 | Termos da § 3.4 (método reverso, abertura, taxa de erro ou dúvida, coberto, manutenção, revisão do plano, dia travado, reta final) mais os desta spec, listados em § 3. |
@@ -123,8 +123,8 @@ Transformar perfil, alvos, catálogo e histórico de cada usuário num **plano d
 | CA-31 | Prova amanhã: revisão em 2027-02-04, prova em 2027-02-05 → teto **1**; o próximo `due` cai no máximo no dia da prova. Prova hoje: a prova de hoje não é futura, então o alvo não conta. Sem outra prova futura, o teto é `null`. `computeMaximumInterval` **nunca devolve 0**, porque a `ts-fsrs` troca 0 pelo padrão de 36.500 dias (`props?.maximum_interval \|\| default_maximum_interval`). | unitário |
 | CA-32 | Prova passada: em 2027-02-06, T1 (prova em 05/02) não entra nas fatias. Com T2 sozinho, a fatia de T2 é 1000 e `seg_infra` (só T1) tem prioridade 0 e sai do ciclo. As revisões dos cartões dele continuam na fila. | unitário |
 | CA-33 | Dia de prova (P-1, padrão "folga automática"): 2027-02-05 sai com `kind: 'exam_day'`, capacidade 0 e nenhum item. As revisões vencidas continuam contadas e passam para o dia seguinte. | unitário |
-| CA-34 | Reta final (Q-14), com T1 de fatia 600 ≥ 250 e prova em 2027-02-05: **2027-01-22** (14 dias antes) está na reta final e 2027-01-21 (15 dias) não está. Na reta final: nenhuma unidade da classe 5 (abertura de assunto não aberto); uma abertura em andamento continua; o teto de revisões é **60%** (180 → 108); a sobra vai para manutenção antecipada, primeiro dos assuntos do programa de T1 por prioridade e depois dos demais. | unitário |
-| CA-35 | Reta final por alvo de fatia pequena: T3 com fatia 125 < 250 não ativa a reta final, nem nos 14 dias antes da prova dele. | unitário |
+| CA-34 | Reta final (Q-14), com T1 de fatia 600 ≥ 250 e prova em 2027-02-05: **2027-01-08** (28 dias antes) está na reta final e 2027-01-07 (29 dias) não está. Na reta final: nenhuma unidade da classe 5 (abertura de assunto não aberto); uma abertura em andamento continua; o teto de revisões é **60%** (180 → 108); a sobra vai para manutenção antecipada, primeiro dos assuntos do programa de T1 por prioridade e depois dos demais. | unitário |
+| CA-35 | Reta final por alvo de fatia pequena: T3 com fatia 125 < 250 não ativa a reta final, nem nos 28 dias antes da prova dele. | unitário |
 
 ### 4.5 Calendário, projeção e determinismo (domínio e dados)
 | # | Dado / Quando / Então | Teste |
@@ -221,7 +221,7 @@ export type PlannerParams = {
   minutesPerReviewCard: number;             // [1]
   minBlockMinutes: number;                  // [15]
   reviewCapPercent: number;                 // [40]  docs/04 § Sessão diária
-  finalStretchDays: number;                 // [14]  Q-14
+  finalStretchDays: number;                 // [28]  SPEC-019 Q9
   finalStretchReviewCapPercent: number;     // [60]  Q-14
   finalStretchMinSharePermille: number;     // [250] P-2
   horizonDays: number;                      // [14]  R-4
@@ -457,16 +457,18 @@ export function buildFsrsParameters(
 
 **Por que a última prova futura que inclui o assunto, e não a primeira:** o FSRS agenda o próximo `due` para quando a probabilidade de lembrar cair à retenção desejada [0,90]. Antes do `due`, ela é maior que isso. Então qualquer prova antes do `due` já está coberta com pelo menos a retenção desejada, sem revisão extra. Limitar o intervalo pela **primeira** prova encurtaria todos os intervalos seguintes e multiplicaria revisões sem ganho além da retenção pedida. Limitar pela **última** satisfaz "nenhuma revisão agendada depois da prova" para o único limite que importa: depois da última prova que cobra o assunto, o cartão não serve a nenhum alvo. E se algum alvo que inclui o assunto **não tem data**, a última prova é desconhecida e não há teto (`null`). Inventar uma data seria pior.
 
-**Cartões já agendados para depois de uma prova que surgiu ou foi antecipada:** não são alterados. Pela mesma propriedade, a retenção no dia da prova continua ≥ 0,90, e o teto vale a partir da próxima avaliação (P-6).
+**Cartões já agendados para depois de uma prova que surgiu ou foi antecipada:** são antecipados para os dias da reta final que faltam, ao abrir `/review` (SPEC-019 Q7, já implementada; decide a P-6).
+
+> **A rever antes da aprovação (SPEC-019 § 2.1 e D-6):** a regra da data da prova já existe em `src/modules/review/domain/exam-schedule.ts`, com uma revisão garantida na reta final no lugar do teto por `maximum_interval`. `computeMaximumInterval` e `buildFsrsParameters` saem desta spec: o planejador só passa a data relevante de cada cartão à função existente. Faltam reescrever os CA-29 a CA-31 e os trechos que descrevem o desenho anterior (§§ 1, 3, 5.1, 5.2, 6 e 7). A `ts-fsrs` já está instalada, em 5.4.2.
 
 #### 5.2.7 Reta final mínima (Q-14)
 
-Para cada alvo com peso > 0, data definida e fatia ≥ [250] milésimos, a reta final vale nos [14] dias antes da prova: `0 < examDate − D ≤ 14`. Em D com pelo menos um alvo em reta final:
+Para cada alvo com peso > 0, data definida e fatia ≥ [250] milésimos, a reta final vale nos [28] dias antes da prova, a mesma duração da SPEC-019 (Q9): `0 < examDate − D ≤ 28`. Em D com pelo menos um alvo em reta final:
 1. Nenhuma unidade da classe 5. Assunto não aberto não é aberto; abertura em andamento continua.
 2. Teto de revisões [60%].
 3. Enchimento (classe 6) primeiro com os cobertos com incidência > 0 nos alvos em reta final, por prioridade, e depois os demais.
 
-Não existe regra anterior a respeitar. O pedido falava em "B2", mas nada disso existe no repositório (nova visão A-2). O limite de fatia evita que um alvo secundário, de 10% do peso, congele por duas semanas o estudo para o alvo principal (P-2).
+Não existe regra anterior a respeitar. O pedido falava em "B2", mas nada disso existe no repositório (nova visão A-2). O limite de fatia evita que um alvo secundário, de 10% do peso, congele por quatro semanas o estudo para o alvo principal (P-2).
 
 #### 5.2.8 Entrada, saída e gravação
 
@@ -665,7 +667,7 @@ A RLS vale dentro da função. Ela não contém regra de negócio: recebe o que 
 | Integração | `ensurePlan` (primeira leitura, idempotência, concorrência), regravação a partir de amanhã depois de resultado, itens passados intocados, revisão de dia passado | CA-40 a CA-42, CA-49 |
 | E2E | Jornada 4 revista (`journey-04-plan.spec.ts`, usuário descartável com a fixture F gravada por fábrica): plano do dia → registrar resultado externo → próximo passo → semana → sem plano (pesos zerados) → Configurações (cota) → teclado, axe nos dois temas, 360 px | CA-47 a CA-54 |
 
-**Casos obrigatórios para o doc 07 § Domínio** (entram na implementação): faixas do método reverso nos limites exatos; cobertura no dia 60 e 61; intervalo de manutenção; teto do FSRS (amanhã, hoje, sem data, vários alvos, nunca 0); reta final no 14º e no 15º dia; dia com 0 min; fila acima do teto; sessão maior que o dia; determinismo.
+**Casos obrigatórios para o doc 07 § Domínio** (entram na implementação): faixas do método reverso nos limites exatos; cobertura no dia 60 e 61; intervalo de manutenção; teto do FSRS (amanhã, hoje, sem data, vários alvos, nunca 0); reta final no 28º e no 29º dia; dia com 0 min; fila acima do teto; sessão maior que o dia; determinismo.
 
 ## 7. Riscos e alternativas descartadas
 - **Plano que "pula" quando o histórico muda (R-12).** A gravação é idempotente pela impressão digital, cada mudança vira uma `plan_revisions` com diff e o dia de hoje fica estável depois de gerado (CA-41). A explicação em linguagem simples é da SPEC-011.
@@ -685,7 +687,7 @@ Do documento-mestre (nova visão § 5):
 | # | Pergunta | Recomendação | Bloqueia |
 |---|---|---|---|
 | Q-13 | Cartões de conceito por IA: (a) só a partir de resumo aprovado na curadoria, com a referência da página; (b) saem | (a). Nesta spec só muda o texto do doc 04. **Respondida (dono, 2026-12-21, via Q6 da SPEC-018): (a), com a exceção do tutor de erros** | não |
-| Q-14 | Aceita a reta final mínima da § 5.2.7 (14 dias, sem abrir assunto novo, teto de revisão 60%, tempo livre em manutenção dos de maior prioridade)? Não há regra "B2" anterior | Sim, com o limite de fatia da P-2 | **sim** — **Respondida (dono, 2026-12-03): sim** |
+| Q-14 | Aceita a reta final mínima da § 5.2.7 (14 dias, sem abrir assunto novo, teto de revisão 60%, tempo livre em manutenção dos de maior prioridade)? Não há regra "B2" anterior | Sim, com o limite de fatia da P-2 | **sim** — **Respondida (dono, 2026-12-03): sim**; a duração mudou para 28 dias (dono, 2026-12-17, via Q9 da SPEC-019) |
 | Q-15 | Cota de infra: (a) sai; (b) vira cota opcional do perfil mais fraco | (b), desligada por padrão. Para o dono, `infra` com 180 min, como hoje | não |
 | Q-16 | Parâmetros do método reverso: abertura [20]; teoria completa com erro ou dúvida ≥ [40%]; teoria dirigida de [20%] a [40%]; lote de continuação [10]; coberto com ≥ [30] respostas em 60 dias e firme ≥ [70%] nas últimas [20]; manutenção com lote de [10] e intervalo de 7 a 28 dias pela fórmula da § 5.2.3 | Como estão | **sim** — **Respondida (dono, 2026-12-03): sim, com os números propostos** |
 
@@ -698,7 +700,7 @@ Próprias desta spec:
 | P-3 | Premissa da projeção | (a) 30% de erro (o meio da faixa de teoria dirigida, o que cobre um assunto em abertura + 1 lote); (b) a taxa real de cada assunto; (c) a taxa média do usuário | (a) agora; (c) quando houver histórico suficiente, como ajuste numa spec futura | não |
 | P-4 | Tempos de referência: [3 min] por questão, [1 min] por cartão, [30 min] de teoria completa, [10 min] por subtópico de teoria dirigida | ajustar os valores; medir pelo tempo real (`answers.time_sec`, duração das sessões) | Fixos agora; medidos numa spec futura, quando houver dado | não |
 | P-5 | No resultado externo, "acertos com dúvida ou chute" é um campo só. Para o acerto firme (que no doc 04 só exclui `guess`), todo acerto com dúvida ou chute deixa de ser firme? | (a) sim, mais conservador; (b) conta metade | (a) | não |
-| P-6 | Cartões com `due` depois de uma prova que surgiu ou foi antecipada | (a) não mexer (retenção ≥ desejada até o `due`); (b) antecipar para os 14 dias antes da prova | (a) | não |
+| P-6 | Cartões com `due` depois de uma prova que surgiu ou foi antecipada | (a) não mexer (retenção ≥ desejada até o `due`); (b) antecipar para a reta final | (a) — **Respondida (dono, 2026-12-17, via Q7 da SPEC-019): (b)** | não |
 | P-7 | Resposta certa sem confiança informada (`confidence` nulo) | (a) conta como sem dúvida; (b) conta como dúvida | (a), coerente com o acerto firme do doc 04 | não |
 | P-8 | Nome do módulo: o doc 06 lista `schedule`; a nova visão e o pedido usam `planner` | (a) `planner`, e o doc 06 muda; (b) `schedule` | (a). O módulo faz mais que o cronograma (método reverso, projeção, teto do FSRS); a tabela continua `schedule_items` | não |
 
@@ -706,3 +708,4 @@ Próprias desta spec:
 | Data | Mudança |
 |---|---|
 | 2026-12-03 | Criação (rascunho), a partir da nova visão §§ 2, 3.3, 5 e 6 e do relatório da TEC §§ 7–8 |
+| 2026-12-28 | Reta final alinhada à SPEC-019 (concluída): 28 dias no lugar de 14 (Q9) e cartões já agendados antecipados (Q7, decide a P-6). Registrado na § 5.2.6 o que falta rever do teto do FSRS antes da aprovação. |

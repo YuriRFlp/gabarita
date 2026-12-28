@@ -59,7 +59,7 @@ Os pesos ficam na coluna `exams.target_weight` e são o **peso padrão**. O usu�
 - Modo de IA via API (a arquitetura já prevê; ver ADR-002).
 - Importação automática e em massa de provas.
 - Concursos fora dos tribunais.
-- Multiusuário.
+- Cadastro aberto ao público. A estrutura multiusuário já existe (SPEC-007), mas as contas são criadas só pelo dono (ADR-014); a abertura está na SPEC-015, adiada.
 
 ## Riscos conhecidos
 
