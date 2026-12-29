@@ -1,0 +1,14 @@
+[
+  {
+    "id": "analyst_it",
+    "level": "analyst",
+    "specialty": "Tecnologia da Informação",
+    "family": "general_it"
+  },
+  {
+    "id": "analyst_systems_analysis",
+    "level": "analyst",
+    "specialty": "Análise de Sistemas",
+    "family": "development"
+  }
+]

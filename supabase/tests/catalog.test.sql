@@ -1,11 +1,11 @@
 -- Catalog expansion: structure and checks of courts, positions, exam_courts, exam_positions, position_incidences and
 -- user_targets, new columns of exams and subtopics.key (SPEC-008, CA-10 to CA-13 and the structure part of CA-28).
--- The seed (CA-8, CA-9 and the filled keys of CA-28) is not covered here yet.
+-- Also the seed: batch 0 next to the legacy rows (CA-8), declared bases (CA-9) and filled keys (CA-28).
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(112);
+select plan(118);
 
 -- CA-10: columns. Catalog names use the "C" collation, which results_eq cannot compare with literals.
 create temp view catalog_columns as
@@ -128,6 +128,30 @@ from unnest(array['courts', 'positions', 'exam_courts', 'exam_positions', 'posit
 select policies_are('public', 'user_targets', array['owner_user_targets'],
                     'user_targets has only the owner policy');
 select has_trigger('public', 'user_targets', 'trg_user_targets_updated', 'user_targets has the updated_at trigger');
+
+-- CA-8, CA-9 and CA-28: the seed. Before the changes below, which run on the seeded rows.
+select is_empty($$ select i.exam_id, i.topic_id from incidences i
+                   where not exists (
+                     select 1 from exam_positions p
+                     join positions k on k.id = p.position_id and k.level = 'analyst'
+                     join position_incidences m on m.exam_position_id = p.id
+                     where p.exam_id = i.exam_id and m.topic_id = i.topic_id
+                       and m.value = i.value and m.basis = 'own_notice') $$,
+                'every legacy incidence has the same value in an analyst position, as own_notice');
+select is_empty($$ select id from exams where status is null or source_url is null or verified_at is null $$,
+                'every seeded exam has status, source and check date');
+select is_empty($$ select id from exams e where not exists (select 1 from exam_courts c where c.exam_id = e.id) $$,
+                'every seeded exam has a court');
+select is_empty($$ select exam_position_id from position_incidences group by exam_position_id
+                   having count(*) <> (select count(*) from topics) $$,
+                'a position with a program has the complete matrix');
+select is_empty($$ select m.exam_position_id, m.topic_id from position_incidences m
+                   where m.basis = 'previous_notice' and not exists (
+                     select 1 from position_incidences b
+                     where b.exam_position_id = m.basis_exam_position_id and b.topic_id = m.topic_id
+                       and b.value = m.value and b.basis = 'own_notice') $$,
+                'a previous_notice matrix equals its basis, which is never another copy');
+select is_empty($$ select id from subtopics where key is null $$, 'the seed fills the key of every subtopic');
 
 -- CA-11: exams. The legacy rows, whatever the seed wrote on them, are valid without a status.
 select lives_ok($$ update exams set status = null, notice_url = null $$,

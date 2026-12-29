@@ -1,0 +1,95 @@
+{
+  "id": "trt4",
+  "revision": 1,
+  "courts": [
+    "trt4"
+  ],
+  "year": 2026,
+  "exam_board": "fcc",
+  "status": "notice_published",
+  "notice_url": "https://www.concursosfcc.com.br/concursos/trt4r125/trt4r125_edital_de_abertura_21_10_26__1___1__publicar.pdf",
+  "source_url": "https://www.trt4.jus.br/portais/trt4/servidores-2026",
+  "verified_at": "2026-12-28",
+  "positions": [
+    {
+      "id": "trt4__analyst_it",
+      "position": "analyst_it",
+      "notice_title": "Analista Judiciário - Apoio Especializado - TI",
+      "initial_salary": {
+        "amount": 16040.88,
+        "year": 2026
+      },
+      "exam_date": "2027-01-31",
+      "exam_shift": "afternoon",
+      "duration_min": 240,
+      "objective": {
+        "format": "multiple_choice",
+        "options": 5,
+        "distribution": {
+          "general": 30,
+          "specific": 30
+        },
+        "weights": {
+          "general": 1,
+          "specific": 2
+        },
+        "passing_rule": "nota ponderada >= 6,00 (escala 0-10)"
+      },
+      "essay": {
+        "type": "general_essay",
+        "lines": [
+          20,
+          30
+        ],
+        "points": 10,
+        "minimum": 6,
+        "rubric": "fcc_redacao"
+      },
+      "incidence": {
+        "pdpj_stack": 1,
+        "devops_cicd": 1,
+        "arquitetura": 1,
+        "linguagens_poo": 1,
+        "criptografia": 1,
+        "ageis": 1,
+        "banco_dados": 1,
+        "ingles": 1,
+        "cnj_normativos": 1,
+        "seg_gestao": 1,
+        "seg_aplicacoes": 1,
+        "frontend": 1,
+        "bi_dados": 0,
+        "eng_software": 1,
+        "lgpd": 1,
+        "ia_ml": 1,
+        "governanca_ti": 1,
+        "seg_infra": 1,
+        "nuvem_virtualizacao": 0,
+        "testes_qualidade": 1,
+        "contratacoes_ti": 0,
+        "redes": 1,
+        "sist_operacionais": 1,
+        "monitoramento": 1,
+        "projetos": 1,
+        "storage_backup": 0,
+        "processos_negocio": 1,
+        "arquitetura_computadores": 0,
+        "portugues": 1,
+        "legislacao_tribunal": 1,
+        "lei_8112_etica": 0,
+        "direitos_humanos": 1,
+        "direito_const_adm": 0,
+        "licitacoes": 0,
+        "raciocinio_logico": 1,
+        "informatica_office": 0,
+        "legislacao_mg": 0,
+        "direito_penal_adm": 0
+      },
+      "source_note": "Remuneração: item 2.1. Data e turno: item 11.1."
+    }
+  ],
+  "notes": [
+    "Edital nº 1/2026, publicado no DOU de 22/10/2026. Inscrições encerradas em 25/11/2026.",
+    "Incidência 0 de direito_penal_adm e arquitetura_computadores confirmada no edital."
+  ]
+}

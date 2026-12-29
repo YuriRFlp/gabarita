@@ -1,0 +1,229 @@
+[
+  {
+    "id": "trf2",
+    "acronym": "TRF-2",
+    "name": "Tribunal Regional Federal da 2ª Região",
+    "sphere": "federal",
+    "branch": "federal",
+    "judicial_region": 2,
+    "macro_region": "southeast",
+    "seat_state": "RJ",
+    "seat_city": "Rio de Janeiro",
+    "states": [
+      "RJ",
+      "ES"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  },
+  {
+    "id": "trf4",
+    "acronym": "TRF-4",
+    "name": "Tribunal Regional Federal da 4ª Região",
+    "sphere": "federal",
+    "branch": "federal",
+    "judicial_region": 4,
+    "macro_region": "south",
+    "seat_state": "RS",
+    "seat_city": "Porto Alegre",
+    "states": [
+      "RS",
+      "SC",
+      "PR"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  },
+  {
+    "id": "trf6",
+    "acronym": "TRF-6",
+    "name": "Tribunal Regional Federal da 6ª Região",
+    "sphere": "federal",
+    "branch": "federal",
+    "judicial_region": 6,
+    "macro_region": "southeast",
+    "seat_state": "MG",
+    "seat_city": "Belo Horizonte",
+    "states": [
+      "MG"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  },
+  {
+    "id": "trt1",
+    "acronym": "TRT-1",
+    "name": "Tribunal Regional do Trabalho da 1ª Região",
+    "sphere": "federal",
+    "branch": "labor",
+    "judicial_region": 1,
+    "macro_region": "southeast",
+    "seat_state": "RJ",
+    "seat_city": "Rio de Janeiro",
+    "states": [
+      "RJ"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  },
+  {
+    "id": "trt2",
+    "acronym": "TRT-2",
+    "name": "Tribunal Regional do Trabalho da 2ª Região",
+    "sphere": "federal",
+    "branch": "labor",
+    "judicial_region": 2,
+    "macro_region": "southeast",
+    "seat_state": "SP",
+    "seat_city": "São Paulo",
+    "states": [
+      "SP"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  },
+  {
+    "id": "trt3",
+    "acronym": "TRT-3",
+    "name": "Tribunal Regional do Trabalho da 3ª Região",
+    "sphere": "federal",
+    "branch": "labor",
+    "judicial_region": 3,
+    "macro_region": "southeast",
+    "seat_state": "MG",
+    "seat_city": "Belo Horizonte",
+    "states": [
+      "MG"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  },
+  {
+    "id": "trt4",
+    "acronym": "TRT-4",
+    "name": "Tribunal Regional do Trabalho da 4ª Região",
+    "sphere": "federal",
+    "branch": "labor",
+    "judicial_region": 4,
+    "macro_region": "south",
+    "seat_state": "RS",
+    "seat_city": "Porto Alegre",
+    "states": [
+      "RS"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  },
+  {
+    "id": "trt12",
+    "acronym": "TRT-12",
+    "name": "Tribunal Regional do Trabalho da 12ª Região",
+    "sphere": "federal",
+    "branch": "labor",
+    "judicial_region": 12,
+    "macro_region": "south",
+    "seat_state": "SC",
+    "seat_city": "Florianópolis",
+    "states": [
+      "SC"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  },
+  {
+    "id": "trt15",
+    "acronym": "TRT-15",
+    "name": "Tribunal Regional do Trabalho da 15ª Região",
+    "sphere": "federal",
+    "branch": "labor",
+    "judicial_region": 15,
+    "macro_region": "southeast",
+    "seat_state": "SP",
+    "seat_city": "Campinas",
+    "states": [
+      "SP"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  },
+  {
+    "id": "tjmg",
+    "acronym": "TJMG",
+    "name": "Tribunal de Justiça do Estado de Minas Gerais",
+    "sphere": "state",
+    "branch": "state",
+    "judicial_region": null,
+    "macro_region": "southeast",
+    "seat_state": "MG",
+    "seat_city": "Belo Horizonte",
+    "states": [
+      "MG"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  },
+  {
+    "id": "tjrj",
+    "acronym": "TJRJ",
+    "name": "Tribunal de Justiça do Estado do Rio de Janeiro",
+    "sphere": "state",
+    "branch": "state",
+    "judicial_region": null,
+    "macro_region": "southeast",
+    "seat_state": "RJ",
+    "seat_city": "Rio de Janeiro",
+    "states": [
+      "RJ"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  },
+  {
+    "id": "tjrs",
+    "acronym": "TJRS",
+    "name": "Tribunal de Justiça do Estado do Rio Grande do Sul",
+    "sphere": "state",
+    "branch": "state",
+    "judicial_region": null,
+    "macro_region": "south",
+    "seat_state": "RS",
+    "seat_city": "Porto Alegre",
+    "states": [
+      "RS"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  },
+  {
+    "id": "tjsc",
+    "acronym": "TJSC",
+    "name": "Tribunal de Justiça do Estado de Santa Catarina",
+    "sphere": "state",
+    "branch": "state",
+    "judicial_region": null,
+    "macro_region": "south",
+    "seat_state": "SC",
+    "seat_city": "Florianópolis",
+    "states": [
+      "SC"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  },
+  {
+    "id": "tjsp",
+    "acronym": "TJSP",
+    "name": "Tribunal de Justiça do Estado de São Paulo",
+    "sphere": "state",
+    "branch": "state",
+    "judicial_region": null,
+    "macro_region": "southeast",
+    "seat_state": "SP",
+    "seat_city": "São Paulo",
+    "states": [
+      "SP"
+    ],
+    "national": false,
+    "verified_at": "2026-12-28"
+  }
+]

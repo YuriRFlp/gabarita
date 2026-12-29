@@ -26,6 +26,7 @@
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local > src/shared/supabase/database.types.ts",
+    "seed:generate": "node scripts/generate-seed.ts",
     "tokens": "node scripts/generate-tokens-css.ts",
     "skills:pack": "node scripts/pack-skills.ts",
     "e2e:user": "node scripts/create-test-user.ts",

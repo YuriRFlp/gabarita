@@ -1,0 +1,44 @@
+[
+  {
+    "id": "fumarc",
+    "name": "Fundação Mariana Resende Costa",
+    "default_format": "multiple_choice",
+    "wrong_answer_penalty": 0
+  },
+  {
+    "id": "fcc",
+    "name": "Fundação Carlos Chagas",
+    "default_format": "multiple_choice",
+    "wrong_answer_penalty": 0
+  },
+  {
+    "id": "ibfc",
+    "name": "Instituto Brasileiro de Formação e Capacitação",
+    "default_format": "multiple_choice",
+    "wrong_answer_penalty": 0
+  },
+  {
+    "id": "cebraspe",
+    "name": "Cebraspe",
+    "default_format": "true_false",
+    "wrong_answer_penalty": 1
+  },
+  {
+    "id": "vunesp",
+    "name": "Fundação para o Vestibular da Universidade Estadual Paulista",
+    "default_format": "multiple_choice",
+    "wrong_answer_penalty": 0
+  },
+  {
+    "id": "fgv",
+    "name": "Fundação Getulio Vargas",
+    "default_format": "multiple_choice",
+    "wrong_answer_penalty": 0
+  },
+  {
+    "id": "aocp",
+    "name": "Instituto AOCP",
+    "default_format": "multiple_choice",
+    "wrong_answer_penalty": 0
+  }
+]

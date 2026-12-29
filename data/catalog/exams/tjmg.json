@@ -1,0 +1,89 @@
+{
+  "id": "tjmg",
+  "revision": 1,
+  "courts": [
+    "tjmg"
+  ],
+  "year": 2022,
+  "exam_board": "ibfc",
+  "status": "result_published",
+  "notice_url": "https://tjmg.jus.br/portal-tjmg/concursos-e-selecoes/concurso-servidores-edital-n-1-2022.htm",
+  "source_url": "https://tjmg.jus.br/data/files/93/F2/DA/9E/F41EE810577AFCE82D28CCA8/12.04.2024_CONCURSO_ClassificacaoFinal.pdf",
+  "verified_at": "2026-12-28",
+  "positions": [
+    {
+      "id": "tjmg__analyst_it",
+      "position": "analyst_it",
+      "notice_title": "Analista Judiciário - Analista de TI",
+      "initial_salary": null,
+      "exam_date": "2022-12-04",
+      "exam_shift": "afternoon",
+      "duration_min": 300,
+      "objective": {
+        "format": "multiple_choice",
+        "distribution": {
+          "portugues": 15,
+          "nocoes_direito": 15,
+          "ingles": 5,
+          "specific": 20,
+          "raciocinio_logico": 5
+        }
+      },
+      "essay": {
+        "type": "technical_case_study",
+        "lines": [
+          25,
+          30
+        ],
+        "points": 40,
+        "minimum": 20,
+        "rubric": "ibfc_estudo_caso"
+      },
+      "incidence": {
+        "pdpj_stack": 1,
+        "devops_cicd": 1,
+        "arquitetura": 1,
+        "linguagens_poo": 0.5,
+        "criptografia": 1,
+        "ageis": 1,
+        "banco_dados": 0.5,
+        "ingles": 1,
+        "cnj_normativos": 0.5,
+        "seg_gestao": 1,
+        "seg_aplicacoes": 0.5,
+        "frontend": 0,
+        "bi_dados": 0.5,
+        "eng_software": 1,
+        "lgpd": 1,
+        "ia_ml": 0,
+        "governanca_ti": 1,
+        "seg_infra": 0.5,
+        "nuvem_virtualizacao": 1,
+        "testes_qualidade": 0,
+        "contratacoes_ti": 1,
+        "redes": 0,
+        "sist_operacionais": 0,
+        "monitoramento": 0,
+        "projetos": 1,
+        "storage_backup": 0,
+        "processos_negocio": 0.5,
+        "arquitetura_computadores": 0,
+        "portugues": 1,
+        "legislacao_tribunal": 1,
+        "lei_8112_etica": 0,
+        "direitos_humanos": 0.5,
+        "direito_const_adm": 1,
+        "licitacoes": 1,
+        "raciocinio_logico": 1,
+        "informatica_office": 0,
+        "legislacao_mg": 1,
+        "direito_penal_adm": 0
+      },
+      "source_note": "Data e turno: aviso da EJEF no DJe de 18/11/2022."
+    }
+  ],
+  "notes": [
+    "O link do edital é a página oficial do concurso, que não traz o PDF do edital de abertura.",
+    "Incidência 0 de direito_penal_adm e arquitetura_computadores confirmada no edital."
+  ]
+}

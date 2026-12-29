@@ -1,0 +1,1295 @@
+{
+  "version": "0.4",
+  "topics": [
+    {
+      "id": "pdpj_stack",
+      "category": "specific",
+      "name": "Stack da PDPJ-Br",
+      "profile": "systems",
+      "phase": "pre_notice",
+      "court_only": true,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "java",
+          "name": "Java"
+        },
+        {
+          "key": "spring",
+          "name": "Spring Boot/Cloud"
+        },
+        {
+          "key": "eureka",
+          "name": "Eureka"
+        },
+        {
+          "key": "zuul",
+          "name": "Zuul"
+        },
+        {
+          "key": "swagger",
+          "name": "Swagger"
+        },
+        {
+          "key": "api_gateway",
+          "name": "API Gateway"
+        },
+        {
+          "key": "jpa_hibernate",
+          "name": "JPA/Hibernate/Envers"
+        },
+        {
+          "key": "flyway",
+          "name": "Flyway"
+        },
+        {
+          "key": "postgresql_h2",
+          "name": "PostgreSQL/H2"
+        },
+        {
+          "key": "keycloak_oauth2_oidc",
+          "name": "Keycloak/OAuth2/OIDC"
+        },
+        {
+          "key": "rabbitmq_webhooks",
+          "name": "RabbitMQ/webhooks"
+        },
+        {
+          "key": "kubernetes_rancher",
+          "name": "Kubernetes/Rancher"
+        }
+      ]
+    },
+    {
+      "id": "devops_cicd",
+      "category": "specific",
+      "name": "DevOps, DevSecOps e CI/CD",
+      "profile": "systems",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": 5,
+      "subtopics": [
+        {
+          "key": "git",
+          "name": "Git/Gitflow"
+        },
+        {
+          "key": "jenkins",
+          "name": "Jenkins"
+        },
+        {
+          "key": "maven",
+          "name": "Maven"
+        },
+        {
+          "key": "gitlab_ci",
+          "name": "GitLab CI"
+        },
+        {
+          "key": "pipelines",
+          "name": "pipelines"
+        },
+        {
+          "key": "deploy_continuo",
+          "name": "deploy contínuo"
+        },
+        {
+          "key": "docker",
+          "name": "Docker"
+        },
+        {
+          "key": "infra_como_codigo",
+          "name": "infraestrutura como código (Ansible, Terraform)"
+        },
+        {
+          "key": "kubernetes",
+          "name": "Kubernetes"
+        },
+        {
+          "key": "svn",
+          "name": "SVN"
+        }
+      ]
+    },
+    {
+      "id": "arquitetura",
+      "category": "specific",
+      "name": "Arquitetura de sistemas",
+      "profile": "systems",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "cliente_servidor",
+          "name": "cliente-servidor"
+        },
+        {
+          "key": "camadas",
+          "name": "camadas"
+        },
+        {
+          "key": "monolito_microsservicos",
+          "name": "monolito x microsserviços"
+        },
+        {
+          "key": "orientada_a_eventos",
+          "name": "orientada a eventos"
+        },
+        {
+          "key": "soa",
+          "name": "SOA"
+        },
+        {
+          "key": "ddd",
+          "name": "DDD"
+        },
+        {
+          "key": "design_patterns",
+          "name": "design patterns"
+        },
+        {
+          "key": "resiliencia",
+          "name": "resiliência (cache, fallback, circuit breaker)"
+        },
+        {
+          "key": "mvc",
+          "name": "MVC"
+        },
+        {
+          "key": "arquitetura_limpa",
+          "name": "arquitetura limpa"
+        },
+        {
+          "key": "solid",
+          "name": "princípios SOLID"
+        }
+      ]
+    },
+    {
+      "id": "linguagens_poo",
+      "category": "specific",
+      "name": "Linguagens e orientação a objetos",
+      "profile": "systems",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "java",
+          "name": "Java"
+        },
+        {
+          "key": "python",
+          "name": "Python"
+        },
+        {
+          "key": "javascript_typescript",
+          "name": "JavaScript/TypeScript"
+        },
+        {
+          "key": "csharp_dotnet",
+          "name": "C#/.NET"
+        },
+        {
+          "key": "php",
+          "name": "PHP"
+        },
+        {
+          "key": "poo",
+          "name": "POO"
+        },
+        {
+          "key": "excecoes",
+          "name": "exceções"
+        },
+        {
+          "key": "colecoes",
+          "name": "coleções"
+        },
+        {
+          "key": "algoritmos_estruturas_dados",
+          "name": "algoritmos e estruturas de dados"
+        }
+      ]
+    },
+    {
+      "id": "criptografia",
+      "category": "specific",
+      "name": "Criptografia e certificação digital",
+      "profile": "common",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "simetrica",
+          "name": "simétrica"
+        },
+        {
+          "key": "assimetrica",
+          "name": "assimétrica"
+        },
+        {
+          "key": "hash",
+          "name": "hash"
+        },
+        {
+          "key": "assinatura_certificado_digital",
+          "name": "assinatura e certificado digital"
+        },
+        {
+          "key": "tls",
+          "name": "TLS"
+        }
+      ]
+    },
+    {
+      "id": "ageis",
+      "category": "specific",
+      "name": "Métodos ágeis",
+      "profile": "common",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "manifesto_agil",
+          "name": "Manifesto Ágil"
+        },
+        {
+          "key": "scrum",
+          "name": "Scrum"
+        },
+        {
+          "key": "kanban",
+          "name": "Kanban"
+        },
+        {
+          "key": "xp",
+          "name": "XP"
+        },
+        {
+          "key": "lean",
+          "name": "Lean"
+        }
+      ]
+    },
+    {
+      "id": "banco_dados",
+      "category": "specific",
+      "name": "Banco de dados e SQL",
+      "profile": "systems",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "modelo_er",
+          "name": "modelo ER"
+        },
+        {
+          "key": "normalizacao",
+          "name": "normalização"
+        },
+        {
+          "key": "sql",
+          "name": "SQL DDL/DML/DCL"
+        },
+        {
+          "key": "transacoes",
+          "name": "transações"
+        },
+        {
+          "key": "plsql",
+          "name": "PL/SQL"
+        },
+        {
+          "key": "postgresql",
+          "name": "PostgreSQL"
+        },
+        {
+          "key": "oracle",
+          "name": "Oracle"
+        },
+        {
+          "key": "nosql",
+          "name": "NoSQL"
+        }
+      ]
+    },
+    {
+      "id": "ingles",
+      "category": "specific",
+      "name": "Inglês técnico",
+      "profile": "common",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "leitura_textos_tecnicos",
+          "name": "leitura de textos técnicos"
+        }
+      ]
+    },
+    {
+      "id": "cnj_normativos",
+      "category": "specific",
+      "name": "Normativos do CNJ para TI",
+      "profile": "common",
+      "phase": "pre_notice",
+      "court_only": true,
+      "recency_window_years": 5,
+      "subtopics": [
+        {
+          "key": "res_335_2020",
+          "name": "Res. 335/2020"
+        },
+        {
+          "key": "res_522_2023",
+          "name": "Res. 522/2023 (MoReq-Jus, substituiu a Res. 91/2009)"
+        },
+        {
+          "key": "portarias_pdpj_2020_2021",
+          "name": "Portarias 252/253/2020 e 131/2021"
+        },
+        {
+          "key": "portaria_284_2021",
+          "name": "Portaria 284/2021 (altera a Portaria 252/2020)"
+        },
+        {
+          "key": "res_396_2021",
+          "name": "Res. 396/2021 (ENSEC-PJ)"
+        },
+        {
+          "key": "portaria_162_2021",
+          "name": "Portaria 162/2021"
+        },
+        {
+          "key": "portaria_257_2022",
+          "name": "Portaria 257/2022 (PDPJ-Br)"
+        },
+        {
+          "key": "res_443_2022",
+          "name": "Res. 443/2022"
+        },
+        {
+          "key": "res_370_2021",
+          "name": "ENTIC-JUD (Res. 370/2021)"
+        },
+        {
+          "key": "res_574_2024",
+          "name": "Res. 574/2024 (MoReq-Jus 2ª edição)"
+        }
+      ]
+    },
+    {
+      "id": "seg_gestao",
+      "category": "specific",
+      "name": "Gestão de segurança da informação",
+      "profile": "common",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "familia_iso_27000",
+          "name": "ISO 27001/27002/27005/27701"
+        },
+        {
+          "key": "nist_csf",
+          "name": "NIST CSF"
+        },
+        {
+          "key": "cis_controls",
+          "name": "CIS Controls"
+        },
+        {
+          "key": "continuidade",
+          "name": "continuidade (ISO 22301)"
+        }
+      ]
+    },
+    {
+      "id": "seg_aplicacoes",
+      "category": "specific",
+      "name": "Segurança de aplicações",
+      "profile": "systems",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": 5,
+      "subtopics": [
+        {
+          "key": "owasp_top_10",
+          "name": "OWASP Top 10"
+        },
+        {
+          "key": "desenvolvimento_seguro",
+          "name": "desenvolvimento seguro"
+        },
+        {
+          "key": "sdl",
+          "name": "SDL"
+        },
+        {
+          "key": "nist_ssdf",
+          "name": "NIST SSDF"
+        }
+      ]
+    },
+    {
+      "id": "frontend",
+      "category": "specific",
+      "name": "Desenvolvimento web front-end e mobile",
+      "profile": "systems",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "html5",
+          "name": "HTML5"
+        },
+        {
+          "key": "css3",
+          "name": "CSS3"
+        },
+        {
+          "key": "angular",
+          "name": "Angular"
+        },
+        {
+          "key": "react",
+          "name": "React"
+        },
+        {
+          "key": "bootstrap",
+          "name": "Bootstrap"
+        },
+        {
+          "key": "acessibilidade",
+          "name": "acessibilidade (WCAG/eMAG)"
+        },
+        {
+          "key": "mobile",
+          "name": "desenvolvimento mobile (nativo e híbrido, Flutter)"
+        },
+        {
+          "key": "usabilidade_ux",
+          "name": "usabilidade e UX"
+        }
+      ]
+    },
+    {
+      "id": "bi_dados",
+      "category": "specific",
+      "name": "BI e engenharia de dados",
+      "profile": "systems",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "data_warehouse",
+          "name": "data warehouse"
+        },
+        {
+          "key": "data_mart",
+          "name": "data mart"
+        },
+        {
+          "key": "etl",
+          "name": "ETL"
+        },
+        {
+          "key": "olap",
+          "name": "OLAP"
+        },
+        {
+          "key": "data_mining",
+          "name": "data mining"
+        },
+        {
+          "key": "modelagem_dimensional",
+          "name": "modelagem dimensional"
+        },
+        {
+          "key": "data_lake_big_data",
+          "name": "data lake e big data (Spark, Hadoop)"
+        }
+      ]
+    },
+    {
+      "id": "eng_software",
+      "category": "specific",
+      "name": "Engenharia de software e requisitos",
+      "profile": "systems",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "processos_software",
+          "name": "processos de software"
+        },
+        {
+          "key": "cmmi",
+          "name": "CMMI"
+        },
+        {
+          "key": "iso_12207",
+          "name": "ISO/IEC/IEEE 12207"
+        },
+        {
+          "key": "mps_br",
+          "name": "MPS.BR"
+        },
+        {
+          "key": "uml",
+          "name": "UML"
+        },
+        {
+          "key": "requisitos",
+          "name": "requisitos (IREB/BABOK)"
+        },
+        {
+          "key": "pontos_funcao",
+          "name": "pontos de função"
+        },
+        {
+          "key": "rup",
+          "name": "RUP"
+        },
+        {
+          "key": "metricas_sisp",
+          "name": "Roteiro de Métricas do SISP"
+        },
+        {
+          "key": "analise_negocios",
+          "name": "análise de negócios"
+        },
+        {
+          "key": "low_code_no_code",
+          "name": "low-code e no-code"
+        }
+      ]
+    },
+    {
+      "id": "lgpd",
+      "category": "specific",
+      "name": "LGPD e privacidade",
+      "profile": "common",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": 5,
+      "subtopics": [
+        {
+          "key": "lei_13709_2018",
+          "name": "Lei 13.709/2018"
+        }
+      ]
+    },
+    {
+      "id": "ia_ml",
+      "category": "specific",
+      "name": "Inteligência artificial e aprendizado de máquina",
+      "profile": "systems",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": 5,
+      "subtopics": [
+        {
+          "key": "pre_processamento",
+          "name": "pré-processamento"
+        },
+        {
+          "key": "supervisionado_nao_supervisionado",
+          "name": "supervisionado x não supervisionado"
+        },
+        {
+          "key": "metricas",
+          "name": "métricas"
+        },
+        {
+          "key": "roc",
+          "name": "ROC"
+        },
+        {
+          "key": "overfitting",
+          "name": "overfitting"
+        },
+        {
+          "key": "redes_neurais",
+          "name": "redes neurais"
+        },
+        {
+          "key": "llms",
+          "name": "LLMs"
+        },
+        {
+          "key": "bibliotecas_ml",
+          "name": "scikit-learn/keras/pytorch"
+        },
+        {
+          "key": "etica_ia",
+          "name": "ética em IA"
+        },
+        {
+          "key": "pln",
+          "name": "processamento de linguagem natural"
+        },
+        {
+          "key": "ia_judiciario_generativa",
+          "name": "IA no Judiciário (Res. CNJ 332/2020) e IA generativa"
+        },
+        {
+          "key": "mlops",
+          "name": "MLOps"
+        }
+      ]
+    },
+    {
+      "id": "governanca_ti",
+      "category": "specific",
+      "name": "Governança e serviços de TI",
+      "profile": "common",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "cobit",
+          "name": "COBIT 2019"
+        },
+        {
+          "key": "itil",
+          "name": "ITIL 4/5"
+        },
+        {
+          "key": "iso_38500_20000",
+          "name": "ISO 38500/20000"
+        },
+        {
+          "key": "pdtic",
+          "name": "PDTIC"
+        },
+        {
+          "key": "okr",
+          "name": "OKR"
+        }
+      ]
+    },
+    {
+      "id": "seg_infra",
+      "category": "specific",
+      "name": "Segurança de infraestrutura",
+      "profile": "infra",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "firewall",
+          "name": "firewall"
+        },
+        {
+          "key": "ids_ips",
+          "name": "IDS/IPS"
+        },
+        {
+          "key": "siem",
+          "name": "SIEM"
+        },
+        {
+          "key": "vpn",
+          "name": "VPN"
+        },
+        {
+          "key": "ztna",
+          "name": "ZTNA"
+        },
+        {
+          "key": "pam",
+          "name": "PAM"
+        },
+        {
+          "key": "ataques",
+          "name": "ataques (DDoS, phishing, APT)"
+        },
+        {
+          "key": "malware",
+          "name": "malware"
+        }
+      ]
+    },
+    {
+      "id": "nuvem_virtualizacao",
+      "category": "specific",
+      "name": "Nuvem e virtualização",
+      "profile": "infra",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": 5,
+      "subtopics": [
+        {
+          "key": "modelos_servico",
+          "name": "IaaS/PaaS/SaaS"
+        },
+        {
+          "key": "nist_800_145",
+          "name": "NIST SP 800-145"
+        },
+        {
+          "key": "virtualizacao",
+          "name": "virtualização"
+        },
+        {
+          "key": "hiperconvergencia",
+          "name": "hiperconvergência"
+        },
+        {
+          "key": "sdn",
+          "name": "SDN"
+        }
+      ]
+    },
+    {
+      "id": "testes_qualidade",
+      "category": "specific",
+      "name": "Testes e qualidade de código",
+      "profile": "systems",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "testes_unitarios_integracao",
+          "name": "testes unitários e de integração"
+        },
+        {
+          "key": "junit",
+          "name": "JUnit"
+        },
+        {
+          "key": "mockito",
+          "name": "Mockito"
+        },
+        {
+          "key": "tdd",
+          "name": "TDD"
+        },
+        {
+          "key": "sonar",
+          "name": "Sonar"
+        },
+        {
+          "key": "clean_code",
+          "name": "clean code"
+        },
+        {
+          "key": "refactoring",
+          "name": "refactoring"
+        }
+      ]
+    },
+    {
+      "id": "contratacoes_ti",
+      "category": "specific",
+      "name": "Contratações de TI",
+      "profile": "common",
+      "phase": "pre_notice",
+      "court_only": true,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "res_468_2022",
+          "name": "Res. CNJ 468/2022"
+        },
+        {
+          "key": "etp",
+          "name": "ETP"
+        },
+        {
+          "key": "termo_referencia",
+          "name": "termo de referência"
+        },
+        {
+          "key": "pesquisa_precos",
+          "name": "pesquisa de preços"
+        },
+        {
+          "key": "lei_14133_ti",
+          "name": "Lei 14.133 aplicada a TI"
+        }
+      ]
+    },
+    {
+      "id": "redes",
+      "category": "specific",
+      "name": "Redes de computadores",
+      "profile": "infra",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "tcp_ip",
+          "name": "TCP/IP v4/v6"
+        },
+        {
+          "key": "protocolos",
+          "name": "protocolos (DNS, DHCP, HTTP, LDAP, SNMP)"
+        },
+        {
+          "key": "vlan",
+          "name": "VLAN"
+        },
+        {
+          "key": "roteamento",
+          "name": "roteamento OSPF/BGP"
+        },
+        {
+          "key": "qos",
+          "name": "QoS"
+        }
+      ]
+    },
+    {
+      "id": "sist_operacionais",
+      "category": "specific",
+      "name": "Sistemas operacionais",
+      "profile": "infra",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "gerencia_processos",
+          "name": "processos"
+        },
+        {
+          "key": "threads",
+          "name": "threads"
+        },
+        {
+          "key": "memoria_virtual",
+          "name": "memória virtual"
+        },
+        {
+          "key": "linux",
+          "name": "Linux (systemd, LVM, bash)"
+        },
+        {
+          "key": "windows_server",
+          "name": "Windows Server/AD/PowerShell"
+        },
+        {
+          "key": "servidores_web_aplicacao",
+          "name": "servidores web e de aplicação (Apache, NGINX, JBoss, IIS)"
+        }
+      ]
+    },
+    {
+      "id": "monitoramento",
+      "category": "specific",
+      "name": "Monitoramento e observabilidade",
+      "profile": "infra",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "zabbix",
+          "name": "Zabbix"
+        },
+        {
+          "key": "elk",
+          "name": "Elasticsearch/Logstash/Kibana"
+        },
+        {
+          "key": "prometheus",
+          "name": "Prometheus"
+        },
+        {
+          "key": "grafana",
+          "name": "Grafana"
+        },
+        {
+          "key": "fluentd",
+          "name": "Fluentd"
+        }
+      ]
+    },
+    {
+      "id": "projetos",
+      "category": "specific",
+      "name": "Gerenciamento de projetos",
+      "profile": "common",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "pmbok",
+          "name": "PMBOK 7ª/8ª edição"
+        }
+      ]
+    },
+    {
+      "id": "storage_backup",
+      "category": "specific",
+      "name": "Armazenamento e backup",
+      "profile": "infra",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "sistemas_arquivos",
+          "name": "sistemas de arquivos"
+        },
+        {
+          "key": "raid",
+          "name": "RAID"
+        },
+        {
+          "key": "san_fibre_channel",
+          "name": "SAN/Fibre Channel"
+        },
+        {
+          "key": "nfs_smb",
+          "name": "NFS/SMB"
+        },
+        {
+          "key": "objeto_bloco",
+          "name": "objeto (S3) e bloco"
+        },
+        {
+          "key": "backup",
+          "name": "backup"
+        }
+      ]
+    },
+    {
+      "id": "processos_negocio",
+      "category": "specific",
+      "name": "Processos de negócio e BPMN",
+      "profile": "systems",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "modelagem_processos",
+          "name": "modelagem"
+        },
+        {
+          "key": "indicadores",
+          "name": "indicadores"
+        },
+        {
+          "key": "bpm",
+          "name": "BPM"
+        }
+      ]
+    },
+    {
+      "id": "arquitetura_computadores",
+      "category": "specific",
+      "name": "Organização e arquitetura de computadores",
+      "profile": "infra",
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "cpu_memoria",
+          "name": "CPU e memória"
+        },
+        {
+          "key": "risc_cisc",
+          "name": "RISC x CISC"
+        },
+        {
+          "key": "pipeline",
+          "name": "pipeline"
+        },
+        {
+          "key": "paralelismo",
+          "name": "paralelismo (SMP, NUMA, MPP)"
+        },
+        {
+          "key": "multicore_hyperthreading",
+          "name": "multicore e hyperthreading"
+        },
+        {
+          "key": "entrada_saida_interrupcoes",
+          "name": "entrada/saída e interrupções"
+        }
+      ]
+    },
+    {
+      "id": "portugues",
+      "category": "general",
+      "name": "Língua Portuguesa",
+      "profile": null,
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "interpretacao",
+          "name": "interpretação"
+        },
+        {
+          "key": "coesao",
+          "name": "coesão"
+        },
+        {
+          "key": "crase",
+          "name": "crase"
+        },
+        {
+          "key": "regencia",
+          "name": "regência"
+        },
+        {
+          "key": "concordancia",
+          "name": "concordância"
+        },
+        {
+          "key": "pontuacao",
+          "name": "pontuação"
+        }
+      ]
+    },
+    {
+      "id": "legislacao_tribunal",
+      "category": "general",
+      "name": "Legislação própria do tribunal",
+      "profile": null,
+      "phase": "post_notice",
+      "court_only": true,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "regimento_interno",
+          "name": "regimento interno"
+        },
+        {
+          "key": "codigo_etica",
+          "name": "código de ética/conduta"
+        },
+        {
+          "key": "resolucoes_tribunal",
+          "name": "resoluções do tribunal"
+        }
+      ]
+    },
+    {
+      "id": "lei_8112_etica",
+      "category": "general",
+      "name": "Lei 8.112/1990, ética e processo administrativo",
+      "profile": null,
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "lei_8112",
+          "name": "8.112"
+        },
+        {
+          "key": "lei_9784",
+          "name": "9.784"
+        },
+        {
+          "key": "improbidade",
+          "name": "improbidade (8.429)"
+        },
+        {
+          "key": "pad",
+          "name": "PAD"
+        }
+      ]
+    },
+    {
+      "id": "direitos_humanos",
+      "category": "general",
+      "name": "Direitos humanos e acessibilidade",
+      "profile": null,
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "dudh",
+          "name": "DUDH"
+        },
+        {
+          "key": "tratados",
+          "name": "tratados"
+        },
+        {
+          "key": "lbi",
+          "name": "LBI (13.146/2015)"
+        },
+        {
+          "key": "agenda_2030",
+          "name": "Agenda 2030"
+        }
+      ]
+    },
+    {
+      "id": "direito_const_adm",
+      "category": "general",
+      "name": "Noções de Direito Constitucional e Administrativo",
+      "profile": null,
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "cf_88",
+          "name": "CF/88 (direitos, organização do Estado, Judiciário)"
+        },
+        {
+          "key": "atos_poderes_administrativos",
+          "name": "atos e poderes administrativos"
+        }
+      ]
+    },
+    {
+      "id": "licitacoes",
+      "category": "general",
+      "name": "Lei 14.133/2021",
+      "profile": null,
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": 5,
+      "subtopics": [
+        {
+          "key": "modalidades",
+          "name": "modalidades"
+        },
+        {
+          "key": "contratacao_direta",
+          "name": "contratação direta"
+        },
+        {
+          "key": "sancoes",
+          "name": "sanções"
+        }
+      ]
+    },
+    {
+      "id": "raciocinio_logico",
+      "category": "general",
+      "name": "Raciocínio lógico e matemática",
+      "profile": null,
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "logica",
+          "name": "lógica"
+        },
+        {
+          "key": "proporcao",
+          "name": "proporção"
+        },
+        {
+          "key": "porcentagem",
+          "name": "porcentagem"
+        },
+        {
+          "key": "estatistica_basica",
+          "name": "estatística básica"
+        },
+        {
+          "key": "argumentacao",
+          "name": "argumentação"
+        }
+      ]
+    },
+    {
+      "id": "informatica_office",
+      "category": "general",
+      "name": "Noções de informática (usuário)",
+      "profile": null,
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "windows",
+          "name": "Windows"
+        },
+        {
+          "key": "office_libreoffice",
+          "name": "Office/LibreOffice"
+        },
+        {
+          "key": "google_workspace",
+          "name": "Google Workspace"
+        },
+        {
+          "key": "navegadores",
+          "name": "navegadores"
+        }
+      ]
+    },
+    {
+      "id": "legislacao_mg",
+      "category": "general",
+      "name": "Legislação estadual de MG",
+      "profile": null,
+      "phase": "post_notice",
+      "court_only": true,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "constituicao_mg",
+          "name": "Constituição de MG"
+        },
+        {
+          "key": "lc_59_2001",
+          "name": "LC 59/2001"
+        },
+        {
+          "key": "lei_869_1952",
+          "name": "Lei 869/1952"
+        }
+      ]
+    },
+    {
+      "id": "direito_penal_adm",
+      "category": "general",
+      "name": "Crimes contra a administração pública",
+      "profile": null,
+      "phase": "pre_notice",
+      "court_only": false,
+      "recency_window_years": null,
+      "subtopics": [
+        {
+          "key": "cp_312_327",
+          "name": "Código Penal arts. 312-327 (funcionário público)"
+        },
+        {
+          "key": "cp_328_337",
+          "name": "arts. 328-337 (particular)"
+        },
+        {
+          "key": "cp_338_359",
+          "name": "arts. 338-359 (administração da justiça)"
+        },
+        {
+          "key": "abuso_autoridade",
+          "name": "abuso de autoridade (Lei 13.869/2019)"
+        }
+      ]
+    }
+  ]
+}
