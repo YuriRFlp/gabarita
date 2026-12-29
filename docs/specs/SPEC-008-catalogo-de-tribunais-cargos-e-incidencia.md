@@ -1,6 +1,6 @@
 # SPEC-008 — Catálogo de tribunais, concursos, cargos e incidência
 
-**Status:** aprovada · **Criada:** 2026-12-03 · **Atualizada:** 2026-12-28
+**Status:** em-implementacao · **Criada:** 2026-12-03 · **Atualizada:** 2026-12-28
 **Módulo:** `src/modules/catalog` (novo: leitura e navegação do catálogo), `src/modules/topics` (leitores do mapa atual protegidos durante a expansão), `data/catalog/`, `data/taxonomy/`, `scripts/` (gerador, validação, `catalog:check`, perfil do dono), `supabase/` · **ADRs relacionados:** [ADR-015](../adr/ADR-015-catalogo-de-tribunais-e-pesos-zerados.md) (aceito em 2026-12-28), [ADR-016](../adr/ADR-016-tecnico-e-analista-na-taxonomia.md) (aceito em 2026-12-28), [ADR-014](../adr/ADR-014-multiusuario-e-lgpd.md) (aceito; RLS só leitura), ADR-004 (estendido pelo ADR-015), ADR-007, ADR-011
 
 ## 1. Objetivo
@@ -86,7 +86,7 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 ### 4.4 Mapa atual durante a expansão
 | # | Dado / Quando / Então | Teste |
 |---|---|---|
-| CA-14 | Dado o banco local com o lote 0 e mais um concurso de lote 1 (fixture, sem linhas em `incidences`), sem banca e sem ano, quando o mapa do edital, a tabela de pesos, a seleção do concurso-alvo (SPEC-005) e o catálogo de referência das questões (`readReferenceCatalog`) são lidos, então mostram exatamente os 14 concursos de hoje, com as mesmas prioridades (os CA-1 e CA-15 da SPEC-004 e os CA-1, CA-16 e CA-20 da SPEC-005 seguem passando); o concurso novo não aparece em nenhum deles. | integração + E2E (jornadas 8 e 9, sem alteração) |
+| CA-14 | Dado o banco local com o lote 0 e mais dois concursos de lote 1 (fixture, sem linhas em `incidences` e sem `court`), um sem banca e sem ano e outro com ano, quando o mapa do edital, a tabela de pesos, a seleção do concurso-alvo (SPEC-005) e o catálogo de referência das questões (`readReferenceCatalog`, e `readCatalog` do `questions:load`) são lidos, então mostram exatamente os 14 concursos de hoje, com as mesmas prioridades (os CA-1 e CA-15 da SPEC-004 e os CA-1, CA-16 e CA-20 da SPEC-005 seguem passando); os concursos novos não aparecem em nenhum deles. | integração + E2E (jornadas 8 e 9, sem alteração) |
 
 ### 4.5 Página de catálogo
 | # | Dado / Quando / Então | Teste |
@@ -131,6 +131,7 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 | data | `src/modules/topics/data/exam-catalog.ts`, `topics-repository.ts` (+ testes) | Alterar | Só concursos com linhas em `incidences` (CA-14) |
 | data | `src/modules/settings/data/settings-repository.ts` (+ teste) | Alterar | `readActiveExamOptions` com o mesmo recorte (CA-14) |
 | data | `src/modules/questions/data/reference-catalog.ts` (+ teste) | Alterar | `readReferenceCatalog` com o mesmo recorte (CA-14); `court` e `year` passam a anuláveis nos tipos |
+| scripts | `scripts/question-bank/load-target.ts` | Alterar | `readCatalog` do `questions:load`, que lê `exams` por SQL direto, com o mesmo recorte (CA-14) |
 | app | `src/app/(app)/catalog/page.tsx`, `catalog/[courtId]/page.tsx` (+ testes) | Criar | Rotas (CA-15 a CA-19) |
 | app | `src/app/(app)/navigation.tsx` | Alterar | Item "Catálogo" (`Landmark`) depois de "Mapa do edital" |
 | app | `src/app/(public)/login/page.tsx` | Alterar | Linha de marca (CA-21, P-4) |
@@ -351,7 +352,7 @@ alter table exams
   alter column objective     drop not null,
   -- Enum order: the board exists from board_defined on; the notice link from notice_published on.
   add constraint exams_board_from_board_defined check (status is null or status < 'board_defined' or exam_board_id is not null),
-  add constraint exams_notice_url_after_notice  check (notice_url is null or status >= 'notice_published'),
+  add constraint exams_notice_url_after_notice  check (notice_url is null or (status is not null and status >= 'notice_published')),
   add constraint exams_year_unless_expected     check (status is null or status = 'expected' or year is not null);
 
 -- Stable text key so materials and external maps survive a rename (SPEC-012 D-3). Nullable until the seed fills it.
@@ -423,8 +424,11 @@ create trigger trg_user_targets_updated before update on user_targets
 alter table user_targets enable row level security;
 create policy owner_user_targets on user_targets for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke truncate on user_targets from anon, authenticated;   -- truncate bypasses RLS (SPEC-007)
 
 comment on table courts is 'Courts with IT positions; a court with no exam row has no known IT notice (SPEC-008).';
+comment on table positions is 'IT positions by level and specialty (ADR-016).';
+comment on table exam_courts is 'Courts of an exam; a unified exam has several (ADR-015).';
 comment on table exam_positions is 'A position inside an exam: unit of incidence and of user targets (ADR-016).';
 comment on table position_incidences is
   'Topic incidence per exam position. previous_notice rows are copies of an own_notice matrix of the same court '
@@ -493,7 +497,7 @@ Lotes: 1 — concursos `authorized` ou `board_defined` com prova prevista em 202
 
 ### 5.6 Plano de implantação
 1. PR com migração, código, JSON do lote 0 (sem as próximas edições da P-1), gerador e testes; local verde (`lint`, `typecheck`, `test`, `db:test`, `test:int`, `test:e2e`).
-2. `npm run backup`; `npm run db:push` (migração + seed do lote 0); `npm run db:test:remote`. Checklist: mapa e configurações em produção iguais (código da `main`).
+2. `npm run backup` (com a `main` em checkout, como no runbook: na branch, o script cobraria tabelas que ainda não existem em produção); `npm run db:push` (migração + seed do lote 0); `npm run db:test:remote`. Checklist: mapa e configurações em produção iguais (código da `main`).
 3. Merge; `npm run check:prod`; abrir `/catalog`.
 4. PR de dado com as próximas edições (P-1), aplicado pelo `db:push` depois do merge.
 5. Dono roda `npm run owner:targets -- --file data/private/owner-targets.json --dry-run`, confere as fatias, e roda sem `--dry-run` contra o remoto.
@@ -553,3 +557,5 @@ Casos-limite: prova no próprio dia (`isExamOver` falso) e no dia anterior; `ver
 | 2026-12-28 | Dono responde a P-1 (sim) e aceita os ADRs 015 e 016, o que também responde Q-10, Q-11 e Q-22. Spec conferida contra o código entregue depois de 2026-12-03: taxonomia v0.3 (`court_only`, `recency_window_years` e quem lê o arquivo); jornada E2E passa de 12 a 14; `readReferenceCatalog` entra no recorte do CA-14; risco da data da prova da SPEC-019 registrado. |
 | 2026-12-28 | Dono aceita as recomendações da P-3 (gerador em TypeScript) e da P-4 (linha do login só com técnico no catálogo) e aprova a spec. |
 | 2026-12-28 | Incluída a chave estável de subtópico (`subtopics.key`, CA-28), que a resposta do dono à P-M9 da SPEC-012 já atribuía a esta spec e o texto não trazia. |
+| 2026-12-28 | Ajustes da implementação do banco em § 5.3: link do edital exige situação preenchida (com `status` nulo o `check` deixava passar), `truncate` revogado em `user_targets`, comentário em todas as tabelas; em § 5.6, o backup roda com a `main` em checkout. |
+| 2026-12-28 | Recorte do CA-14 estendido ao `questions:load` (`load-target.ts`), apontado pela revisão de código: um concurso com ano e sem `court` interromperia a carga. |
