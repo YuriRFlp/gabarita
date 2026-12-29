@@ -67,7 +67,7 @@ export async function readPriorityInputsSource(
     for (const row of exams.data) {
       const exam = toBoardExam(row);
       if (!exam) {
-        console.error('readPriorityInputsSource: exam without exam board', row.id);
+        console.error('readPriorityInputsSource: exam without board, court or year', row.id);
         return LOAD_FAILED;
       }
       mappedExams.push(exam);

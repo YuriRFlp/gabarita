@@ -291,6 +291,7 @@ test.describe('Journey 3 — daily review', () => {
     await expect(home.navigation.getByRole('link')).toHaveText([
       'Início',
       'Mapa do edital',
+      'Catálogo',
       'Questões',
       'Revisão',
     ]);

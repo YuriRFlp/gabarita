@@ -57,7 +57,7 @@ Use o módulo ou a área afetada. Omita o escopo só se a mudança for realmente
    - `.env` ou qualquer arquivo com chave, token ou `service_role`;
    - backups do banco, dumps ou dados pessoais;
    - edição de migração já existente em `supabase/migrations/` (deve ser migração nova);
-   - edição manual de `supabase/seed.sql` sem alteração correspondente em `data/seed/`.
+   - edição manual de `supabase/seed.sql` sem alteração correspondente em `data/catalog/` ou `data/taxonomy/`.
 3. **Verificar**, se os scripts existirem: `npm run lint`, `npm run typecheck`, `npm test`. Se algo falhar, mostre o erro e não commite, a menos que o usuário mande commitar mesmo assim.
 4. **Separar em commits atômicos:** uma intenção por commit. Ex.: migração + pgTAP num commit `feat(db)`, domínio + testes em outro `feat(review)`, docs no seu. Adicione arquivos pelo nome (`git add caminho`), nunca `git add -A` às cegas.
 5. **Conferir pendências de documentação:** mudou schema, regra ou decisão e o `CHANGELOG.md` / doc correspondente não foi atualizado? Avise antes de commitar.

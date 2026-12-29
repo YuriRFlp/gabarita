@@ -1,7 +1,7 @@
 # SPEC-012 — Materiais de estudo curados e anotações pessoais
 
 **Status:** rascunho · **Criada:** 2026-12-03 · **Atualizada:** 2026-12-03
-**Módulo:** `src/modules/materials` (novo), `scripts/`, `data/materials/`, `.github/workflows/`, `design/` · **ADRs relacionados:** ADR-004, ADR-006, ADR-007, ADR-011, ADR-014 (proposto), ADR-015 (proposto), ADR-017 (proposto, política de materiais e resumos)
+**Módulo:** `src/modules/materials` (novo), `scripts/`, `data/materials/`, `.github/workflows/`, `design/` · **ADRs relacionados:** ADR-004, ADR-006, ADR-007, ADR-011, ADR-014 (proposto), ADR-015 (aceito), ADR-017 (proposto, política de materiais e resumos)
 
 ## 1. Objetivo
 Entregar o módulo 9 na forma da nova visão: material de estudo **curado**, mantido pelo administrador como dado de referência (JSON versionado → seed, ADR-017), exibido na tela do assunto só quando aprovado e filtrado pela preferência de formato do usuário, com lacunas declaradas ("sem material") em vez de silêncio. A anotação pessoal sai de `materials` e vira a tabela `notes`, isolada por usuário. A spec cobre também a manutenção: validação do JSON e dos resumos no CI, verificação semanal de links quebrados e o processo de pesquisa em lotes.

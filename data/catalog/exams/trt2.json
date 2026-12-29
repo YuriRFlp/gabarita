@@ -1,0 +1,96 @@
+{
+  "id": "trt2",
+  "revision": 1,
+  "courts": [
+    "trt2"
+  ],
+  "year": 2025,
+  "exam_board": "fcc",
+  "status": "result_published",
+  "notice_url": "https://www.concursosfcc.com.br/concursos/trt2r124/trt2r124_edital_de_abertura.pdf",
+  "source_url": "https://www.concursosfcc.com.br/concursos/trt2r124/trt2r124_edital_n0_13_2025__resultado_definitivo_comissao_presencial_hetero_e_resultado_final.pdf",
+  "verified_at": "2026-12-28",
+  "positions": [
+    {
+      "id": "trt2__analyst_it",
+      "position": "analyst_it",
+      "notice_title": "Analista Judiciário – Apoio Especializado – Tecnologia da Informação",
+      "initial_salary": {
+        "amount": 14852.66,
+        "year": 2025
+      },
+      "exam_date": "2025-08-03",
+      "exam_shift": "morning",
+      "duration_min": 240,
+      "objective": {
+        "format": "multiple_choice",
+        "options": 5,
+        "distribution": {
+          "general": 20,
+          "specific": 40
+        },
+        "weights": {
+          "general": 1,
+          "specific": 3
+        },
+        "passing_rule": "média ponderada (pesos 1 e 3) >= 6,00 na escala 0-10",
+        "note": "Conhecimentos Gerais: Língua Portuguesa, Raciocínio Lógico-Matemático, Direitos das Pessoas com Deficiência e Código de Ética do TRT-2"
+      },
+      "essay": {
+        "type": "general_essay",
+        "lines": [
+          20,
+          30
+        ],
+        "points": 10,
+        "minimum": 6,
+        "rubric": "fcc_redacao_trt2"
+      },
+      "incidence": {
+        "pdpj_stack": 1,
+        "devops_cicd": 1,
+        "arquitetura": 1,
+        "linguagens_poo": 1,
+        "criptografia": 1,
+        "ageis": 0.5,
+        "banco_dados": 1,
+        "ingles": 1,
+        "cnj_normativos": 1,
+        "seg_gestao": 1,
+        "seg_aplicacoes": 1,
+        "frontend": 1,
+        "bi_dados": 1,
+        "eng_software": 1,
+        "lgpd": 0.5,
+        "ia_ml": 1,
+        "governanca_ti": 0,
+        "seg_infra": 1,
+        "nuvem_virtualizacao": 1,
+        "testes_qualidade": 1,
+        "contratacoes_ti": 0,
+        "redes": 1,
+        "sist_operacionais": 0.5,
+        "monitoramento": 1,
+        "projetos": 0,
+        "storage_backup": 1,
+        "processos_negocio": 0.5,
+        "arquitetura_computadores": 0,
+        "portugues": 1,
+        "legislacao_tribunal": 0.5,
+        "lei_8112_etica": 0,
+        "direitos_humanos": 0.5,
+        "direito_const_adm": 0,
+        "licitacoes": 0,
+        "raciocinio_logico": 1,
+        "informatica_office": 0,
+        "legislacao_mg": 0,
+        "direito_penal_adm": 0
+      },
+      "source_note": "Código M13. Data e turno: Edital nº 05/2025, de convocação."
+    }
+  ],
+  "notes": [
+    "Edital nº 1, de 11/04/2025 (DOU de 15/04/2025), código M13, com a retificação de conteúdo de TI publicada no DOU de 11/06/2025.",
+    "Retificação do DOU de 11/06/2025 incorporada (acrescenta os normativos da PDPJ-Br ao conteúdo de TI)."
+  ]
+}

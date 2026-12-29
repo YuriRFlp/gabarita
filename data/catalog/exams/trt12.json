@@ -1,0 +1,87 @@
+{
+  "id": "trt12",
+  "revision": 1,
+  "courts": [
+    "trt12"
+  ],
+  "year": 2023,
+  "exam_board": "fcc",
+  "status": "result_published",
+  "notice_url": "https://www.concursosfcc.com.br/concursos/trt12123/trt12123_edital_de_abertura_completo_retificado.pdf",
+  "source_url": "https://www.concursosfcc.com.br/concursos/trt12123/edital_n0_14__de_resultado_final_apos_comissao_de_heteroidentificacao.pdf",
+  "verified_at": "2026-12-28",
+  "positions": [
+    {
+      "id": "trt12__analyst_it",
+      "position": "analyst_it",
+      "notice_title": "Analista Judiciário – Apoio Especializado – Tecnologia da Informação",
+      "initial_salary": {
+        "amount": 13202.62,
+        "year": 2023
+      },
+      "exam_date": "2023-10-22",
+      "exam_shift": "morning",
+      "duration_min": 180,
+      "objective": {
+        "format": "multiple_choice",
+        "options": 5,
+        "distribution": {
+          "general": 20,
+          "specific": 40
+        },
+        "weights": {
+          "general": 1,
+          "specific": 3
+        },
+        "passing_rule": "média ponderada (pesos 1 e 3) >= 6,00 na escala 0-10",
+        "note": "Conhecimentos Gerais: Língua Portuguesa, Matemática e Raciocínio Lógico, Legislação (Lei 8.112/1990, Regimento Interno do TRT-12, Res. CNJ 400/2021)"
+      },
+      "essay": null,
+      "incidence": {
+        "pdpj_stack": 1,
+        "devops_cicd": 1,
+        "arquitetura": 1,
+        "linguagens_poo": 1,
+        "criptografia": 1,
+        "ageis": 0.5,
+        "banco_dados": 1,
+        "ingles": 1,
+        "cnj_normativos": 1,
+        "seg_gestao": 1,
+        "seg_aplicacoes": 0.5,
+        "frontend": 1,
+        "bi_dados": 0.5,
+        "eng_software": 1,
+        "lgpd": 0,
+        "ia_ml": 0,
+        "governanca_ti": 1,
+        "seg_infra": 1,
+        "nuvem_virtualizacao": 0,
+        "testes_qualidade": 0.5,
+        "contratacoes_ti": 0,
+        "redes": 1,
+        "sist_operacionais": 1,
+        "monitoramento": 1,
+        "projetos": 1,
+        "storage_backup": 0,
+        "processos_negocio": 0.5,
+        "arquitetura_computadores": 0,
+        "portugues": 1,
+        "legislacao_tribunal": 1,
+        "lei_8112_etica": 1,
+        "direitos_humanos": 0,
+        "direito_const_adm": 0,
+        "licitacoes": 0,
+        "raciocinio_logico": 1,
+        "informatica_office": 0,
+        "legislacao_mg": 0,
+        "direito_penal_adm": 0
+      },
+      "source_note": "Código H08. Data e turno: item 8.1."
+    }
+  ],
+  "notes": [
+    "Edital nº 001/2023 (DEJT de 24/07/2023), código H08.",
+    "Programa lido a partir de digitalização do DEJT com OCR."
+  ]
+}

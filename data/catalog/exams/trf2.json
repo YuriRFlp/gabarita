@@ -1,0 +1,98 @@
+{
+  "id": "trf2",
+  "revision": 1,
+  "courts": [
+    "trf2"
+  ],
+  "year": 2024,
+  "exam_board": "aocp",
+  "status": "result_published",
+  "notice_url": "https://static.trf2.jus.br/nas-internet/documento/transparencia/gestao-de-pessoas/concursos-e-estagios/concurso-2024/edital-de-concurso-publico-n-1-2024.pdf",
+  "source_url": "https://static.trf2.jus.br/nas-internet/documento/transparencia/gestao-de-pessoas/concursos-e-estagios/concurso-2024/anexo-i-edital-de-concurso-publico-n-48-2024.pdf",
+  "verified_at": "2026-12-28",
+  "positions": [
+    {
+      "id": "trf2__analyst_it",
+      "position": "analyst_it",
+      "notice_title": "Analista Judiciário – Apoio Especializado – Tecnologia da Informação",
+      "initial_salary": {
+        "amount": 13994.78,
+        "year": 2024
+      },
+      "exam_date": "2024-07-07",
+      "exam_shift": "morning",
+      "duration_min": 300,
+      "objective": {
+        "format": "multiple_choice",
+        "options": 5,
+        "distribution": {
+          "general": 10,
+          "specific": 30
+        },
+        "weights": {
+          "general": 1,
+          "specific": 2
+        },
+        "max_score": 70,
+        "passing_rule": "mínimo de 50% dos pontos em gerais e em específicos, e 60% do total"
+      },
+      "essay": {
+        "type": "technical_case_study",
+        "questions": 3,
+        "lines": [
+          0,
+          15
+        ],
+        "lines_per": "question",
+        "points": 30,
+        "minimum": 18,
+        "rubric": "aocp_trf2_estudo_caso",
+        "note": "aplicada junto com a objetiva (5 h no total)"
+      },
+      "incidence": {
+        "pdpj_stack": 1,
+        "devops_cicd": 1,
+        "arquitetura": 1,
+        "linguagens_poo": 1,
+        "criptografia": 0.5,
+        "ageis": 1,
+        "banco_dados": 1,
+        "ingles": 0,
+        "cnj_normativos": 1,
+        "seg_gestao": 0.5,
+        "seg_aplicacoes": 0.5,
+        "frontend": 0.5,
+        "bi_dados": 0.5,
+        "eng_software": 1,
+        "lgpd": 0,
+        "ia_ml": 0.5,
+        "governanca_ti": 1,
+        "seg_infra": 1,
+        "nuvem_virtualizacao": 1,
+        "testes_qualidade": 1,
+        "contratacoes_ti": 0,
+        "redes": 1,
+        "sist_operacionais": 1,
+        "monitoramento": 0,
+        "projetos": 0.5,
+        "storage_backup": 1,
+        "processos_negocio": 0,
+        "arquitetura_computadores": 1,
+        "portugues": 1,
+        "legislacao_tribunal": 0.5,
+        "lei_8112_etica": 0.5,
+        "direitos_humanos": 0.5,
+        "direito_const_adm": 0.5,
+        "licitacoes": 0.5,
+        "raciocinio_logico": 0.5,
+        "informatica_office": 0,
+        "legislacao_mg": 0,
+        "direito_penal_adm": 0.5
+      },
+      "source_note": "Programa: Anexo II. Remuneração, data e turno: Tabela 2.1."
+    }
+  ],
+  "notes": [
+    "Edital de Abertura nº 1/2024 e Anexo II (conteúdos programáticos)."
+  ]
+}

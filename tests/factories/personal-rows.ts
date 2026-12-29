@@ -6,7 +6,14 @@ export { PERSONAL_TABLES };
 
 export type PersonalRows = { cardId: string; mockExamId: string };
 
-export type ReferenceRows = { subtopicId: string; questionId: string; promptId: string };
+export type ReferenceRows = {
+  subtopicId: string;
+  questionId: string;
+  promptId: string;
+  examId: string;
+  positionId: string;
+  examPositionId: string;
+};
 
 function check(error: { message: string } | null, step: string): void {
   if (error) throw new Error(`${step}: ${error.message}`);
@@ -40,10 +47,35 @@ export async function createReferenceRows(admin: DbClient): Promise<ReferenceRow
     .from('essay_prompts')
     .insert({ id: promptId, type: 'general_essay', title: 't', statement: 's', source: 'user' });
   check(prompt.error, 'insert essay prompt');
-  return { subtopicId, questionId, promptId };
+  // A catalog exam of its own, so user_targets does not depend on which positions the seed carries.
+  const examId = `test_${randomUUID()}`;
+  const positionId = `test_${randomUUID()}`;
+  const examPositionId = `${examId}__${positionId}`;
+  const exam = await admin.from('exams').insert({ id: examId, status: 'expected', active: false });
+  check(exam.error, 'insert exam');
+  const position = await admin.from('positions').insert({
+    id: positionId,
+    level: 'analyst',
+    specialty: `Cascade ${positionId}`,
+    family: 'general_it',
+  });
+  check(position.error, 'insert position');
+  const examPosition = await admin.from('exam_positions').insert({
+    id: examPositionId,
+    exam_id: examId,
+    position_id: positionId,
+    notice_title: 'Cargo fictício',
+  });
+  check(examPosition.error, 'insert exam position');
+  return { subtopicId, questionId, promptId, examId, positionId, examPositionId };
 }
 
 export async function deleteReferenceRows(admin: DbClient, rows: ReferenceRows): Promise<void> {
+  check((await admin.from('exams').delete().eq('id', rows.examId)).error, 'delete exam');
+  check(
+    (await admin.from('positions').delete().eq('id', rows.positionId)).error,
+    'delete position',
+  );
   check(
     (await admin.from('essay_prompts').delete().eq('id', rows.promptId)).error,
     'delete essay prompt',
@@ -67,7 +99,7 @@ export async function createPersonalRows(
   const rubric = await admin.from('rubrics').select('id').limit(1).single();
   check(rubric.error, 'select rubric');
   if (!rubric.data) throw new Error('select rubric: no row');
-  const exams = await admin.from('exams').select('id').limit(2);
+  const exams = await admin.from('exams').select('id').eq('active', true).limit(2);
   check(exams.error, 'select exams');
   if (!exams.data?.[0]) throw new Error('select exams: no row');
   const examIds = exams.data.map((exam) => exam.id);
@@ -210,6 +242,14 @@ export async function createPersonalRows(
       })
     ).error,
     'external_results',
+  );
+  check(
+    (
+      await admin
+        .from('user_targets')
+        .insert({ user_id: userId, exam_position_id: reference.examPositionId, weight: 5 })
+    ).error,
+    'user_targets',
   );
   return { cardId, mockExamId };
 }

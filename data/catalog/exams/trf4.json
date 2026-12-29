@@ -1,0 +1,100 @@
+{
+  "id": "trf4",
+  "revision": 1,
+  "courts": [
+    "trf4"
+  ],
+  "year": 2025,
+  "exam_board": "fcc",
+  "status": "result_published",
+  "notice_url": "https://www.concursosfcc.com.br/concursos/trf4r124/edital_de_abertura_versao_09_10_24.pdf",
+  "source_url": "https://www.concursosfcc.com.br/concursos/trf4r124/habs_1_regiao_trf4r_final_class.pdf",
+  "verified_at": "2026-12-28",
+  "positions": [
+    {
+      "id": "trf4__analyst_systems_analysis",
+      "position": "analyst_systems_analysis",
+      "notice_title": "Analista Judiciário – Apoio Especializado – Análise de Sistemas de Informação",
+      "initial_salary": {
+        "amount": 14852.66,
+        "year": 2025
+      },
+      "exam_date": "2025-07-13",
+      "exam_shift": "afternoon",
+      "duration_min": 240,
+      "objective": {
+        "format": "multiple_choice",
+        "options": 5,
+        "distribution": {
+          "general": 20,
+          "specific": 30
+        },
+        "weights": {
+          "general": 1,
+          "specific": 2
+        },
+        "passing_rule": "média ponderada (pesos 1 e 2) >= 6,00 na escala 0-10",
+        "note": "Conhecimentos Gerais: Língua Portuguesa, Direitos das Pessoas com Deficiência, Inteligência Artificial e Inovação (Res. CNJ 332/2020 e 395/2021), Sustentabilidade e Noções de Direito Administrativo"
+      },
+      "essay": {
+        "type": "technical_case_study",
+        "questions": 1,
+        "lines": [
+          0,
+          20
+        ],
+        "lines_per": "question",
+        "points": 10,
+        "minimum": 6,
+        "rubric": "fcc_estudo_caso",
+        "subject": "Conhecimentos Específicos",
+        "note": "aplicada junto com a objetiva"
+      },
+      "incidence": {
+        "pdpj_stack": 1,
+        "devops_cicd": 1,
+        "arquitetura": 1,
+        "linguagens_poo": 1,
+        "criptografia": 1,
+        "ageis": 0.5,
+        "banco_dados": 0,
+        "ingles": 1,
+        "cnj_normativos": 1,
+        "seg_gestao": 1,
+        "seg_aplicacoes": 1,
+        "frontend": 1,
+        "bi_dados": 0,
+        "eng_software": 1,
+        "lgpd": 0.5,
+        "ia_ml": 1,
+        "governanca_ti": 0,
+        "seg_infra": 1,
+        "nuvem_virtualizacao": 1,
+        "testes_qualidade": 1,
+        "contratacoes_ti": 0,
+        "redes": 0.5,
+        "sist_operacionais": 0,
+        "monitoramento": 0.5,
+        "projetos": 0,
+        "storage_backup": 1,
+        "processos_negocio": 0.5,
+        "arquitetura_computadores": 0,
+        "portugues": 1,
+        "legislacao_tribunal": 0,
+        "lei_8112_etica": 1,
+        "direitos_humanos": 0.5,
+        "direito_const_adm": 0.5,
+        "licitacoes": 0,
+        "raciocinio_logico": 0,
+        "informatica_office": 0,
+        "legislacao_mg": 0,
+        "direito_penal_adm": 0
+      },
+      "source_note": "Código 03. Data e turno: Edital nº 04/2025, de convocação."
+    }
+  ],
+  "notes": [
+    "Edital TRF4 nº 1/2025 (DE Administrativo nº 82, de 08/04/2025), código 03.",
+    "Escolhida a especialidade Análise de Sistemas de Informação; o programa não traz banco de dados (só SQL injection, em segurança)."
+  ]
+}

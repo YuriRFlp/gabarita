@@ -18,7 +18,7 @@ No Claude Code, peça à skill `exam-extractor` para **conferir** (fonte oficial
 - **Fonte oficial:** em `sources`, o item `caderno` precisa de um link `https` do domínio da banca ou do órgão (ADR-018). Prova sem esse link fica bloqueada. Antes de trocar um link de agregador pelo oficial, confira o texto das questões contra o PDF oficial.
 - **Trechos não encontrados pela fidelidade:** impedem a skill de trocar a fonte, inclusive fórmulas que só existem como imagem no caderno. Confira cada um no PDF, corrija o que divergir, resolva os `needs_manual_check` e troque a URL à mão (SPEC-016, Emenda 1).
 - **Marcador `[imagem]`:** só você o escreve, literal, em minúsculas e no começo da linha, para a descrição de uma imagem (não para fórmula transcrita). Ele aparece para quem estuda.
-- **Classificação:** toda questão precisa de 1 a 3 itens em `topics` (`topic_id`, `subtopic` ou `null`, `confidence`), inclusive as de conhecimentos gerais e as que dependem de figura, que depois são puladas. Use só ids e subtópicos de `data/seed/court_it_taxonomy_v0.3.json`.
+- **Classificação:** toda questão precisa de 1 a 3 itens em `topics` (`topic_id`, `subtopic` ou `null`, `confidence`), inclusive as de conhecimentos gerais e as que dependem de figura, que depois são puladas. Use só ids e subtópicos (pelo `name`) de `data/taxonomy/topics.json`.
 - **Conferência:** o que não foi possível ler ou decidir vai em `needs_manual_check`, que bloqueia a carga até ser resolvido.
 - **Desatualizadas:** revise as candidatas de relevância alta (`npm run bank:audit-outdated -- --bank data/question-bank`) e preencha `outdated` **antes** da primeira carga; depois dela ainda não há como marcar.
 

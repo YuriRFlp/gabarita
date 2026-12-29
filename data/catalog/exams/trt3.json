@@ -1,0 +1,93 @@
+{
+  "id": "trt3",
+  "revision": 1,
+  "courts": [
+    "trt3"
+  ],
+  "year": 2022,
+  "exam_board": "fumarc",
+  "status": "result_published",
+  "notice_url": "https://portal.trt3.jus.br/internet/conheca-o-trt/comunicacao/noticias-institucionais/downloads/Edital__Concurso_TRT_3a_Regiao__VERSAO_DEFINITIVA.pdf",
+  "source_url": "https://portal.trt3.jus.br/internet/transparencia/pessoal-1/concursos/servidor-1/download/resultado-final-concurso-2022",
+  "verified_at": "2026-12-28",
+  "positions": [
+    {
+      "id": "trt3__analyst_it",
+      "position": "analyst_it",
+      "notice_title": "Analista Judiciário - Apoio Especializado - TI",
+      "initial_salary": {
+        "amount": 12455.3,
+        "year": 2022
+      },
+      "exam_date": "2022-10-23",
+      "exam_shift": "morning",
+      "duration_min": 270,
+      "objective": {
+        "format": "multiple_choice",
+        "options": 5,
+        "distribution": {
+          "portugues": 15,
+          "informatica": 5,
+          "legislacao": 5,
+          "nocoes_direito": 5,
+          "specific": 30
+        },
+        "passing_rule": "60% do total e nenhuma disciplina zerada"
+      },
+      "essay": {
+        "type": "general_essay",
+        "lines": [
+          20,
+          30
+        ],
+        "points": 50,
+        "minimum": 30,
+        "rubric": "fumarc_redacao"
+      },
+      "incidence": {
+        "pdpj_stack": 1,
+        "devops_cicd": 1,
+        "arquitetura": 1,
+        "linguagens_poo": 1,
+        "criptografia": 1,
+        "ageis": 1,
+        "banco_dados": 1,
+        "ingles": 1,
+        "cnj_normativos": 1,
+        "seg_gestao": 1,
+        "seg_aplicacoes": 1,
+        "frontend": 1,
+        "bi_dados": 1,
+        "eng_software": 0,
+        "lgpd": 1,
+        "ia_ml": 1,
+        "governanca_ti": 0.5,
+        "seg_infra": 1,
+        "nuvem_virtualizacao": 1,
+        "testes_qualidade": 0.5,
+        "contratacoes_ti": 1,
+        "redes": 1,
+        "sist_operacionais": 1,
+        "monitoramento": 1,
+        "projetos": 0,
+        "storage_backup": 1,
+        "processos_negocio": 0,
+        "arquitetura_computadores": 0,
+        "portugues": 1,
+        "legislacao_tribunal": 1,
+        "lei_8112_etica": 1,
+        "direitos_humanos": 0.5,
+        "direito_const_adm": 1,
+        "licitacoes": 1,
+        "raciocinio_logico": 0,
+        "informatica_office": 1,
+        "legislacao_mg": 0,
+        "direito_penal_adm": 0
+      },
+      "source_note": "Programa: Anexo II do edital. Remuneração: item 2. Data e turno: item 11.1."
+    }
+  ],
+  "notes": [
+    "Incidência 0 de direito_penal_adm e arquitetura_computadores confirmada no edital (Anexo II)."
+  ]
+}

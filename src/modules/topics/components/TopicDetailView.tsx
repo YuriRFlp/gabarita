@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Bubble, EmptyState, MasteryMeter, Notice, Tag } from '@/shared/ui';
-import { formatShare } from '@/shared/utils/format';
+import { formatShare, plural } from '@/shared/utils/format';
 import type { Exam, Mastery, TopicDetail as TopicDetailEntry } from '../domain';
 import { INCIDENCE_SHORT_LABELS, PROFILE_LABELS, bubbleFillFor, formatPercent } from './format';
 import type { LoadOutcome } from './load-outcome';
@@ -28,10 +28,6 @@ function BackLink() {
       Mapa do edital
     </Link>
   );
-}
-
-function plural(count: number, singular: string, pluralForm: string): string {
-  return `${count} ${count === 1 ? singular : pluralForm}`;
 }
 
 function MasterySection({ mastery }: { mastery: Mastery }) {

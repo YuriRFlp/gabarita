@@ -1,0 +1,101 @@
+{
+  "id": "tjsp",
+  "revision": 1,
+  "courts": [
+    "tjsp"
+  ],
+  "year": 2025,
+  "exam_board": "vunesp",
+  "status": "result_published",
+  "notice_url": "https://www.tjsp.jus.br/Noticias/Noticia?codigoNoticia=106111",
+  "source_url": "https://www.tjsp.jus.br/Noticias/Noticia?codigoNoticia=112587",
+  "verified_at": "2026-12-28",
+  "positions": [
+    {
+      "id": "tjsp__analyst_systems_analysis",
+      "position": "analyst_systems_analysis",
+      "notice_title": "Analista de Sistemas Judiciário",
+      "initial_salary": {
+        "amount": 8108.8,
+        "year": 2025
+      },
+      "exam_date": "2025-05-11",
+      "exam_shift": null,
+      "duration_min": 240,
+      "objective": {
+        "format": "multiple_choice",
+        "options": 5,
+        "distribution": {
+          "portugues": 10,
+          "specific": 50,
+          "raciocinio_logico": 5,
+          "legislacao": 5
+        },
+        "max_score": 7,
+        "minimums": {
+          "portugues": 5,
+          "specific": 25
+        },
+        "passing_rule": "nota >= 3,5 (escala 0-7); mínimo de 50% em Língua Portuguesa e em Conhecimentos Específicos; Conhecimentos Gerais (raciocínio lógico e legislação) só classificatórios"
+      },
+      "essay": {
+        "type": "technical_questions_and_case_study",
+        "questions": 6,
+        "case_studies": 1,
+        "subject": "Conhecimentos Específicos",
+        "lines": null,
+        "points": 3,
+        "minimum": 1.2,
+        "duration_h": 4,
+        "rubric": "vunesp_tjsp_discursiva"
+      },
+      "incidence": {
+        "pdpj_stack": 1,
+        "devops_cicd": 1,
+        "arquitetura": 1,
+        "linguagens_poo": 1,
+        "criptografia": 0,
+        "ageis": 1,
+        "banco_dados": 1,
+        "ingles": 0,
+        "cnj_normativos": 1,
+        "seg_gestao": 0,
+        "seg_aplicacoes": 1,
+        "frontend": 1,
+        "bi_dados": 1,
+        "eng_software": 1,
+        "lgpd": 0.5,
+        "ia_ml": 1,
+        "governanca_ti": 0,
+        "seg_infra": 0,
+        "nuvem_virtualizacao": 0.5,
+        "testes_qualidade": 1,
+        "contratacoes_ti": 0,
+        "redes": 0,
+        "sist_operacionais": 0,
+        "monitoramento": 0,
+        "projetos": 0,
+        "storage_backup": 0,
+        "processos_negocio": 0,
+        "arquitetura_computadores": 0,
+        "portugues": 1,
+        "legislacao_tribunal": 0,
+        "lei_8112_etica": 0,
+        "direitos_humanos": 0,
+        "direito_const_adm": 0,
+        "licitacoes": 0,
+        "raciocinio_logico": 0.5,
+        "informatica_office": 0,
+        "legislacao_mg": 0,
+        "direito_penal_adm": 1
+      },
+      "source_note": "Remuneração e data: notícia do TJSP sobre a publicação do edital."
+    }
+  ],
+  "notes": [
+    "Edital nº 01/2025 – Analista de Sistemas Judiciário (Comarca da Capital).",
+    "Avaliação de títulos: até 3 pontos.",
+    "O link do edital é a notícia oficial da publicação; o PDF fica no site da Vunesp.",
+    "A discursiva da Vunesp (6 questões e 1 estudo de caso) usa o tipo próprio technical_questions_and_case_study."
+  ]
+}

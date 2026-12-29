@@ -1,0 +1,72 @@
+{
+  "trt3": {
+    "court_label": "TRT-3 (MG)",
+    "target_weight": 0.28,
+    "exam_position": "trt3__analyst_it"
+  },
+  "trt4": {
+    "court_label": "TRT-4 (RS)",
+    "target_weight": 0.04,
+    "exam_position": "trt4__analyst_it"
+  },
+  "tjmg": {
+    "court_label": "TJMG",
+    "target_weight": 0.14,
+    "exam_position": "tjmg__analyst_it"
+  },
+  "trf6": {
+    "court_label": "TRF-6 (MG)",
+    "target_weight": 0.18,
+    "exam_position": "trf6__analyst_systems_analysis"
+  },
+  "tjsp": {
+    "court_label": "TJSP",
+    "target_weight": 0.025,
+    "exam_position": "tjsp__analyst_systems_analysis"
+  },
+  "tjrs": {
+    "court_label": "TJRS",
+    "target_weight": 0.015,
+    "exam_position": "tjrs__analyst_systems_analysis"
+  },
+  "tjrj": {
+    "court_label": "TJRJ",
+    "target_weight": 0.025,
+    "exam_position": "tjrj__analyst_systems_analysis"
+  },
+  "tjsc": {
+    "court_label": "TJSC",
+    "target_weight": 0.015,
+    "exam_position": "tjsc__analyst_systems_analysis"
+  },
+  "trf2": {
+    "court_label": "TRF-2 (RJ/ES)",
+    "target_weight": 0.05,
+    "exam_position": "trf2__analyst_it"
+  },
+  "trt1": {
+    "court_label": "TRT-1 (RJ)",
+    "target_weight": 0.05,
+    "exam_position": "trt1__analyst_it"
+  },
+  "trt2": {
+    "court_label": "TRT-2 (SP)",
+    "target_weight": 0.05,
+    "exam_position": "trt2__analyst_it"
+  },
+  "trt15": {
+    "court_label": "TRT-15 (Campinas)",
+    "target_weight": 0.05,
+    "exam_position": "trt15__analyst_it"
+  },
+  "trt12": {
+    "court_label": "TRT-12 (SC)",
+    "target_weight": 0.04,
+    "exam_position": "trt12__analyst_it"
+  },
+  "trf4": {
+    "court_label": "TRF-4 (RS/SC/PR)",
+    "target_weight": 0.04,
+    "exam_position": "trf4__analyst_systems_analysis"
+  }
+}

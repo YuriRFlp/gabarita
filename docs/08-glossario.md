@@ -14,6 +14,31 @@ Tradução fixa dos termos usados no código, no banco e no design system (ADR-0
 | urgência | urgency | |
 | banca | exam board / `exam_boards` | |
 | concurso (edital analisado) | exam / `exams` | |
+| tribunal | court / `courts` | Em `exams.court` é texto, até a contração da SPEC-008 |
+| catálogo | catalog | Módulo `catalog`: tribunais, concursos e cargos (SPEC-008, ADR-015) |
+| esfera (federal, estadual) | sphere (`federal`, `state`) | |
+| ramo da Justiça | justice branch (`superior`, `federal`, `labor`, `electoral`, `military`, `state`) | Coluna `courts.branch` |
+| região judiciária | judicial region (`judicial_region`) | Ex.: TRT da 3ª Região |
+| macrorregião | macro region (`macro_region`: `north`, `northeast`, `midwest`, `southeast`, `south`) | |
+| sede | seat (`seat_city`, `seat_state`) | |
+| UFs abrangidas, abrangência nacional | `states`, `national` | Tribunal nacional não lista UFs |
+| cargo (nível e especialidade) | position / `positions` | Em `exams.position` é texto, até a contração |
+| nível do cargo (técnico, analista) | position level (`technician`, `analyst`) | |
+| especialidade, família da especialidade | specialty, specialty family (`development`, `infrastructure`, `data`, `security`, `general_it`) | ADR-016 |
+| cargo no concurso | exam position / `exam_positions` | Unidade de incidência e de alvo |
+| título do cargo no edital | notice title (`notice_title`) | |
+| situação do concurso | exam status (`expected`, `authorized`, `board_defined`, `notice_published`, `exam_taken`, `result_published`) | A ordem importa: as restrições comparam por ela |
+| turno da prova | exam shift (`morning`, `afternoon`, `evening`, `full_day`) | |
+| data de conferência | `verified_at` | Quando o administrador conferiu a fonte |
+| revisão do catálogo | `revision` | Sobe a cada edital novo ou retificado; não confundir com revisão FSRS |
+| sem edital de TI conhecido | no known IT notice (`none_known`) | Tribunal sem concurso no catálogo |
+| base da incidência | incidence basis (`own_notice`, `previous_notice`) | |
+| programa não lido | not read (`not_read`) | Cargo no concurso sem incidência |
+| alvo (do usuário) | target / `user_targets` | Cargo no concurso que o usuário estuda |
+| peso relativo, fatia | relative weight, share | Inteiro de 0 a 10; a fatia é o peso sobre a soma |
+| inscrito | enrolled | |
+| data estimada da prova (do alvo) | `estimated_exam_date` | Não confundir com `target_exam_date` (SPEC-019) |
+| chave do subtópico | subtopic key (`subtopics.key`) | Estável; sobrevive à mudança de nome (SPEC-012 D-3) |
 | edital | notice | Fases `pre_notice` e `post_notice` |
 | prova (de origem de questões) | paper / `papers` | |
 | questão | question / `questions` | |
@@ -248,7 +273,7 @@ Colunas com o mesmo nome em várias tabelas usam sempre a mesma tradução. `id`
 | `importada_em` | `imported_at` | | `prioridade` (visão) | `priority` |
 | `respondidas` / `acertos_firmes` / `taxa_dominio` (visão) | `answered` / `firm_correct` / `mastery_rate` | | | |
 
-### Chaves do JSON de origem (`data/seed/`) e das colunas jsonb
+### Chaves do JSON de origem (`data/catalog/`, `data/taxonomy/`) e das colunas jsonb
 Chaves que já constam da tabela de colunas (`nome`, `tipo`, `grupo`, `perfil`, `fase`, `ano`, `tribunal`, `cargo`, `objetiva`, `discursiva`, `formato`, `alternativas`, `linhas`, `versao`, `gerado_em`→`generated_at`, `subtopicos`, `rubricas`) usam a mesma tradução. Valores de enum dentro do JSON (`grupo`, `perfil`, `fase`, `formato`, `tipo` da discursiva) usam os valores em inglês da tabela de enums. Continuam como estão, por serem dados: ids de concurso (`trt3`), de rubrica (`fumarc_redacao`), de critério (`AI`, `recorte`), as chaves da escala de incidência (`1`, `0.5`, `0`), os símbolos da fórmula Cebraspe (`NC`, `NE`, `TL`, `NC_max`) e as chaves de disciplina da distribuição (`portugues`, `informatica`, `legislacao`, `nocoes_direito`, `ingles`, `raciocinio_logico` e as da v0.2, como `direitos_humanos` e `legislacao_pjsc`), exceto `especificos`/`gerais`, que são o enum `topic_category` (`specific`/`general`).
 
 | Antes | Depois | | Antes | Depois |

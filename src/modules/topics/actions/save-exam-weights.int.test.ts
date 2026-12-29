@@ -96,7 +96,10 @@ beforeAll(async () => {
   userB = await createUser(admin);
   storeA = createCookieStore();
   await signInIntoStore(storeA, userA);
-  const { data, error } = await admin.from('exams').select('id, target_weight').eq('active', true);
+  const { data, error } = await admin
+    .from('exams')
+    .select('id, target_weight, incidences!inner()')
+    .eq('active', true);
   if (error) throw error;
   defaults = Object.fromEntries(
     (data ?? []).map((row) => [row.id, Math.round(row.target_weight * 1000)]),

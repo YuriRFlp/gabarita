@@ -1,0 +1,98 @@
+{
+  "id": "trf6",
+  "revision": 1,
+  "courts": [
+    "trf6"
+  ],
+  "year": 2024,
+  "exam_board": "cebraspe",
+  "status": "result_published",
+  "notice_url": "https://portal.trf6.jus.br/wp-content/uploads/2024/10/EDITAL-No-1-TRF-DA-6a-REGIAO_-DE-10-DE-OUTUBRO-DE-2024-EDITAL-No-1-TRF-DA-6a-REGIAO_-DE-10-DE-OUTUBR.odt",
+  "source_url": "https://cdn.cebraspe.org.br/concursos/trf6_24/arquivos/Ed_13_TRF6_24__Res_final_desempate_final_concurso.pdf",
+  "verified_at": "2026-12-28",
+  "positions": [
+    {
+      "id": "trf6__analyst_systems_analysis",
+      "position": "analyst_systems_analysis",
+      "notice_title": "Analista Judiciário - Análise de Sistemas de Informação",
+      "initial_salary": {
+        "amount": 13994.78,
+        "year": 2024
+      },
+      "exam_date": "2025-01-19",
+      "exam_shift": "morning",
+      "duration_min": 270,
+      "objective": {
+        "format": "true_false",
+        "items": {
+          "general": 50,
+          "specific": 70
+        },
+        "scoring": {
+          "correct": 1,
+          "wrong": -1,
+          "blank": 0
+        },
+        "minimums": {
+          "general": 10,
+          "specific": 20
+        }
+      },
+      "essay": {
+        "type": "general_essay",
+        "lines": [
+          0,
+          30
+        ],
+        "points": 20,
+        "minimum": 10,
+        "rubric": "cebraspe_redacao"
+      },
+      "incidence": {
+        "pdpj_stack": 1,
+        "devops_cicd": 1,
+        "arquitetura": 1,
+        "linguagens_poo": 1,
+        "criptografia": 1,
+        "ageis": 1,
+        "banco_dados": 1,
+        "ingles": 1,
+        "cnj_normativos": 1,
+        "seg_gestao": 0.5,
+        "seg_aplicacoes": 1,
+        "frontend": 1,
+        "bi_dados": 1,
+        "eng_software": 1,
+        "lgpd": 0.5,
+        "ia_ml": 1,
+        "governanca_ti": 1,
+        "seg_infra": 0,
+        "nuvem_virtualizacao": 0,
+        "testes_qualidade": 1,
+        "contratacoes_ti": 1,
+        "redes": 0,
+        "sist_operacionais": 0,
+        "monitoramento": 0,
+        "projetos": 1,
+        "storage_backup": 0,
+        "processos_negocio": 1,
+        "arquitetura_computadores": 0,
+        "portugues": 1,
+        "legislacao_tribunal": 1,
+        "lei_8112_etica": 1,
+        "direitos_humanos": 1,
+        "direito_const_adm": 0,
+        "licitacoes": 0,
+        "raciocinio_logico": 0.5,
+        "informatica_office": 0,
+        "legislacao_mg": 0,
+        "direito_penal_adm": 0
+      },
+      "source_note": "Cargo 3. Turno: item 7.2. Data: cronograma do Anexo I."
+    }
+  ],
+  "notes": [
+    "TRF-6 = cargo 3 (Análise de Sistemas de Informação).",
+    "Incidência 0 de direito_penal_adm e arquitetura_computadores confirmada no edital."
+  ]
+}

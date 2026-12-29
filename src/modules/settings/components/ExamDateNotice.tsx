@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Notice } from '@/shared/ui';
+import { formatCalendarDay } from '@/shared/utils/format';
 import type { ExamDateNoticeData } from '../actions/get-exam-date-notice';
 
 export type ExamDateNoticeProps = {
@@ -8,14 +9,8 @@ export type ExamDateNoticeProps = {
   settingsLink?: boolean;
 };
 
-/** 'YYYY-MM-DD' as dd/mm/aaaa, without going through a Date (the exam date is a calendar day). */
-function formatExamDate(examDate: string): string {
-  const [year, month, day] = examDate.split('-');
-  return `${day}/${month}/${year}`;
-}
-
 function message({ phase, examDate, daysLeft }: ExamDateNoticeData): string {
-  const date = formatExamDate(examDate);
+  const date = formatCalendarDay(examDate);
   if (phase === 'exam_day') return 'Boa prova!';
   if (phase === 'after_exam') {
     return `A prova de ${date} já passou. Atualize o concurso-alvo ou a data.`;

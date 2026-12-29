@@ -53,7 +53,7 @@ O `db:push` só aplica se, nesta ordem: a árvore de trabalho estiver limpa; o `
 
 Checklist de CA-8 e CA-9:
 - [ ] No painel (Database, Migrations) ou no SQL Editor, o histórico remoto tem exatamente as 4 migrações do repositório (a última é `20261119000000_exam_weights_and_target_notice.sql`, SPEC-005).
-- [ ] `npm run db:test:remote` passa todos os testes pgTAP (RLS das 24 tabelas, `security_invoker` das visões, tema, `exam_weights` e `target_notice_published`, restrições e contagens do seed: 7 bancas, 9 rubricas, 14 concursos, 38 assuntos, 218 subtópicos, 532 incidências).
+- [ ] `npm run db:test:remote` passa todos os testes pgTAP (RLS das 30 tabelas, `security_invoker` das visões, tema, `exam_weights` e `target_notice_published`, restrições e contagens do seed: 7 bancas, 9 rubricas, 14 concursos, 38 assuntos, 218 subtópicos, 532 incidências).
 - [ ] CA-9: as tabelas pessoais têm as mesmas contagens de antes do teste (os testes rodam em transação com `rollback` e não deixam dados nem a extensão `pgtap`). Confira no SQL Editor.
 
 Se `db:test:remote` falhar nos testes de leitura e gravação de `authenticated`, o projeto remoto pode ter vindo sem o padrão de grants do Supabase; a correção seria uma migração nova com `grant`, em spec própria.
@@ -90,8 +90,8 @@ Ele roda sem credenciais e imprime `OK`/`FALHA` por checagem (sai com código 1 
 - `/` sem sessão redireciona (307) para `/login?next=%2F`; `/login` responde 200;
 - cabeçalhos de segurança, `Strict-Transport-Security` presente e sem `X-Powered-By` em `/login`;
 - `GET /auth/v1/settings` com `disable_signup` igual a `true`;
-- leitura anônima de cada uma das 24 tabelas de `public` devolve lista vazia ou erro de permissão (401/403), nunca linha;
-- escrita anônima negada nas 10 tabelas de referência: um `POST` com corpo `{}` e a chave publicável deve dar 401 ou 403 (o corpo vazio não grava nada, mesmo que os privilégios estivessem errados; 200 ou 201 é falha).
+- leitura anônima de cada uma das 30 tabelas de `public` devolve lista vazia ou erro de permissão (401/403), nunca linha;
+- escrita anônima negada nas 15 tabelas de referência: um `POST` com corpo `{}` e a chave publicável deve dar 401 ou 403 (o corpo vazio não grava nada, mesmo que os privilégios estivessem errados; 200 ou 201 é falha).
 
 Checklist de CA-15 (login real, no computador e no celular a 360 px):
 - [ ] O login leva à casca do app e a linha de `settings` é criada.
@@ -209,7 +209,8 @@ O cadastro continua desligado; a única conta além da do dono é uma conta de t
    union all select 'essays', count(*) from public.essays where user_id = '<uuid>'
    union all select 'ai_requests', count(*) from public.ai_requests where user_id = '<uuid>'
    union all select 'exam_weights', count(*) from public.exam_weights where user_id = '<uuid>'
-   union all select 'external_results', count(*) from public.external_results where user_id = '<uuid>';
+   union all select 'external_results', count(*) from public.external_results where user_id = '<uuid>'
+   union all select 'user_targets', count(*) from public.user_targets where user_id = '<uuid>';
    ```
 3. A exclusão pelo painel **não** grava em `account_deletions`. Se um backup anterior à exclusão for restaurado, apague a conta de teste de novo (ver [backup-e-restauracao.md](backup-e-restauracao.md)).
 

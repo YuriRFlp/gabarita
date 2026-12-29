@@ -1,6 +1,6 @@
 # ADR-011 — Valores do usuário sobre dados de referência ficam em tabelas pessoais de sobreposição
 
-**Status:** aceito · **Data:** 2026-11-19 · **Origem:** [SPEC-005](../specs/SPEC-005-configuracoes-e-pesos-dos-concursos.md) § 5.3
+**Status:** aceito; substituído em parte pelo [ADR-015](ADR-015-catalogo-de-tribunais-e-pesos-zerados.md) em 2026-12-28 (só o peso padrão e o "restaurar padrão") · **Data:** 2026-11-19 · **Origem:** [SPEC-005](../specs/SPEC-005-configuracoes-e-pesos-dos-concursos.md) § 5.3
 
 ## Contexto
 O dono quer ajustar o peso de cada concurso na prioridade dos assuntos (por exemplo, subir o TRT-2 quando o edital abrir). Hoje o peso existe só em `exams.target_weight`, uma tabela de referência:

@@ -1,0 +1,99 @@
+{
+  "id": "trt15",
+  "revision": 1,
+  "courts": [
+    "trt15"
+  ],
+  "year": 2024,
+  "exam_board": "fcc",
+  "status": "result_published",
+  "notice_url": "https://www.concursosfcc.com.br/concursos/trt15124/edital_01-2024_-_versao_final_03-12-2024.pdf",
+  "source_url": "https://www.concursosfcc.com.br/concursos/trt15124/edital_12-2025_resultado_final.pdf",
+  "verified_at": "2026-12-28",
+  "positions": [
+    {
+      "id": "trt15__analyst_it",
+      "position": "analyst_it",
+      "notice_title": "Analista Judiciário – Apoio Especializado – Tecnologia da Informação",
+      "initial_salary": {
+        "amount": 13994.78,
+        "year": 2024
+      },
+      "exam_date": "2025-03-30",
+      "exam_shift": "afternoon",
+      "duration_min": 270,
+      "objective": {
+        "format": "multiple_choice",
+        "options": 5,
+        "distribution": {
+          "general": 20,
+          "specific": 40
+        },
+        "weights": {
+          "general": 1,
+          "specific": 3
+        },
+        "passing_rule": "média ponderada (pesos 1 e 3) >= 6,00 na escala 0-10",
+        "note": "Conhecimentos Gerais: Língua Portuguesa, Raciocínio Lógico-Matemático, Direitos das Pessoas com Deficiência, Código de Ética e Regimento Interno do TRT-15, Noções de Administração Pública e Legislação (Lei 8.112/1990, Lei 8.429/1992, LGPD)"
+      },
+      "essay": {
+        "type": "technical_case_study",
+        "questions": 2,
+        "lines": [
+          0,
+          15
+        ],
+        "lines_per": "question",
+        "points": 10,
+        "minimum": 6,
+        "rubric": "fcc_estudo_caso",
+        "subject": "Conhecimentos Específicos",
+        "note": "nota é a média das questões; aplicada junto com a objetiva"
+      },
+      "incidence": {
+        "pdpj_stack": 1,
+        "devops_cicd": 1,
+        "arquitetura": 1,
+        "linguagens_poo": 1,
+        "criptografia": 1,
+        "ageis": 0.5,
+        "banco_dados": 1,
+        "ingles": 1,
+        "cnj_normativos": 0,
+        "seg_gestao": 1,
+        "seg_aplicacoes": 1,
+        "frontend": 1,
+        "bi_dados": 1,
+        "eng_software": 1,
+        "lgpd": 1,
+        "ia_ml": 1,
+        "governanca_ti": 0,
+        "seg_infra": 1,
+        "nuvem_virtualizacao": 1,
+        "testes_qualidade": 1,
+        "contratacoes_ti": 0,
+        "redes": 1,
+        "sist_operacionais": 0.5,
+        "monitoramento": 1,
+        "projetos": 0,
+        "storage_backup": 1,
+        "processos_negocio": 0.5,
+        "arquitetura_computadores": 0,
+        "portugues": 1,
+        "legislacao_tribunal": 1,
+        "lei_8112_etica": 1,
+        "direitos_humanos": 0.5,
+        "direito_const_adm": 0,
+        "licitacoes": 0,
+        "raciocinio_logico": 1,
+        "informatica_office": 0,
+        "legislacao_mg": 0,
+        "direito_penal_adm": 0
+      },
+      "source_note": "Código 24. Data e turno: Edital nº 04/2025, de convocação."
+    }
+  ],
+  "notes": [
+    "Edital nº 01/2024 de Abertura de Inscrições (código 24)."
+  ]
+}

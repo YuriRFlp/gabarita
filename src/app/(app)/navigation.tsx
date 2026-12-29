@@ -1,4 +1,4 @@
-import { House, Layers, ListChecks, MapIcon, Settings } from 'lucide-react';
+import { House, Landmark, Layers, ListChecks, MapIcon, Settings } from 'lucide-react';
 import type { NavigationItem, SecondaryNavigationItem } from '@/shared/ui';
 
 export const NAVIGATION_ITEMS: ReadonlyArray<NavigationItem> = [
@@ -7,6 +7,11 @@ export const NAVIGATION_ITEMS: ReadonlyArray<NavigationItem> = [
     label: 'Mapa do edital',
     href: '/topics',
     icon: <MapIcon aria-hidden="true" strokeWidth={2} />,
+  },
+  {
+    label: 'Catálogo',
+    href: '/catalog',
+    icon: <Landmark aria-hidden="true" strokeWidth={2} />,
   },
   {
     label: 'Questões',

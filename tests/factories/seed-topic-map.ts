@@ -1,82 +1,49 @@
-import { readFileSync } from 'node:fs';
-import {
-  INCIDENCE_VALUES,
-  type IncidenceValue,
-  type TopicMapSource,
-  type TopicProfile,
-  type StudyPhase,
-} from '../../src/modules/topics/domain/index.ts';
+import { loadCatalog } from '../../scripts/catalog/load-catalog.ts';
+import type { TopicMapSource } from '../../src/modules/topics/domain/index.ts';
+import priorities from './seed-priorities.json';
 
-type SeedTopic = {
-  id: string;
-  name: string;
-  profile?: TopicProfile;
-  phase: StudyPhase;
-  subtopics: ReadonlyArray<string>;
-  priority: number;
-  incidence: Record<string, number>;
-};
-type SeedJson = {
-  meta: { target_weights: Record<string, number> };
-  exams: ReadonlyArray<{ id: string; court: string; year: number; exam_board: string }>;
-  taxonomy: { specific: ReadonlyArray<SeedTopic>; general: ReadonlyArray<SeedTopic> };
-};
-
-const SEED_URL = new URL('../../data/seed/court_it_taxonomy_v0.3.json', import.meta.url);
-
-function readSeed(): SeedJson {
-  return JSON.parse(readFileSync(SEED_URL, 'utf8'));
-}
-
-function toIncidenceValue(value: number): IncidenceValue {
-  const match = INCIDENCE_VALUES.find((allowed) => allowed === value);
-  if (match === undefined) throw new Error(`Unexpected incidence ${value} in the seed JSON.`);
-  return match;
-}
-
-/** The priority field of each topic in the seed JSON, the reference for CA-1. */
+/** The priorities published with the taxonomy v0.3, the reference for CA-1. */
 export function seedPriorities(): Array<{ topicId: string; priority: number }> {
-  const { taxonomy } = readSeed();
-  return [...taxonomy.specific, ...taxonomy.general].map((topic) => ({
-    topicId: topic.id,
-    priority: topic.priority,
-  }));
+  return Object.entries(priorities).map(([topicId, priority]) => ({ topicId, priority }));
 }
 
-/** Topic map source as generate_seed.py loads it: every exam active, no answers, default weights. */
+/** Topic map source as the seed loads it: every legacy exam active, no answers, default weights. */
 export function seedTopicMapSource(): TopicMapSource {
-  const seed = readSeed();
-  const categorized = [
-    ...seed.taxonomy.specific.map((topic) => ({ topic, category: 'specific' as const })),
-    ...seed.taxonomy.general.map((topic) => ({ topic, category: 'general' as const })),
-  ];
+  const catalog = loadCatalog();
+  const boardNames = new Map(catalog.examBoards.map((board) => [board.id, board.name]));
+  const legacyExams = catalog.exams.flatMap(({ exam }) => {
+    const legacy = catalog.legacyExams[exam.id];
+    if (!legacy || exam.year === null || exam.exam_board === null) return [];
+    const position = exam.positions.find((candidate) => candidate.id === legacy.exam_position);
+    return [{ exam, legacy, year: exam.year, board: exam.exam_board, position }];
+  });
   return {
-    topics: categorized.map(({ topic, category }, index) => ({
+    topics: catalog.topics.map((topic, index) => ({
       id: topic.id,
       name: topic.name,
-      category,
-      profile: topic.profile ?? null,
+      category: topic.category,
+      profile: topic.profile,
       phase: topic.phase,
       sortOrder: index + 1,
-      subtopics: topic.subtopics.map((name, position) => ({
+      subtopics: topic.subtopics.map((subtopic, position) => ({
         id: `${topic.id}_${position + 1}`,
-        name,
+        name: subtopic.name,
         sortOrder: position + 1,
       })),
     })),
-    exams: seed.exams.map((exam) => ({
+    exams: legacyExams.map(({ exam, legacy, year, board }) => ({
       id: exam.id,
-      court: exam.court,
-      year: exam.year,
-      examBoardName: exam.exam_board,
-      targetWeight: seed.meta.target_weights[exam.id] ?? Number.NaN,
+      court: legacy.court_label,
+      year,
+      examBoardName: boardNames.get(board) ?? board,
+      targetWeight: legacy.target_weight,
       active: true,
     })),
-    incidences: categorized.flatMap(({ topic }) =>
-      Object.entries(topic.incidence).map(([examId, value]) => ({
-        examId,
-        topicId: topic.id,
-        value: toIncidenceValue(value),
+    incidences: legacyExams.flatMap(({ exam, position }) =>
+      Object.entries(position?.incidence ?? {}).map(([topicId, value]) => ({
+        examId: exam.id,
+        topicId,
+        value,
       })),
     ),
     performance: [],

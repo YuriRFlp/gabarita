@@ -90,7 +90,7 @@ export async function readExamCatalog(client: DbClient): Promise<LoadResult<Exam
     for (const row of data) {
       const exam = toExam(row);
       if (!exam) {
-        console.error('readExamCatalog: exam without exam board', row.id);
+        console.error('readExamCatalog: exam without board, court or year', row.id);
         return { ok: false, error: 'load_failed' };
       }
       exams.push(exam);

@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(39);
 
 -- Fictitious user A = ...0a exists in auth.users: personal rows reference it (SPEC-007).
 insert into auth.users (id, email, aud, role, instance_id) values
@@ -36,6 +36,23 @@ select enum_has_labels('public', 'ai_request_type',
                        'ai_request_type labels');
 select enum_has_labels('public', 'ai_request_status', array['awaiting_response', 'imported', 'discarded'],
                        'ai_request_status labels');
+select enum_has_labels('public', 'court_sphere', array['federal', 'state'], 'court_sphere labels');
+select enum_has_labels('public', 'justice_branch',
+                       array['superior', 'federal', 'labor', 'electoral', 'military', 'state'],
+                       'justice_branch labels');
+select enum_has_labels('public', 'macro_region', array['north', 'northeast', 'midwest', 'southeast', 'south'],
+                       'macro_region labels');
+select enum_has_labels('public', 'position_level', array['technician', 'analyst'], 'position_level labels');
+select enum_has_labels('public', 'specialty_family',
+                       array['development', 'infrastructure', 'data', 'security', 'general_it'],
+                       'specialty_family labels');
+select enum_has_labels('public', 'exam_status',
+                       array['expected', 'authorized', 'board_defined', 'notice_published', 'exam_taken',
+                             'result_published'], 'exam_status labels, in the order the checks rely on');
+select enum_has_labels('public', 'exam_shift', array['morning', 'afternoon', 'evening', 'full_day'],
+                       'exam_shift labels');
+select enum_has_labels('public', 'incidence_basis', array['own_notice', 'previous_notice'],
+                       'incidence_basis labels');
 
 -- Defaults
 insert into settings (user_id) values ('00000000-0000-0000-0000-00000000000a');

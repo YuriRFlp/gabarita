@@ -59,7 +59,7 @@ Na dúvida entre duas fontes do mesmo subtópico, vale a de ordem menor; empate 
 **Recomendação: dado de referência versionado, no padrão do ADR-004.**
 
 - Um arquivo por assunto: `data/materials/<topic_id>.json`, com os materiais e os registros "sem material" de cada subtópico.
-- O gerador do seed (`scripts/generate_seed.py`) passa a ler `data/materials/` e grava a tabela de referência, de forma idempotente (`on conflict … do update`).
+- O gerador do seed (`scripts/generate-seed.ts`; era `generate_seed.py` até a SPEC-008) passa a ler `data/materials/` e grava a tabela de referência, de forma idempotente (`on conflict … do update`).
 - **Aprovação = merge do PR pelo dono.** Quem propõe (o dono, um agente ou, no futuro, um colaborador por PR) abre o PR com os materiais em `pending` ou já em `approved`; o dono confere e faz o merge. O histórico do Git é a trilha de auditoria da curadoria.
 - A tabela no banco fica só com `select` para autenticados e sem política de escrita, como toda referência no ADR-014.
 

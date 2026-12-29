@@ -97,7 +97,7 @@ export async function readTopicMapSource(
     for (const row of exams.data) {
       const exam = toExam(row);
       if (!exam) {
-        console.error('readTopicMapSource: exam without exam board', row.id);
+        console.error('readTopicMapSource: exam without board, court or year', row.id);
         return LOAD_FAILED;
       }
       mappedExams.push(exam);
