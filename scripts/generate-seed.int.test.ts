@@ -2,7 +2,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parseCatalog, readCatalogFiles } from './catalog/load-catalog.ts';
 import { generateSeed } from './generate-seed.ts';
-import { connectionConfig } from './question-bank/load-target.ts';
+import { connectionConfig } from './db-connection.ts';
 
 const SEEDED_TABLES = [
   'exam_boards',

@@ -4,6 +4,7 @@ import type {
   BatchPaper,
   ImportContext,
 } from '../../src/modules/questions/domain/question-types.ts';
+import { connectionConfig, type TargetOptions } from '../db-connection.ts';
 import type {
   ExistingQuestionRef,
   StoredPaperRef,
@@ -20,33 +21,6 @@ export type LoadTarget = {
   loadPaper(paperRow: unknown, questionRows: ReadonlyArray<unknown>): Promise<LoadPaperResult>;
   close(): Promise<void>;
 };
-
-export type TargetOptions =
-  | { kind: 'local'; readOnly: boolean }
-  | { kind: 'remote'; poolerUrl: string; password: string; ca: string; readOnly: boolean };
-
-// The published default of every local Supabase stack, not a secret.
-const LOCAL_CONNECTION = {
-  host: '127.0.0.1',
-  port: 54322,
-  user: 'postgres',
-  password: 'postgres',
-  database: 'postgres',
-};
-
-export function connectionConfig(options: TargetOptions): pg.ClientConfig {
-  if (options.kind === 'local') return { ...LOCAL_CONNECTION };
-  const url = new URL(options.poolerUrl);
-  return {
-    host: url.hostname,
-    port: Number(url.port || 5432),
-    user: decodeURIComponent(url.username),
-    password: options.password,
-    database: url.pathname.slice(1) || 'postgres',
-    // The server certificate is verified against Supabase's own root, never skipped.
-    ssl: { ca: options.ca, rejectUnauthorized: true },
-  };
-}
 
 type StoredRow = { id: string; source_key: string | null; created_at: Date };
 

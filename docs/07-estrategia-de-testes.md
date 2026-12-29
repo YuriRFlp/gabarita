@@ -53,6 +53,7 @@ Derivados de `docs/04-regras-de-estudo.md`; cada um vira teste com nome descriti
 | `npm run bank:compare -- --bank <pasta> --paper <id> --before <arquivo> --mode classify\|verify` | Guarda de conteúdo da skill `exam-extractor` (SPEC-016): falha se mudou campo fora da lista do modo; mostra só caminhos | Não | Não (o teste unitário roda) |
 | `python3 -I tools/question-bank/<script>.py --bank <pasta>` | Scripts de extração de provas (SPEC-016); dependências em `tools/question-bank/README.md` | Não | Não (`tests/tools/` roda: compilação e recusas de caminho, só com `python3`) |
 | `npm run questions:load -- --bank <pasta> [--check] [--remote]` | Carga do banco de questões (SPEC-022); `--check` não grava. Casos: carga idempotente por `source_key`, nenhum texto de questão na saída, `marked_on` em Brasília | Sim | Não (os testes rodam com fixtures fictícias) |
+| `npm run catalog:check` | Links e datas de conferência do catálogo (SPEC-008) | Não | Não: depende de sites de terceiros (o teste unitário roda, com `fetch` simulado) |
 | `npm run check:prod` | Checagem sem credenciais contra produção (redirecionamento, cabeçalhos, cadastro desligado, leitura anônima negada nas 30 tabelas e escrita anônima negada nas 15 de referência) | Não | Não |
 
 Os scripts de implantação e backup (`scripts/push-migrations.ts`, `backup-db.ts`, `verify-backup.ts`, `check-production.ts`) têm testes unitários no `npm test` (executor de comandos e `fetch` injetados: nenhum toca rede, Docker ou o remoto) e, portanto, rodam no CI. A restauração de `backup:verify` tem teste de integração (`scripts/verify-backup.int.test.ts`) no `npm run test:int`.
@@ -72,6 +73,8 @@ Arquivos de teste introduzidos pela SPEC-008 (catálogo; em andamento):
 - `supabase/tests/catalog.test.sql`: estrutura e restrições do catálogo e de `user_targets` (SPEC-008, CA-10 a CA-13 e a estrutura do CA-28). Também o seed: lote 0 igual às incidências antigas (CA-8), coerência das bases declaradas, quando houver (a cópia do CA-9 é provada em `generate-seed.int.test.ts`), e chaves preenchidas (CA-28).
 - `scripts/catalog/catalog.test.ts`: o catálogo versionado é válido, e cada tipo de erro é recusado citando arquivo e campo (CA-6, CA-7, CA-28).
 - `scripts/generate-seed.test.ts` e `scripts/generate-seed.int.test.ts`: o seed commitado é o que o gerador produz; aplicado duas vezes, em transação desfeita no fim, não muda nada e mantém os `id` dos subtópicos; a base declarada copia a matriz (CA-8, CA-9, CA-28).
+- `src/modules/catalog/domain/stale-exams.test.ts` e `scripts/catalog-check.test.ts`: concursos sem conferência recente e links com problema (CA-3, CA-24).
+- `scripts/owner-targets.test.ts` e `scripts/owner-targets.int.test.ts`: fatias, validação do arquivo e guardas da gravação; no banco local, os alvos do dono ficam iguais aos do arquivo sem tocar nos de outro usuário (CA-5, CA-22, CA-23).
 - `src/modules/catalog/domain/exam-status.test.ts` e `src/modules/catalog/data/enums-sync.test.ts`: situação do concurso (CA-1) e enums iguais aos do banco.
 - `tests/integration/legacy-exam-readers.int.test.ts`: mapa, prioridade, pesos, concurso-alvo, catálogo das questões e carga do banco de questões continuam com os 14 concursos quando há concurso do catálogo sem a matriz antiga (CA-14).
 

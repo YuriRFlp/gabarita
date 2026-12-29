@@ -32,7 +32,11 @@ function event(index: number): PendingReview {
 }
 
 async function storePending(count: number, userId = USER_ID) {
-  for (let index = 0; index < count; index += 1) await addPendingEvent(userId, event(index));
+  // One write for the whole queue: adding 250 reviews one by one takes seconds on a busy machine.
+  const events = Array.from({ length: count }, (_, index) => event(index));
+  const db = await openDb({ name: 'gabarita', version: 1, stores: ['review'] });
+  await db.put('review', 'pending', { userId, events });
+  db.close();
 }
 
 async function storedCount(): Promise<number> {

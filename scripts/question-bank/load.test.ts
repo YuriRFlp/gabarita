@@ -14,7 +14,8 @@ import type {
   ExistingQuestionRef,
   StoredPaperRef,
 } from '../../src/modules/questions/domain/load-plan.ts';
-import { connectionConfig, type LoadTarget } from './load-target.ts';
+import { connectionConfig } from '../db-connection.ts';
+import type { LoadTarget } from './load-target.ts';
 import { loadQuestionBank, parseLoadArgs, readBankFiles, type LoadDeps } from './load.ts';
 
 const PASSWORD = 'senha-ficticia-123';
