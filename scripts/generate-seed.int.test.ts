@@ -84,7 +84,7 @@ describe('SPEC-008 CA-8 and CA-28 — the seed on a database that is already in 
 describe('SPEC-008 CA-9 — a position that uses the program of the previous notice', () => {
   it('gets the matrix of its basis, row by row, with the basis declared', async () => {
     const next = {
-      id: 'trt3_2',
+      id: 'trt3_3',
       revision: 1,
       courts: ['trt3'],
       year: null,
@@ -95,7 +95,7 @@ describe('SPEC-008 CA-9 — a position that uses the program of the previous not
       verified_at: '2026-12-28',
       positions: [
         {
-          id: 'trt3_2__analyst_it',
+          id: 'trt3_3__analyst_it',
           position: 'analyst_it',
           notice_title: 'Analista Judiciário – Tecnologia da Informação',
           initial_salary: null,
@@ -108,7 +108,7 @@ describe('SPEC-008 CA-9 — a position that uses the program of the previous not
         },
       ],
     };
-    const catalog = parseCatalog({ ...files, 'data/catalog/exams/trt3_2.json': next });
+    const catalog = parseCatalog({ ...files, 'data/catalog/exams/trt3_3.json': next });
 
     await client.query(statements(generateSeed(catalog)));
 
@@ -116,15 +116,15 @@ describe('SPEC-008 CA-9 — a position that uses the program of the previous not
       rows<{ topic_id: string; value: string }>(
         `select topic_id, value from position_incidences where exam_position_id = '${position}' order by topic_id`,
       );
-    const copied = await matrix('trt3_2__analyst_it');
+    const copied = await matrix('trt3_3__analyst_it');
     expect(copied).toHaveLength(38);
     expect(copied).toEqual(await matrix('trt3__analyst_it'));
     expect(
       await rows(
         `select distinct basis::text, basis_exam_position_id from position_incidences
-          where exam_position_id = 'trt3_2__analyst_it'`,
+          where exam_position_id = 'trt3_3__analyst_it'`,
       ),
     ).toEqual([{ basis: 'previous_notice', basis_exam_position_id: 'trt3__analyst_it' }]);
-    expect(await rows(`select 1 from incidences where exam_id = 'trt3_2'`)).toEqual([]);
+    expect(await rows(`select 1 from incidences where exam_id = 'trt3_3'`)).toEqual([]);
   });
 });

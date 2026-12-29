@@ -1,0 +1,34 @@
+{
+  "id": "trt12_2",
+  "revision": 1,
+  "courts": [
+    "trt12"
+  ],
+  "year": null,
+  "exam_board": null,
+  "status": "expected",
+  "notice_url": null,
+  "source_url": "https://portal.trt12.jus.br/noticias/trt-sc-prorroga-por-mais-dois-anos-o-concurso-de-2023",
+  "verified_at": "2026-12-29",
+  "positions": [
+    {
+      "id": "trt12_2__analyst_it",
+      "position": "analyst_it",
+      "notice_title": "Analista Judiciário – Apoio Especializado – Tecnologia da Informação",
+      "initial_salary": null,
+      "exam_date": null,
+      "exam_shift": null,
+      "duration_min": null,
+      "objective": null,
+      "essay": null,
+      "incidence_basis": {
+        "from": "trt12__analyst_it"
+      },
+      "source_note": "Título e programa do edital anterior (2023)."
+    }
+  ],
+  "notes": [
+    "Sem ato oficial de nova edição encontrado até 29/12/2026.",
+    "O concurso de 2023 vale até 09/04/2028."
+  ]
+}

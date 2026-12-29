@@ -1,0 +1,34 @@
+{
+  "id": "tjsc_2",
+  "revision": 1,
+  "courts": [
+    "tjsc"
+  ],
+  "year": null,
+  "exam_board": null,
+  "status": "expected",
+  "notice_url": null,
+  "source_url": "https://www.tjsc.jus.br/web/concursos",
+  "verified_at": "2026-12-29",
+  "positions": [
+    {
+      "id": "tjsc_2__analyst_systems_analysis",
+      "position": "analyst_systems_analysis",
+      "notice_title": "Analista de Sistemas",
+      "initial_salary": null,
+      "exam_date": null,
+      "exam_shift": null,
+      "duration_min": null,
+      "objective": null,
+      "essay": null,
+      "incidence_basis": {
+        "from": "tjsc__analyst_systems_analysis"
+      },
+      "source_note": "Título e programa do edital anterior (2026)."
+    }
+  ],
+  "notes": [
+    "Sem ato oficial de nova edição encontrado até 29/12/2026.",
+    "O Edital nº 33/2026 é da magistratura, não de TI."
+  ]
+}

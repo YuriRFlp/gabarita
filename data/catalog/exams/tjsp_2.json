@@ -1,0 +1,33 @@
+{
+  "id": "tjsp_2",
+  "revision": 1,
+  "courts": [
+    "tjsp"
+  ],
+  "year": null,
+  "exam_board": null,
+  "status": "expected",
+  "notice_url": null,
+  "source_url": "https://www.tjsp.jus.br/Concursos",
+  "verified_at": "2026-12-29",
+  "positions": [
+    {
+      "id": "tjsp_2__analyst_systems_analysis",
+      "position": "analyst_systems_analysis",
+      "notice_title": "Analista de Sistemas Judiciário",
+      "initial_salary": null,
+      "exam_date": null,
+      "exam_shift": null,
+      "duration_min": null,
+      "objective": null,
+      "essay": null,
+      "incidence_basis": {
+        "from": "tjsp__analyst_systems_analysis"
+      },
+      "source_note": "Título e programa do edital anterior (2025)."
+    }
+  ],
+  "notes": [
+    "Sem ato oficial de nova edição encontrado até 29/12/2026."
+  ]
+}
