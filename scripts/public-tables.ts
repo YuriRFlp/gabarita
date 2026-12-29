@@ -31,6 +31,7 @@ export const PERSONAL_TABLES: readonly string[] = [
   'ai_requests',
   'exam_weights',
   'external_results',
+  'user_targets',
 ];
 
 /** Tables without user_id, reached through a personal parent. */
@@ -48,6 +49,11 @@ export const REFERENCE_TABLES: readonly string[] = [
   'questions',
   'question_topics',
   'essay_prompts',
+  'courts',
+  'positions',
+  'exam_courts',
+  'exam_positions',
+  'position_incidences',
 ];
 
 /** No policy and no grant for anon or authenticated. */

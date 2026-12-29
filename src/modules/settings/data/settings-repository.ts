@@ -116,12 +116,15 @@ export async function saveStudyTarget(
   }
 }
 
-/** Active exams in court order, labelled "TRT-2 (SP) · FCC 2025". */
+/**
+ * Active exams in court order, labelled "TRT-2 (SP) · FCC 2025". The inner join keeps out catalog
+ * exams without the legacy matrix until SPEC-009 replaces it (SPEC-008 CA-14).
+ */
 export async function readActiveExamOptions(client: DbClient): Promise<LoadResult<ExamOption[]>> {
   try {
     const { data, error, count } = await client
       .from('exams')
-      .select('id, court, year, exam_boards(name)', { count: 'exact' })
+      .select('id, court, year, exam_boards(name), incidences!inner()', { count: 'exact' })
       .eq('active', true);
     if (error || !data) {
       console.error('readActiveExamOptions: read failed', error);
@@ -133,8 +136,8 @@ export async function readActiveExamOptions(client: DbClient): Promise<LoadResul
     }
     const options: ExamOption[] = [];
     for (const row of data) {
-      if (!row.exam_boards) {
-        console.error('readActiveExamOptions: exam without exam board', row.id);
+      if (!row.exam_boards || row.court === null || row.year === null) {
+        console.error('readActiveExamOptions: exam without board, court or year', row.id);
         return LOAD_FAILED;
       }
       options.push({ id: row.id, label: `${row.court} · ${row.exam_boards.name} ${row.year}` });

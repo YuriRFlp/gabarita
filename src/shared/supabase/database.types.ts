@@ -109,6 +109,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"courts": {
+                  Row: {
+                    "acronym": string,"branch": Database["public"]['Enums']["justice_branch"],"id": string,"judicial_region": number | null,"macro_region": Database["public"]['Enums']["macro_region"] | null,"name": string,"national": boolean,"seat_city": string,"seat_state": string,"source_url": string | null,"sphere": Database["public"]['Enums']["court_sphere"],"states": (string)[],"verified_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acronym": string,"branch": Database["public"]['Enums']["justice_branch"],"id": string,"judicial_region"?: number | null,"macro_region"?: Database["public"]['Enums']["macro_region"] | null,"name": string,"national"?: boolean,"seat_city": string,"seat_state": string,"source_url"?: string | null,"sphere": Database["public"]['Enums']["court_sphere"],"states"?: (string)[],"verified_at": string
+                  }
+                  Update: {
+                    "acronym"?: string,"branch"?: Database["public"]['Enums']["justice_branch"],"id"?: string,"judicial_region"?: number | null,"macro_region"?: Database["public"]['Enums']["macro_region"] | null,"name"?: string,"national"?: boolean,"seat_city"?: string,"seat_state"?: string,"source_url"?: string | null,"sphere"?: Database["public"]['Enums']["court_sphere"],"states"?: (string)[],"verified_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"essay_prompts": {
                   Row: {
                     "created_at": string,"exam_board_id": string | null,"id": string,"model_answer_md": string | null,"source": Database["public"]['Enums']["content_source"],"statement": string,"support_texts": Json | null,"title": string,"topic_id": string | null,"type": Database["public"]['Enums']["essay_type"]
@@ -181,6 +195,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"exam_courts": {
+                  Row: {
+                    "court_id": string,"exam_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "court_id": string,"exam_id": string
+                  }
+                  Update: {
+                    "court_id"?: string,"exam_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "exam_courts_court_id_fkey"
+      columns: ["court_id"]
+isOneToOne: false
+      referencedRelation: "courts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "exam_courts_exam_id_fkey"
+      columns: ["exam_id"]
+isOneToOne: false
+      referencedRelation: "exams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"exam_positions": {
+                  Row: {
+                    "duration_min": number | null,"essay": Json | null,"exam_date": string | null,"exam_id": string,"exam_shift": Database["public"]['Enums']["exam_shift"] | null,"id": string,"initial_salary": number | null,"notice_title": string,"objective": Json | null,"position_id": string,"rubric_id": string | null,"salary_year": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "duration_min"?: number | null,"essay"?: Json | null,"exam_date"?: string | null,"exam_id": string,"exam_shift"?: Database["public"]['Enums']["exam_shift"] | null,"id": string,"initial_salary"?: number | null,"notice_title": string,"objective"?: Json | null,"position_id": string,"rubric_id"?: string | null,"salary_year"?: number | null
+                  }
+                  Update: {
+                    "duration_min"?: number | null,"essay"?: Json | null,"exam_date"?: string | null,"exam_id"?: string,"exam_shift"?: Database["public"]['Enums']["exam_shift"] | null,"id"?: string,"initial_salary"?: number | null,"notice_title"?: string,"objective"?: Json | null,"position_id"?: string,"rubric_id"?: string | null,"salary_year"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "exam_positions_exam_id_fkey"
+      columns: ["exam_id"]
+isOneToOne: false
+      referencedRelation: "exams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "exam_positions_position_id_fkey"
+      columns: ["position_id"]
+isOneToOne: false
+      referencedRelation: "positions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "exam_positions_rubric_id_fkey"
+      columns: ["rubric_id"]
+isOneToOne: false
+      referencedRelation: "rubrics"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"exam_weights": {
                   Row: {
                     "exam_id": string,"updated_at": string,"user_id": string,"weight": number
@@ -203,14 +275,14 @@ isOneToOne: false
                   ]
                 },"exams": {
                   Row: {
-                    "active": boolean,"court": string,"created_at": string,"duration_min": number,"essay": Json | null,"exam_board_id": string,"id": string,"objective": NonNullable<Json>,"position": string,"rubric_id": string | null,"target_weight": number,"year": number
+                    "active": boolean,"court": string | null,"created_at": string,"duration_min": number | null,"essay": Json | null,"exam_board_id": string | null,"id": string,"notice_url": string | null,"objective": Json | null,"position": string | null,"revision": number,"rubric_id": string | null,"source_url": string | null,"status": Database["public"]['Enums']["exam_status"] | null,"target_weight": number,"verified_at": string | null,"year": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"court": string,"created_at"?: string,"duration_min": number,"essay"?: Json | null,"exam_board_id": string,"id": string,"objective": NonNullable<Json>,"position": string,"rubric_id"?: string | null,"target_weight"?: number,"year": number
+                    "active"?: boolean,"court"?: string | null,"created_at"?: string,"duration_min"?: number | null,"essay"?: Json | null,"exam_board_id"?: string | null,"id": string,"notice_url"?: string | null,"objective"?: Json | null,"position"?: string | null,"revision"?: number,"rubric_id"?: string | null,"source_url"?: string | null,"status"?: Database["public"]['Enums']["exam_status"] | null,"target_weight"?: number,"verified_at"?: string | null,"year"?: number | null
                   }
                   Update: {
-                    "active"?: boolean,"court"?: string,"created_at"?: string,"duration_min"?: number,"essay"?: Json | null,"exam_board_id"?: string,"id"?: string,"objective"?: NonNullable<Json>,"position"?: string,"rubric_id"?: string | null,"target_weight"?: number,"year"?: number
+                    "active"?: boolean,"court"?: string | null,"created_at"?: string,"duration_min"?: number | null,"essay"?: Json | null,"exam_board_id"?: string | null,"id"?: string,"notice_url"?: string | null,"objective"?: Json | null,"position"?: string | null,"revision"?: number,"rubric_id"?: string | null,"source_url"?: string | null,"status"?: Database["public"]['Enums']["exam_status"] | null,"target_weight"?: number,"verified_at"?: string | null,"year"?: number | null
                   }
                   Relationships: [
                     {
@@ -382,6 +454,58 @@ isOneToOne: false
       referencedRelation: "exams"
       referencedColumns: ["id"]
     }
+                  ]
+                },"position_incidences": {
+                  Row: {
+                    "basis": Database["public"]['Enums']["incidence_basis"],"basis_exam_position_id": string | null,"exam_position_id": string,"topic_id": string,"value": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "basis": Database["public"]['Enums']["incidence_basis"],"basis_exam_position_id"?: string | null,"exam_position_id": string,"topic_id": string,"value": number
+                  }
+                  Update: {
+                    "basis"?: Database["public"]['Enums']["incidence_basis"],"basis_exam_position_id"?: string | null,"exam_position_id"?: string,"topic_id"?: string,"value"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "position_incidences_basis_exam_position_id_fkey"
+      columns: ["basis_exam_position_id"]
+isOneToOne: false
+      referencedRelation: "exam_positions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "position_incidences_exam_position_id_fkey"
+      columns: ["exam_position_id"]
+isOneToOne: false
+      referencedRelation: "exam_positions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "position_incidences_topic_id_fkey"
+      columns: ["topic_id"]
+isOneToOne: false
+      referencedRelation: "topics"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "position_incidences_topic_id_fkey"
+      columns: ["topic_id"]
+isOneToOne: false
+      referencedRelation: "v_topic_priority"
+      referencedColumns: ["topic_id"]
+    }
+                  ]
+                },"positions": {
+                  Row: {
+                    "family": Database["public"]['Enums']["specialty_family"],"id": string,"level": Database["public"]['Enums']["position_level"],"specialty": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "family": Database["public"]['Enums']["specialty_family"],"id": string,"level": Database["public"]['Enums']["position_level"],"specialty": string
+                  }
+                  Update: {
+                    "family"?: Database["public"]['Enums']["specialty_family"],"id"?: string,"level"?: Database["public"]['Enums']["position_level"],"specialty"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"question_topics": {
                   Row: {
@@ -567,14 +691,14 @@ isOneToOne: false
                   ]
                 },"subtopics": {
                   Row: {
-                    "id": string,"name": string,"sort_order": number,"topic_id": string
+                    "id": string,"key": string | null,"name": string,"sort_order": number,"topic_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"name": string,"sort_order"?: number,"topic_id": string
+                    "id"?: string,"key"?: string | null,"name": string,"sort_order"?: number,"topic_id": string
                   }
                   Update: {
-                    "id"?: string,"name"?: string,"sort_order"?: number,"topic_id"?: string
+                    "id"?: string,"key"?: string | null,"name"?: string,"sort_order"?: number,"topic_id"?: string
                   }
                   Relationships: [
                     {
@@ -604,6 +728,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"user_targets": {
+                  Row: {
+                    "created_at": string,"enrolled": boolean,"estimated_exam_date": string | null,"exam_position_id": string,"updated_at": string,"user_id": string,"weight": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"enrolled"?: boolean,"estimated_exam_date"?: string | null,"exam_position_id": string,"updated_at"?: string,"user_id"?: string,"weight"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"enrolled"?: boolean,"estimated_exam_date"?: string | null,"exam_position_id"?: string,"updated_at"?: string,"user_id"?: string,"weight"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_targets_exam_position_id_fkey"
+      columns: ["exam_position_id"]
+isOneToOne: false
+      referencedRelation: "exam_positions"
+      referencedColumns: ["id"]
+    }
                   ]
                 }
           }
@@ -698,7 +842,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "agency_kind": "court"|"other","ai_mode": "off"|"manual"|"api","ai_request_status": "awaiting_response"|"imported"|"discarded","ai_request_type": "summary"|"questions"|"essay_grading"|"classification"|"cards"|"paper_extraction"|"error_tutoring","answer_key_status": "preliminary"|"final","card_type": "question"|"concept","confidence_level": "guess"|"doubt"|"certain","content_source": "past_paper"|"ai_manual"|"ai_api"|"user"|"official","cycle_stage": "reading"|"questions"|"review","essay_type": "general_essay"|"technical_case_study"|"technical_question"|"technical_questions_and_case_study","item_status": "pending"|"done"|"skipped","material_type": "summary"|"link"|"note","question_format": "multiple_choice"|"true_false","session_type": "cycle"|"review"|"mock_exam"|"essay","study_phase": "pre_notice"|"post_notice","theme_preference": "system"|"light"|"dark","topic_category": "specific"|"general","topic_profile": "systems"|"infra"|"common"
+            "agency_kind": "court"|"other","ai_mode": "off"|"manual"|"api","ai_request_status": "awaiting_response"|"imported"|"discarded","ai_request_type": "summary"|"questions"|"essay_grading"|"classification"|"cards"|"paper_extraction"|"error_tutoring","answer_key_status": "preliminary"|"final","card_type": "question"|"concept","confidence_level": "guess"|"doubt"|"certain","content_source": "past_paper"|"ai_manual"|"ai_api"|"user"|"official","court_sphere": "federal"|"state","cycle_stage": "reading"|"questions"|"review","essay_type": "general_essay"|"technical_case_study"|"technical_question"|"technical_questions_and_case_study","exam_shift": "morning"|"afternoon"|"evening"|"full_day","exam_status": "expected"|"authorized"|"board_defined"|"notice_published"|"exam_taken"|"result_published","incidence_basis": "own_notice"|"previous_notice","item_status": "pending"|"done"|"skipped","justice_branch": "superior"|"federal"|"labor"|"electoral"|"military"|"state","macro_region": "north"|"northeast"|"midwest"|"southeast"|"south","material_type": "summary"|"link"|"note","position_level": "technician"|"analyst","question_format": "multiple_choice"|"true_false","session_type": "cycle"|"review"|"mock_exam"|"essay","specialty_family": "development"|"infrastructure"|"data"|"security"|"general_it","study_phase": "pre_notice"|"post_notice","theme_preference": "system"|"light"|"dark","topic_category": "specific"|"general","topic_profile": "systems"|"infra"|"common"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -818,7 +962,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "agency_kind": ["court", "other"],"ai_mode": ["off", "manual", "api"],"ai_request_status": ["awaiting_response", "imported", "discarded"],"ai_request_type": ["summary", "questions", "essay_grading", "classification", "cards", "paper_extraction", "error_tutoring"],"answer_key_status": ["preliminary", "final"],"card_type": ["question", "concept"],"confidence_level": ["guess", "doubt", "certain"],"content_source": ["past_paper", "ai_manual", "ai_api", "user", "official"],"cycle_stage": ["reading", "questions", "review"],"essay_type": ["general_essay", "technical_case_study", "technical_question", "technical_questions_and_case_study"],"item_status": ["pending", "done", "skipped"],"material_type": ["summary", "link", "note"],"question_format": ["multiple_choice", "true_false"],"session_type": ["cycle", "review", "mock_exam", "essay"],"study_phase": ["pre_notice", "post_notice"],"theme_preference": ["system", "light", "dark"],"topic_category": ["specific", "general"],"topic_profile": ["systems", "infra", "common"]
+            "agency_kind": ["court", "other"],"ai_mode": ["off", "manual", "api"],"ai_request_status": ["awaiting_response", "imported", "discarded"],"ai_request_type": ["summary", "questions", "essay_grading", "classification", "cards", "paper_extraction", "error_tutoring"],"answer_key_status": ["preliminary", "final"],"card_type": ["question", "concept"],"confidence_level": ["guess", "doubt", "certain"],"content_source": ["past_paper", "ai_manual", "ai_api", "user", "official"],"court_sphere": ["federal", "state"],"cycle_stage": ["reading", "questions", "review"],"essay_type": ["general_essay", "technical_case_study", "technical_question", "technical_questions_and_case_study"],"exam_shift": ["morning", "afternoon", "evening", "full_day"],"exam_status": ["expected", "authorized", "board_defined", "notice_published", "exam_taken", "result_published"],"incidence_basis": ["own_notice", "previous_notice"],"item_status": ["pending", "done", "skipped"],"justice_branch": ["superior", "federal", "labor", "electoral", "military", "state"],"macro_region": ["north", "northeast", "midwest", "southeast", "south"],"material_type": ["summary", "link", "note"],"position_level": ["technician", "analyst"],"question_format": ["multiple_choice", "true_false"],"session_type": ["cycle", "review", "mock_exam", "essay"],"specialty_family": ["development", "infrastructure", "data", "security", "general_it"],"study_phase": ["pre_notice", "post_notice"],"theme_preference": ["system", "light", "dark"],"topic_category": ["specific", "general"],"topic_profile": ["systems", "infra", "common"]
           }
         }
 } as const

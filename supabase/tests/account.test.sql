@@ -52,6 +52,17 @@ values ('00000000-0000-0000-0003-000000000001', 'cebraspe', 'true_false', 'Quest
 insert into essay_prompts (id, type, title, statement, source)
 values ('00000000-0000-0000-0004-000000000001', 'technical_question', 'Tema', 'Enunciado', 'user');
 
+insert into courts (id, acronym, name, sphere, branch, seat_state, seat_city, states, verified_at)
+values ('test_court', 'TST-ACC', 'Tribunal fictício', 'state', 'state', 'MG', 'Cidade fictícia', '{MG}', '2026-12-28');
+insert into positions (id, level, specialty, family)
+values ('test_analyst', 'analyst', 'Especialidade fictícia', 'general_it');
+insert into exams (id, status) values ('test_exam', 'expected');
+insert into exam_courts (exam_id, court_id) values ('test_exam', 'test_court');
+insert into exam_positions (id, exam_id, position_id, notice_title)
+values ('test_exam__test_analyst', 'test_exam', 'test_analyst', 'Cargo fictício');
+insert into position_incidences (exam_position_id, topic_id, value, basis)
+values ('test_exam__test_analyst', 'redes', 1, 'own_notice');
+
 do $$
 declare u uuid; s text;
 begin
@@ -83,6 +94,7 @@ begin
     insert into exam_weights (user_id, exam_id, weight) values (u, 'trt2', 1);
     insert into external_results (user_id, topic_id, question_count, correct_count, answered_on)
       values (u, 'redes', 10, 7, current_date);
+    insert into user_targets (user_id, exam_position_id, weight) values (u, 'test_exam__test_analyst', 5);
   end loop;
 end $$;
 
@@ -99,6 +111,7 @@ create temp view user_rows as
   union all select 'ai_requests', user_id from ai_requests
   union all select 'exam_weights', user_id from exam_weights
   union all select 'external_results', user_id from external_results
+  union all select 'user_targets', user_id from user_targets
   union all select 'review_logs', c.user_id from review_logs r join cards c on c.id = r.card_id
   union all select 'mock_exam_questions', m.user_id
             from mock_exam_questions q join mock_exams m on m.id = q.mock_exam_id;
@@ -129,7 +142,12 @@ create temp table reference_before as
   union all select 'papers', count(*) from papers
   union all select 'questions', count(*) from questions
   union all select 'question_topics', count(*) from question_topics
-  union all select 'essay_prompts', count(*) from essay_prompts;
+  union all select 'essay_prompts', count(*) from essay_prompts
+  union all select 'courts', count(*) from courts
+  union all select 'positions', count(*) from positions
+  union all select 'exam_courts', count(*) from exam_courts
+  union all select 'exam_positions', count(*) from exam_positions
+  union all select 'position_incidences', count(*) from position_incidences;
 
 -- CA-6: anon cannot call it; authenticated without a user id is refused.
 set local role anon;
@@ -185,7 +203,12 @@ select set_eq($$ select 'exam_boards' as t, count(*) as n from exam_boards
                  union all select 'papers', count(*) from papers
                  union all select 'questions', count(*) from questions
                  union all select 'question_topics', count(*) from question_topics
-                 union all select 'essay_prompts', count(*) from essay_prompts $$,
+                 union all select 'essay_prompts', count(*) from essay_prompts
+                 union all select 'courts', count(*) from courts
+                 union all select 'positions', count(*) from positions
+                 union all select 'exam_courts', count(*) from exam_courts
+                 union all select 'exam_positions', count(*) from exam_positions
+                 union all select 'position_incidences', count(*) from position_incidences $$,
               $$ select * from reference_before $$, 'reference tables keep every row');
 select results_eq($$ select deleted_user_id, deleted_at from account_deletions $$,
                   $$ values ('00000000-0000-0000-0000-00000000000a'::uuid, now()) $$,

@@ -1,17 +1,19 @@
 -- RLS, grants and user foreign keys on every public table, and security_invoker on the views
--- (SPEC-001, CA-6; SPEC-005, CA-14; SPEC-007, CA-1 to CA-4; SPEC-023, CA-28; ADR-014).
+-- (SPEC-001, CA-6; SPEC-005, CA-14; SPEC-007, CA-1 to CA-4; SPEC-023, CA-28; SPEC-008, CA-10 and CA-13;
+-- ADR-014).
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(465);
+select plan(593);
 
 -- Classification lists, the same as scripts/public-tables.ts (SPEC-007, CA-3 and CA-7).
 -- A new table in public that is not in exactly one list makes the catalog tests fail.
 create temp table personal_tables (name text primary key);
 insert into personal_tables values
   ('materials'), ('settings'), ('study_sessions'), ('schedule_items'), ('mock_exams'),
-  ('answers'), ('cards'), ('essays'), ('ai_requests'), ('exam_weights'), ('external_results');
+  ('answers'), ('cards'), ('essays'), ('ai_requests'), ('exam_weights'), ('external_results'),
+  ('user_targets');
 
 create temp table child_tables (name text primary key);
 insert into child_tables values ('review_logs'), ('mock_exam_questions');
@@ -19,7 +21,8 @@ insert into child_tables values ('review_logs'), ('mock_exam_questions');
 create temp table reference_tables (name text primary key);
 insert into reference_tables values
   ('exam_boards'), ('rubrics'), ('exams'), ('topics'), ('subtopics'), ('incidences'),
-  ('papers'), ('questions'), ('question_topics'), ('essay_prompts');
+  ('papers'), ('questions'), ('question_topics'), ('essay_prompts'),
+  ('courts'), ('positions'), ('exam_courts'), ('exam_positions'), ('position_incidences');
 
 create temp table internal_tables (name text primary key);
 insert into internal_tables values ('account_deletions');
@@ -212,6 +215,18 @@ values ('00000000-0000-0000-0003-000000000001', 'pdpj_stack');
 insert into essay_prompts (id, type, title, statement, source)
 values ('00000000-0000-0000-0004-000000000001', 'technical_question', 'Tema teste', 'Enunciado', 'user');
 
+-- Catalog fixture (SPEC-008), so these tests do not depend on the seed.
+insert into courts (id, acronym, name, sphere, branch, seat_state, seat_city, states, verified_at)
+values ('test_court', 'TST-RLS', 'Tribunal fictício', 'state', 'state', 'MG', 'Cidade fictícia', '{MG}', '2026-12-28');
+insert into positions (id, level, specialty, family)
+values ('test_analyst', 'analyst', 'Especialidade fictícia', 'general_it');
+insert into exams (id, status) values ('test_exam', 'expected');
+insert into exam_courts (exam_id, court_id) values ('test_exam', 'test_court');
+insert into exam_positions (id, exam_id, position_id, notice_title)
+values ('test_exam__test_analyst', 'test_exam', 'test_analyst', 'Cargo fictício');
+insert into position_incidences (exam_position_id, topic_id, value, basis)
+values ('test_exam__test_analyst', 'redes', 1, 'own_notice');
+
 -- Valid personal-row inserts, parameterized by user_id.
 create temp table inserts (table_name text primary key, command text not null);
 insert into inserts values
@@ -234,7 +249,10 @@ insert into inserts values
   ('exam_weights', $$insert into exam_weights (user_id, exam_id, weight) values (%L, 'trt2', 0.05)
      on conflict (user_id, exam_id) do update set weight = excluded.weight$$),
   ('external_results', $$insert into external_results (user_id, topic_id, question_count, correct_count, answered_on)
-     values (%L, 'redes', 10, 7, current_date - 100)$$);
+     values (%L, 'redes', 10, 7, current_date - 100)$$),
+  ('user_targets', $$insert into user_targets (user_id, exam_position_id, weight)
+     values (%L, 'test_exam__test_analyst', 5)
+     on conflict (user_id, exam_position_id) do update set weight = excluded.weight$$);
 grant select on inserts to anon, authenticated;
 
 select set_eq($$ select table_name from inserts $$, $$ select name from personal_tables $$,

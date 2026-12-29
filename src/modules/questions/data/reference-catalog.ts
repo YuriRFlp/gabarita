@@ -40,7 +40,11 @@ export async function readReferenceCatalog(
   try {
     const [boards, exams, topics, agencies] = await Promise.all([
       readExamBoards(client),
-      client.from('exams').select('id, court, year, exam_board_id', { count: 'exact' }).order('id'),
+      // Catalog exams without the legacy matrix stay out until SPEC-009 replaces it (SPEC-008 CA-14).
+      client
+        .from('exams')
+        .select('id, court, year, exam_board_id, incidences!inner()', { count: 'exact' })
+        .order('id'),
       client
         .from('topics')
         .select('id, name, category, sort_order, subtopics(id, name, sort_order)', {
@@ -59,17 +63,26 @@ export async function readReferenceCatalog(
       return LOAD_FAILED;
     }
 
+    const mappedExams: ReferenceCatalog['exams'][number][] = [];
+    for (const row of exams.data) {
+      if (row.exam_board_id === null || row.court === null || row.year === null) {
+        console.error('readReferenceCatalog: exam without board, court or year', row.id);
+        return LOAD_FAILED;
+      }
+      mappedExams.push({
+        id: row.id,
+        examBoardId: row.exam_board_id,
+        year: row.year,
+        court: row.court,
+      });
+    }
+
     return {
       ok: true,
       value: {
         examBoards: boards.value.map(({ id, defaultFormat }) => ({ id, defaultFormat })),
         examBoardNames: new Map(boards.value.map((board) => [board.id, board.name])),
-        exams: exams.data.map((row) => ({
-          id: row.id,
-          examBoardId: row.exam_board_id,
-          year: row.year,
-          court: row.court,
-        })),
+        exams: mappedExams,
         topics: topics.data.map((row) => ({
           id: row.id,
           category: row.category,

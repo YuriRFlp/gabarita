@@ -81,10 +81,15 @@ export async function openLoadTarget(options: TargetOptions): Promise<LoadTarget
       }>('select id, default_format from exam_boards order by id');
       const exams = await client.query<{
         id: string;
-        exam_board_id: string;
-        year: number;
-        court: string;
-      }>('select id, exam_board_id, year, court from exams order by id');
+        exam_board_id: string | null;
+        year: number | null;
+        court: string | null;
+      }>(
+        // Catalog exams without the legacy matrix stay out until SPEC-009 replaces it (SPEC-008 CA-14).
+        `select e.id, e.exam_board_id, e.year, e.court from exams e
+          where exists (select 1 from incidences i where i.exam_id = e.id)
+          order by e.id`,
+      );
       const topics = await client.query<{ id: string; category: 'specific' | 'general' }>(
         'select id, category from topics order by sort_order',
       );
@@ -93,12 +98,17 @@ export async function openLoadTarget(options: TargetOptions): Promise<LoadTarget
       );
       return {
         examBoards: boards.rows.map((row) => ({ id: row.id, defaultFormat: row.default_format })),
-        exams: exams.rows.map((row) => ({
-          id: row.id,
-          examBoardId: row.exam_board_id,
-          year: row.year,
-          court: row.court,
-        })),
+        exams: exams.rows.map((row) => {
+          if (row.exam_board_id === null || row.year === null || row.court === null) {
+            throw new Error(`o concurso ${row.id} está sem banca, ano ou tribunal no banco`);
+          }
+          return {
+            id: row.id,
+            examBoardId: row.exam_board_id,
+            year: row.year,
+            court: row.court,
+          };
+        }),
         topics: topics.rows.map((topic) => ({
           id: topic.id,
           category: topic.category,
