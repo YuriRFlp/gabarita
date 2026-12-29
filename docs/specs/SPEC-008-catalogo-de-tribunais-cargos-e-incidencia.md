@@ -140,6 +140,7 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 | scripts | `scripts/catalog/catalog-schema.ts`, `load-catalog.ts`, `validate-catalog.ts` (+ `catalog.test.ts` e fixtures em `scripts/catalog/fixtures/`) | Criar | Esquema Zod, leitura, regras entre arquivos (CA-6, CA-7) |
 | scripts | `scripts/generate-seed.ts` (+ `.test.ts`); `scripts/generate_seed.py` | Criar (o teste já existe e é reescrito); Remover | Gerador (CA-8, CA-9); `npm run seed:generate` |
 | scripts | `scripts/catalog-check.ts` (+ teste) | Criar | `npm run catalog:check` (CA-24) |
+| scripts | `scripts/db-connection.ts`; `scripts/question-bank/load.ts`, `load-target.ts` | Criar; Alterar | Conexão direta e guardas do remoto, compartilhadas com o `questions:load` |
 | scripts | `scripts/owner-targets.ts` (+ `.test.ts`, `.int.test.ts`) | Criar | `npm run owner:targets` (CA-22, CA-23) |
 | scripts | `scripts/public-tables.ts` (+ teste) | Alterar | Tabelas novas nas listas de referência e pessoal (SPEC-007) |
 | raiz | `.gitignore` | Alterar | `data/private/` |
@@ -278,7 +279,7 @@ export function catalogCheck(catalog: LoadedCatalog, deps: { fetch: FetchFn; tod
 export const ownerTargetsFileSchema = z.object({
   email: z.email(),
   targets: z.array(z.object({
-    exam_position_id: z.string().regex(ID_PATTERN),
+    exam_position_id: z.string().min(1),                       // checked against the catalog
     weight: z.number().int().min(0).max(10),
     enrolled: z.boolean().default(false),
     estimated_exam_date: isoDate.nullable().default(null),
@@ -286,17 +287,16 @@ export const ownerTargetsFileSchema = z.object({
 }).strict();
 export function ownerTargetShares(targets: ReadonlyArray<{ id: string; weight: number }>):
   { kind: 'shares'; shares: ReadonlyMap<string, number> } | { kind: 'no_weights' };   // thousandths (CA-5)
-export function buildOwnerTargetsSql(file: OwnerTargetsFile): string;
-// begin;
-//   select set_config('request.jwt.claims',
-//     json_build_object('sub', (select id from auth.users where email = $email), 'role', 'authenticated')::text, true);
+export type Statement = { text: string; values: unknown[] };
+export function buildOwnerTargetsStatements(file: OwnerTargetsFile, userId: string): Statement[];
+// Inside one transaction, after the user id is read by e-mail:
+//   select set_config('request.jwt.claims', '{"sub": <user id>, "role": "authenticated"}', true);
 //   set local role authenticated;        -- RLS applies: rows go to the owner and nobody else
-//   insert into user_targets (exam_position_id, weight, enrolled, estimated_exam_date) values …
-//     on conflict (user_id, exam_position_id) do update set weight = excluded.weight, …;
-// commit;
+//   delete from user_targets where user_id = <user id> and exam_position_id <> all(<positions of the file>);
+//   insert into user_targets … on conflict … do update … where <row> is distinct from <file>;   -- no-op when equal
+// Runs over the direct connection of ADR-026 (scripts/db-connection.ts, shared with questions:load).
 // --local: applies to the local Supabase; default: remote with the db:push guards (SUPABASE_DB_PASSWORD in the session,
-// project ref typed by the owner). If the CLI cannot run an ad hoc SQL file against the linked project, the script
-// prints the SQL for the SQL Editor instead (decided at implementation).
+// project ref typed by the owner).
 ```
 
 **Convenção de `id`:** os 14 concursos atuais mantêm o `id` (`trt3`, `tjmg`…), porque `exam_weights` e `settings.target_exam_id` os referenciam até a contração (ADR-016 § 5). Concurso novo: `<id_do_tribunal>_<n>`, com `n` sequencial por tribunal a partir de 2 (`trt3_2`), opaco e estável mesmo que o ano mude; concurso unificado: `<ramo>_unificado_<ano>` (`eleitoral_unificado_2024`). Cargo: `<nivel>_<especialidade>` (`analyst_it`, `analyst_systems_analysis`, `technician_it`). Cargo no concurso: `<id_do_concurso>__<id_do_cargo>` (`trt3__analyst_it`).
@@ -567,3 +567,4 @@ Casos-limite: prova no próprio dia (`isExamOver` falso) e no dia anterior; `ver
 | 2026-12-28 | Recorte do CA-14 estendido ao `questions:load` (`load-target.ts`), apontado pela revisão de código: um concurso com ano e sem `court` interromperia a carga. |
 | 2026-12-28 | Lote 0 montado. O TRT-4 2026 ainda não teve prova (31/01/2027), ao contrário do que a P-1 supunha: a próxima edição dele deixa de ser necessária agora (a confirmar com o dono no PR de dado da P-1). O arquivo transitório vira `legacy/exams.json`, com o nome antigo do tribunal além do peso. Nenhum cargo de técnico entrou: exige ler o programa de cada edital. |
 | 2026-12-28 | Página do catálogo: tipo `CatalogView` vira `CatalogListing` (o nome é do componente); UF validada pela lista das 27; tabela de cargos empilhada por CSS no celular; contagens e ordem dos concursos sem ano definidas em § 5.4; só o detalhe lê as matrizes de incidência; o tribunal sem edital do CA-16 é criado pela própria jornada 14, porque o lote 0 não tem nenhum. |
+| 2026-12-29 | Scripts `catalog:check` e `owner:targets`: o segundo usa a conexão direta do ADR-026, com consultas parametrizadas, em vez de gerar um texto SQL; o cargo que sai do arquivo sai dos alvos do dono, como o CA-23 pede ("passam a ser as do arquivo"); "sem rede" do CA-24 é quando nenhum servidor responde. Runbook `docs/operacao/catalogo.md`. |

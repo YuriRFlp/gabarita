@@ -83,6 +83,8 @@ Variáveis de ambiente: `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLI
 | `npm run db:types` | Regenera os tipos do banco |
 | `npm run tokens` | Regenera `tokens.css` a partir de `design/tokens.json` |
 | `npm run seed:generate` | Regenera `supabase/seed.sql` a partir do JSON |
+| `npm run catalog:check` | Confere os links e as datas de conferência do catálogo (com rede) |
+| `npm run owner:targets -- --file <caminho>` | Grava os cargos-alvo do dono a partir de um arquivo local; `--dry-run` só mostra as fatias |
 | `npm run db:link -- <ref>` | Liga o repositório ao projeto Supabase remoto (uma vez por máquina) |
 | `npm run db:push` | Aplica migrações e seed no remoto, com guardas e confirmação (precisa de `SUPABASE_DB_PASSWORD` na sessão) |
 | `npm run db:test:remote` | pgTAP contra o remoto, depois do `db:push` |
@@ -90,7 +92,7 @@ Variáveis de ambiente: `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLI
 | `npm run backup:verify -- <diretório>` | Ensaio de restauração de um backup no Supabase local |
 | `npm run check:prod` | Checagem sem credenciais contra a produção |
 
-Os comandos de implantação e backup rodam só na máquina do dono do projeto e exigem Docker. Procedimentos: [implantação](docs/operacao/implantacao.md) e [backup e restauração](docs/operacao/backup-e-restauracao.md). A URL de produção aparece neste repositório só na seção [Conta de demonstração](#conta-de-demonstração).
+Os comandos de implantação e backup rodam só na máquina do dono do projeto e exigem Docker. Procedimentos: [implantação](docs/operacao/implantacao.md), [catálogo](docs/operacao/catalogo.md) e [backup e restauração](docs/operacao/backup-e-restauracao.md). A URL de produção aparece neste repositório só na seção [Conta de demonstração](#conta-de-demonstração).
 
 ## Documentação
 
