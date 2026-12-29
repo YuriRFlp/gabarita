@@ -89,6 +89,14 @@ describe('SPEC-008 CA-17 — filters', () => {
     expect(screen.queryByRole('link', { name: 'Limpar filtros' })).not.toBeInTheDocument();
   });
 
+  it('shows the exam that has the chosen status, not the newest one', () => {
+    renderCatalog([makeCourtEntry()], { filters: { status: 'result_published' } });
+    const court = card(/TRT-3/);
+    expect(court).toHaveTextContent('Resultado publicado (2022)');
+    expect(court).toHaveTextContent('1 cargo');
+    expect(court).not.toHaveTextContent('Previsto');
+  });
+
   it('shows the empty state with a way out', () => {
     renderCatalog([], { filters: { level: 'technician' } });
     const state = screen.getByText('Nenhum tribunal com esses filtros.').parentElement!;

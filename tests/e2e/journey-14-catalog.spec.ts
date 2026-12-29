@@ -66,6 +66,15 @@ test.describe('Journey 14 — filters', () => {
     });
   }
 
+  test('CA-17 — the status filter shows the exam that has the status', async ({ page }) => {
+    const catalog = new CatalogPage(page);
+    await catalog.open('?branch=labor&state=MG');
+    await expect(catalog.card('TRT-3')).not.toContainText('Resultado publicado');
+
+    await catalog.open('?branch=labor&state=MG&status=result_published');
+    await expect(catalog.card('TRT-3')).toContainText('Resultado publicado (2022)');
+  });
+
   test('CA-17 — filters without result show the empty state with a way out', async ({ page }) => {
     const catalog = new CatalogPage(page);
     await catalog.open(EMPTY_FILTERS);
@@ -188,9 +197,10 @@ test.describe('Journey 14 — keyboard, themes and mobile', () => {
     for (const width of [768, 1024, 1100]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/catalog/trf4');
-      await expect(page.getByRole('table')).toBeVisible();
+      const exam = page.getByRole('region', { name: 'Concurso de 2025' });
+      await expect(exam.getByRole('table')).toBeVisible();
       expect(await scrollWidth(page)).toBeLessThanOrEqual(width);
-      const level = page.getByRole('cell', { name: 'Analista', exact: true });
+      const level = exam.getByRole('cell', { name: 'Analista', exact: true });
       const lines = await level.evaluate((cell) => {
         const range = document.createRange();
         range.selectNodeContents(cell);

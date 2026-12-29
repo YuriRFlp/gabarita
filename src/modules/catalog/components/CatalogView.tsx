@@ -4,6 +4,7 @@ import { formatCalendarDay, plural } from '@/shared/utils/format';
 import type { CatalogListing } from '../actions/get-catalog';
 import {
   JUSTICE_BRANCHES,
+  highlightedExam,
   type CatalogCourtEntry,
   type CatalogFilters as Filters,
 } from '../domain';
@@ -12,8 +13,14 @@ import { ExamStatusTag } from './ExamStatusTag';
 import { BRANCH_LABELS } from './format';
 import type { LoadOutcome } from './load-outcome';
 
-function CourtCard({ entry: { court, exams, positions } }: { entry: CatalogCourtEntry }) {
-  const [latest] = exams;
+function CourtCard({
+  entry: { court, exams, positions },
+  filters,
+}: {
+  entry: CatalogCourtEntry;
+  filters: Filters;
+}) {
+  const exam = highlightedExam(exams, filters);
   return (
     <article className="gb-court-card">
       <h3 className="gb-court-card__name">
@@ -23,12 +30,12 @@ function CourtCard({ entry: { court, exams, positions } }: { entry: CatalogCourt
       </h3>
       <p className="gb-court-card__meta">
         <span>{court.seatState}</span>
-        {latest ? (
+        {exam ? (
           <>
-            <ExamStatusTag status={latest.status} year={latest.year} />
+            <ExamStatusTag status={exam.status} year={exam.year} />
             <span>
               {plural(
-                positions.filter((position) => position.examId === latest.id).length,
+                positions.filter((position) => position.examId === exam.id).length,
                 'cargo',
                 'cargos',
               )}
@@ -106,7 +113,7 @@ export function CatalogView({ result, filters }: CatalogViewProps) {
                   {BRANCH_LABELS[group.branch]}
                 </h2>
                 {group.entries.map((entry) => (
-                  <CourtCard key={entry.court.id} entry={entry} />
+                  <CourtCard key={entry.court.id} entry={entry} filters={filters} />
                 ))}
               </section>
             ))
