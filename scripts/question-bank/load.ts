@@ -21,18 +21,12 @@ import type {
   ImportContext,
   SkipReason,
 } from '../../src/modules/questions/domain/question-types.ts';
-import {
-  readLinkedProjectRef,
-  readPoolerUrl,
-  requireDbPassword,
-  scrubSecret,
-} from '../remote-env.ts';
-import type { LoadTarget, TargetOptions } from './load-target.ts';
+import { CA_PATH, connectionOptions, type TargetOptions } from '../db-connection.ts';
+import { readLinkedProjectRef, readPoolerUrl, scrubSecret } from '../remote-env.ts';
+import type { LoadTarget } from './load-target.ts';
 
 const USAGE =
   'Uso: npm run questions:load -- --bank <pasta do banco> [--paper <id>]… [--check] [--remote]';
-/** Supabase's public root certificate, downloaded once from the dashboard (see the runbook). */
-export const CA_PATH = 'supabase/prod-ca-2021.crt';
 
 export type LoadArgs = { bank: string; papers: string[]; check: boolean; remote: boolean };
 
@@ -207,43 +201,8 @@ export function summarize({ id, heading, plan }: Planned): string[] {
   return lines;
 }
 
-async function connectionOptions(
-  args: LoadArgs,
-  deps: LoadDeps,
-): Promise<{ options: TargetOptions; ref: string | null } | null> {
-  if (!args.remote) return { options: { kind: 'local', readOnly: args.check }, ref: null };
-  const password = requireDbPassword(deps.env);
-  if (!password.ok) {
-    deps.log(password.message);
-    return null;
-  }
-  const ref = await deps.linkedRef();
-  const poolerUrl = await deps.poolerUrl();
-  if (ref === null || poolerUrl === null) {
-    deps.log(
-      'Nenhum projeto Supabase está ligado. Rode `npm run db:link -- <identificador>` primeiro.',
-    );
-    return null;
-  }
-  const ca = await deps.rootCertificate();
-  if (ca === null) {
-    deps.log(
-      `Falta o certificado do Supabase em ${CA_PATH}. Baixe em Database Settings, SSL Configuration (ver o runbook de carga).`,
-    );
-    return null;
-  }
-  const options: TargetOptions = {
-    kind: 'remote',
-    poolerUrl,
-    password: deps.env.SUPABASE_DB_PASSWORD ?? '',
-    ca,
-    readOnly: args.check,
-  };
-  return { options, ref };
-}
-
 async function run(args: LoadArgs, files: ReadonlyArray<BankFile>, deps: LoadDeps): Promise<0 | 1> {
-  const connection = await connectionOptions(args, deps);
+  const connection = await connectionOptions({ remote: args.remote, readOnly: args.check }, deps);
   if (!connection) return 1;
   const target = await deps.openTarget(connection.options);
   try {
