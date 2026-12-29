@@ -88,7 +88,7 @@ Concursos sem discursiva (TJRS, TJSC, TRT-12) têm `essay` e `rubric_id` nulos.
 
 **`exams`** — um registro por edital analisado (14 na v0.3). `objective` e `essay` em JSON porque o formato varia muito entre bancas (distribuição por disciplina, pesos, itens C/E, notas mínimas). `target_weight` define a importância do concurso na prioridade; os pesos são atribuídos por faixa (MG, federais do Sudeste, federais do Sul, estaduais do Sudeste, estaduais do Sul), conforme `docs/01-visao-e-escopo.md`.
 
-Colunas do catálogo em `exams` (SPEC-008): `status` (`exam_status`, em ordem: `expected`, `authorized`, `board_defined`, `notice_published`, `exam_taken`, `result_published`), `notice_url`, `source_url`, `verified_at` (data de conferência) e `revision` (padrão 1, sobe a cada edital novo ou retificado). `status` fica nulo até o seed do catálogo preenchê-lo. Restrições: banca obrigatória a partir de `board_defined`; ano obrigatório, salvo em `expected`; `notice_url` só a partir de `notice_published` (e nunca com `status` nulo). As colunas antigas (`court`, `position`, `duration_min`, `objective`, `essay`, `rubric_id`) e `incidences` saem na contração, depois da SPEC-009.
+Colunas do catálogo em `exams` (SPEC-008): `status` (`exam_status`, em ordem: `expected`, `authorized`, `board_defined`, `notice_published`, `exam_taken`, `result_published`), `notice_url`, `source_url`, `verified_at` (data de conferência) e `revision` (padrão 1, sobe a cada edital novo ou retificado). O seed preenche `status`; a coluna só vira `not null` na contração. Restrições: banca obrigatória a partir de `board_defined`; ano obrigatório, salvo em `expected`; `notice_url` só a partir de `notice_published` (e nunca com `status` nulo). As colunas antigas (`court`, `position`, `duration_min`, `objective`, `essay`, `rubric_id`) e `incidences` saem na contração, depois da SPEC-009.
 
 **`courts`** — tribunais do catálogo: sigla e nome únicos, esfera, ramo, região judiciária, macrorregião, sede, UFs abrangidas (`states`) e data de conferência. `national = true` se e somente se `states` está vazia. Tribunal sem concurso é tribunal sem edital de TI conhecido.
 
@@ -98,11 +98,11 @@ Colunas do catálogo em `exams` (SPEC-008): `status` (`exam_status`, em ordem: `
 
 **`exam_positions`** — cargo dentro de um concurso: a unidade da incidência e dos alvos do usuário. Traz o título literal do edital, remuneração sempre com o ano, data e turno da prova e o formato da prova. Único em `(exam_id, position_id)`.
 
-**`position_incidences`** — matriz assunto × cargo no concurso (0, 0,5 ou 1). `basis = 'own_notice'` é o edital próprio; `previous_notice` é cópia da matriz de outro cargo, declarada em `basis_exam_position_id`. Sem linhas, o programa não foi lido. Um concurso cuja matriz serve de base a outro não pode ser apagado (`23503`).
+**`position_incidences`** — matriz assunto × cargo no concurso: 0 = ausente do edital, 0,5 = parcial ou em nível de noções, 1 = cobrado com profundidade. `basis = 'own_notice'` é o edital próprio; `previous_notice` é cópia da matriz de outro cargo, declarada em `basis_exam_position_id`. Sem linhas, o programa não foi lido. Um concurso cuja matriz serve de base a outro não pode ser apagado (`23503`).
 
-**`topics`** — a taxonomia (chave textual estável, ex.: `pdpj_stack`). `profile` (`systems`, `infra`, `common`) separa a lacuna de infraestrutura; `phase` (`pre_notice`, `post_notice`) separa o que se estuda antes e depois do edital. `court_only` (padrão `false`) marca assunto cobrado só por tribunais, em que a camada 2 da prática não se aplica; `recency_window_years` (anulável, `check > 0`) é o corte padrão de recência da prática em anos. As duas vêm do JSON da taxonomia (SPEC-006).
+**`topics`** — a taxonomia (chave textual estável, ex.: `pdpj_stack`). `profile` (`systems`, `infra`, `common`) separa a lacuna de infraestrutura; `phase` (`pre_notice`, `post_notice`) separa o que se estuda antes e depois do edital. `court_only` (padrão `false`) marca assunto cobrado só por tribunais, em que a camada 2 da prática não se aplica; `recency_window_years` (anulável, `check > 0`) é o corte padrão de recência da prática em anos. As duas vêm do JSON da taxonomia (SPEC-006). Versões de normas mudam entre editais: estudar sempre a mais recente.
 
-**`subtopics`** — divisão de cada assunto; é a unidade a que se prendem materiais e cartões de conceito. `key` (`^[a-z0-9_]{1,64}$`, única no assunto) é a chave estável que sobrevive à mudança de nome (SPEC-012 D-3); fica anulável até o seed preenchê-la.
+**`subtopics`** — divisão de cada assunto; é a unidade a que se prendem materiais e cartões de conceito. `key` (`^[a-z0-9_]{1,64}$`, única no assunto) é a chave estável que sobrevive à mudança de nome (SPEC-012 D-3); o seed a preenche, e ela vira `not null` na contração.
 
 **`incidences`** — matriz assunto × concurso, com valor 0, 0,5 ou 1.
 
@@ -220,9 +220,9 @@ A **retenção estimada** (retrievability do FSRS) não é calculada em SQL: dep
 
 ## Carga inicial
 
-1. A fonte da verdade é `data/seed/court_it_taxonomy_v0.3.json`.
-2. `python scripts/generate_seed.py` gera `supabase/seed.sql` (idempotente: pode rodar de novo sem duplicar). Para assuntos e subtópicos, o `on conflict` atualiza as colunas em vez de ignorar: `topics` regrava `category`, `name`, `profile`, `phase`, `sort_order`, `court_only` e `recency_window_years`, e `subtopics` regrava `sort_order`, de modo que mudar a ordem ou o perfil no JSON chega a um banco já semeado.
-3. Resultado: 7 bancas, 9 rubricas, 14 concursos, 38 assuntos, 218 subtópicos, 532 incidências. O seed não escreve em `papers`, `questions`, `question_topics` nem `external_results` (o banco de questões vive só no banco, SPEC-006 P3).
+1. A fonte da verdade são os JSON de `data/catalog/` (bancas, rubricas, tribunais, cargos e um arquivo por concurso em `exams/`) e `data/taxonomy/topics.json` (assuntos e subtópicos com chave). `data/catalog/legacy/exams.json` guarda, até a contração, o nome antigo do tribunal e o peso padrão dos 14 concursos originais. O esquema e as regras entre arquivos ficam em `scripts/catalog/` e rodam no `npm test`.
+2. `npm run seed:generate` valida os arquivos e gera `supabase/seed.sql`; com qualquer problema, cita arquivo e campo e não grava nada. O seed é idempotente e nunca apaga: o `on conflict` regrava todas as colunas, de modo que qualquer mudança no JSON chega a um banco já semeado. `subtopics` ainda casa por `(topic_id, name)` e só preenche `key`; por isso, até a contração, subtópico não se renomeia.
+3. Resultado: 7 bancas, 9 rubricas, 14 tribunais, 2 cargos, 14 concursos, 14 cargos em concurso, 38 assuntos, 218 subtópicos, 532 incidências por cargo e as mesmas 532 na tabela antiga. O seed não escreve em `papers`, `questions`, `question_topics` nem `external_results` (o banco de questões vive só no banco, SPEC-006 P3).
 4. As provas entram por `npm run questions:load` a partir dos arquivos de prova (SPEC-022), pela função `load_exam_paper`.
 
 Para alterar a taxonomia, edite o JSON e gere o seed de novo; não edite o `seed.sql` à mão.

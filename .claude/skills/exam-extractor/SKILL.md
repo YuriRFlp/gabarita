@@ -42,7 +42,7 @@ A skill edita **um** arquivo `papers/<id>.json` da pasta do banco (padrão `data
 5. Com o gabarito oficial: confira `answer`, `status`, `status_note` e `answer_key`, ajuste só o que divergir e registre o gabarito anterior em `answer_changed_from`.
 
 ### classificar
-1. Leia `data/seed/court_it_taxonomy_v0.3.json` (chave `taxonomy`).
+1. Leia `data/taxonomy/topics.json` (chave `topics`; o subtópico da questão é o `name`, não a `key`).
 2. Preencha `topics` de **todas** as questões, inclusive as de conhecimentos gerais e as que dependem de figura: 1 a 3 itens `{ "topic_id", "subtopic", "confidence" }`, com `subtopic` igual ao texto da taxonomia ou `null`.
 3. `confidence`: `high` quando o enunciado nomeia o assunto; `medium` quando é preciso inferir; `low` quando há outra leitura razoável.
 

@@ -12,7 +12,7 @@ Até a SPEC-001, a regra era escrever código e documentação em português, co
 | Nomes de arquivos e pastas de código, rotas da aplicação | Textos da interface (rótulos, mensagens, títulos, mensagens de validação) |
 | Comentários no código, nomes de testes | Instruções dos agentes (`.claude/agents/`) |
 | Banco: tabelas, colunas, enums e seus valores, visões, políticas, índices, comentários SQL | Dados de conteúdo: nomes de assuntos, enunciados, ids de registros de referência (`trt3`, `pdpj_stack`, `fumarc_redacao`), que são dados estáveis (ADR-004) |
-| Chaves do JSON de origem (`data/seed/`) | Valores textuais do JSON (nomes, critérios descritos) |
+| Chaves do JSON de origem (`data/catalog/` e `data/taxonomy/`; era `data/seed/` até a SPEC-008) | Valores textuais do JSON (nomes, critérios descritos) |
 | Classes CSS, tokens de design, scripts npm | — |
 | Mensagens de commit (Conventional Commits) | — |
 

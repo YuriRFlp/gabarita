@@ -273,7 +273,7 @@ Colunas com o mesmo nome em várias tabelas usam sempre a mesma tradução. `id`
 | `importada_em` | `imported_at` | | `prioridade` (visão) | `priority` |
 | `respondidas` / `acertos_firmes` / `taxa_dominio` (visão) | `answered` / `firm_correct` / `mastery_rate` | | | |
 
-### Chaves do JSON de origem (`data/seed/`) e das colunas jsonb
+### Chaves do JSON de origem (`data/catalog/`, `data/taxonomy/`) e das colunas jsonb
 Chaves que já constam da tabela de colunas (`nome`, `tipo`, `grupo`, `perfil`, `fase`, `ano`, `tribunal`, `cargo`, `objetiva`, `discursiva`, `formato`, `alternativas`, `linhas`, `versao`, `gerado_em`→`generated_at`, `subtopicos`, `rubricas`) usam a mesma tradução. Valores de enum dentro do JSON (`grupo`, `perfil`, `fase`, `formato`, `tipo` da discursiva) usam os valores em inglês da tabela de enums. Continuam como estão, por serem dados: ids de concurso (`trt3`), de rubrica (`fumarc_redacao`), de critério (`AI`, `recorte`), as chaves da escala de incidência (`1`, `0.5`, `0`), os símbolos da fórmula Cebraspe (`NC`, `NE`, `TL`, `NC_max`) e as chaves de disciplina da distribuição (`portugues`, `informatica`, `legislacao`, `nocoes_direito`, `ingles`, `raciocinio_logico` e as da v0.2, como `direitos_humanos` e `legislacao_pjsc`), exceto `especificos`/`gerais`, que são o enum `topic_category` (`specific`/`general`).
 
 | Antes | Depois | | Antes | Depois |

@@ -9,7 +9,7 @@ Você é o especialista em banco de dados do Gabarita (Supabase, PostgreSQL 16, 
 
 ## Leia antes
 - `docs/03-modelo-de-dados.md`, ADR-004 (taxonomia JSON como fonte) e ADR-014 (RLS e estrutura multiusuário; substitui o ADR-005)
-- `supabase/migrations/` (schema atual) e `scripts/generate_seed.py`
+- `supabase/migrations/` (schema atual) e `scripts/generate-seed.ts`
 
 ## Regras
 - **Migração aplicada não se edita.** Crie `supabase/migrations/AAAAMMDDHHMMSS_descricao.sql`.
@@ -24,7 +24,7 @@ Você é o especialista em banco de dados do Gabarita (Supabase, PostgreSQL 16, 
 - Chaves textuais em referência, UUID em atividade; estado FSRS em colunas (espelha `Card`/`ReviewLog` da ts-fsrs).
 - Restrições (`check`, `unique`, FKs com `on delete` explícito) protegem a integridade; não confie só na aplicação.
 - Índices pensados para as consultas reais (fila diária de revisão, desempenho de 60 dias).
-- Seed: altere o JSON em `data/seed/` e rode `python scripts/generate_seed.py`; nunca edite `supabase/seed.sql` à mão.
+- Seed: altere o JSON em `data/catalog/` ou `data/taxonomy/` e rode `npm run seed:generate`; nunca edite `supabase/seed.sql` à mão.
 - Após mudar o schema: `supabase gen types typescript --local > src/shared/supabase/database.types.ts`.
 
 ## Testes pgTAP (`supabase/tests/`)

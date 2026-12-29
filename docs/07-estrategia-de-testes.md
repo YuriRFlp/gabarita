@@ -69,7 +69,10 @@ Arquivos de teste introduzidos pela SPEC-004:
 
 Arquivos de teste introduzidos pela SPEC-008 (catálogo; em andamento):
 
-- `supabase/tests/catalog.test.sql`: estrutura e restrições do catálogo e de `user_targets` (SPEC-008, CA-10 a CA-13 e a estrutura do CA-28). O seed do catálogo (CA-8, CA-9 e as chaves preenchidas) ainda não está coberto.
+- `supabase/tests/catalog.test.sql`: estrutura e restrições do catálogo e de `user_targets` (SPEC-008, CA-10 a CA-13 e a estrutura do CA-28). Também o seed: lote 0 igual às incidências antigas (CA-8), coerência das bases declaradas, quando houver (a cópia do CA-9 é provada em `generate-seed.int.test.ts`), e chaves preenchidas (CA-28).
+- `scripts/catalog/catalog.test.ts`: o catálogo versionado é válido, e cada tipo de erro é recusado citando arquivo e campo (CA-6, CA-7, CA-28).
+- `scripts/generate-seed.test.ts` e `scripts/generate-seed.int.test.ts`: o seed commitado é o que o gerador produz; aplicado duas vezes, em transação desfeita no fim, não muda nada e mantém os `id` dos subtópicos; a base declarada copia a matriz (CA-8, CA-9, CA-28).
+- `src/modules/catalog/domain/exam-status.test.ts` e `src/modules/catalog/data/enums-sync.test.ts`: situação do concurso (CA-1) e enums iguais aos do banco.
 - `tests/integration/legacy-exam-readers.int.test.ts`: mapa, prioridade, pesos, concurso-alvo, catálogo das questões e carga do banco de questões continuam com os 14 concursos quando há concurso do catálogo sem a matriz antiga (CA-14).
 
 Arquivos de teste introduzidos pela SPEC-007 (estrutura multiusuário):

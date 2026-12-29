@@ -14,7 +14,7 @@ Fundação da aplicação concluída ([SPEC-001](docs/specs/SPEC-001-fundacao-da
 
 | Item | Situação |
 |---|---|
-| Taxonomia e matriz de incidência (14 editais, v0.3) | ✅ `data/seed/` |
+| Taxonomia e matriz de incidência (14 editais) | ✅ `data/catalog/` e `data/taxonomy/` |
 | Schema do banco, RLS e testes pgTAP | ✅ `supabase/` |
 | Identidade visual e design system (direção "Folha de prova", ADR-010) | ✅ `public/brand/`, `design/` |
 | Fundação: Next.js, login, tema, casca, CI | ✅ SPEC-001 |
@@ -46,7 +46,8 @@ src/app/              Rotas do Next.js (App Router)
 src/modules/          Módulos por funcionalidade (domain, data, actions, components)
 src/shared/           Design system (ui), clientes Supabase e utilitários
 tests/                E2E (Playwright), regras de lint, segurança e CI
-data/seed/            Dados de origem (taxonomia, concursos, rubricas) em JSON
+data/catalog/         Tribunais, concursos, cargos, bancas e rubricas em JSON (SPEC-008)
+data/taxonomy/        Assuntos e subtópicos em JSON
 design/               Tokens e estilos dos componentes
 docs/                 Documentação do projeto (comece por docs/README.md)
 public/brand/         Logo, símbolo e ícone do app
@@ -81,7 +82,7 @@ Variáveis de ambiente: `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLI
 | `npm run test:e2e` | Reseta o banco e roda o Playwright (desktop e celular) |
 | `npm run db:types` | Regenera os tipos do banco |
 | `npm run tokens` | Regenera `tokens.css` a partir de `design/tokens.json` |
-| `python scripts/generate_seed.py` | Regenera `supabase/seed.sql` a partir do JSON |
+| `npm run seed:generate` | Regenera `supabase/seed.sql` a partir do JSON |
 | `npm run db:link -- <ref>` | Liga o repositório ao projeto Supabase remoto (uma vez por máquina) |
 | `npm run db:push` | Aplica migrações e seed no remoto, com guardas e confirmação (precisa de `SUPABASE_DB_PASSWORD` na sessão) |
 | `npm run db:test:remote` | pgTAP contra o remoto, depois do `db:push` |

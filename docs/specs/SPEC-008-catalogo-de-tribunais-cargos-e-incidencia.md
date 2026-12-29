@@ -70,7 +70,7 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 |---|---|---|
 | CA-6 | Dado os arquivos de `data/catalog/` e `data/taxonomy/`, quando `npm test` roda a validação, então ela passa com o lote 0 e falha, com mensagem que cita o arquivo e o campo, para cada fixture inválida: concurso sem `source_url`; sem `verified_at` ou com data em formato errado; situação `board_defined` sem banca; `notice_url` com situação antes de `notice_published`; `notice_published` sem `notice_url`; nome de arquivo diferente do `id`; dois tribunais com o mesmo `id`, a mesma sigla ou o mesmo nome; dois cargos com o mesmo `id`; tribunal, cargo, banca, rubrica ou assunto inexistente; tribunal sem concurso e sem `"it_notice": "none_known"`, ou com a marca e com concurso; remuneração sem ano (ou ano sem remuneração). | unitário (`catalog.test.ts`) |
 | CA-7 | Dado a incidência de um cargo, então a validação falha quando: a matriz não tem todos os assuntos de `topics.json` ou tem assunto a mais; um valor não é 0, 0,5 ou 1; o cargo traz matriz **e** `incidence_basis`; a base aponta para cargo de outro tribunal ou de outro `position_id`; a base é ela mesma; a base é `previous_notice` (cadeia). Passa com matriz completa, com base válida e sem nenhuma das duas (programa não lido). | unitário (`catalog.test.ts`) |
-| CA-8 | Dado o lote 0, quando rodo `npm run seed:generate`, então o `supabase/seed.sql` gerado: é idempotente (aplicado duas vezes no banco local, as contagens não mudam); tem os 14 concursos com os mesmos `id` de hoje; as 532 linhas de `incidences` e os valores de `exams.target_weight` iguais aos de hoje (mesmo resultado de `v_topic_priority`); uma linha de `position_incidences` com `basis = 'own_notice'` para cada linha antiga, no cargo de analista correspondente; e nenhuma instrução `delete`. Rodar o gerador sem mudar o JSON não altera o arquivo. | integração (gerador + `db reset`) + pgTAP (`catalog.test.sql`) |
+| CA-8 | Dado o lote 0, quando rodo `npm run seed:generate`, então o `supabase/seed.sql` gerado: é idempotente (aplicado duas vezes no banco local, as contagens não mudam); tem os 14 concursos com os mesmos `id` de hoje; as 532 linhas de `incidences` e os valores de `exams.target_weight` iguais aos de hoje (mesmo resultado de `v_topic_priority`); uma linha de `position_incidences` com `basis = 'own_notice'` para cada linha antiga, no cargo de analista correspondente; e nenhuma instrução `delete`. Rodar o gerador sem mudar o JSON não altera o arquivo. | unitário + integração (seed aplicado duas vezes em transação desfeita) + pgTAP (`catalog.test.sql`) |
 | CA-9 | Dado um cargo com `incidence_basis`, quando o seed é gerado e aplicado, então o cargo tem a mesma matriz da base, linha a linha, com `basis = 'previous_notice'` e `basis_exam_position_id` igual ao cargo de origem. | integração + pgTAP |
 
 ### 4.3 Banco
@@ -135,7 +135,7 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 | app | `src/app/(app)/catalog/page.tsx`, `catalog/[courtId]/page.tsx` (+ testes) | Criar | Rotas (CA-15 a CA-19) |
 | app | `src/app/(app)/navigation.tsx` | Alterar | Item "Catálogo" (`Landmark`) depois de "Mapa do edital" |
 | app | `src/app/(public)/login/page.tsx` | Alterar | Linha de marca (CA-21, P-4) |
-| dados | `data/catalog/exam_boards.json`, `rubrics.json`, `courts.json`, `positions.json`, `exams/<id>.json`; `data/taxonomy/topics.json`; `data/catalog/legacy/target-weights.json` (transitório) | Criar | § 5.3 |
+| dados | `data/catalog/exam_boards.json`, `rubrics.json`, `courts.json`, `positions.json`, `exams/<id>.json`; `data/taxonomy/topics.json`; `data/catalog/legacy/exams.json` (transitório) | Criar | § 5.3 |
 | dados | `data/seed/court_it_taxonomy_v0.3.json` | Remover | Substituído; continua no histórico |
 | scripts | `scripts/catalog/catalog-schema.ts`, `load-catalog.ts`, `validate-catalog.ts` (+ `catalog.test.ts` e fixtures em `scripts/catalog/fixtures/`) | Criar | Esquema Zod, leitura, regras entre arquivos (CA-6, CA-7) |
 | scripts | `scripts/generate-seed.ts` (+ `.test.ts`); `scripts/generate_seed.py` | Criar (o teste já existe e é reescrito); Remover | Gerador (CA-8, CA-9); `npm run seed:generate` |
@@ -245,7 +245,7 @@ export const examPositionSchema = z.object({
   initial_salary: z.object({ amount: z.number().positive(), year: z.number().int().min(2000) }).nullable(),
   exam_date: isoDate.nullable(), exam_shift: z.enum(EXAM_SHIFTS).nullable(),
   duration_min: z.number().int().positive().nullable(),
-  objective: z.record(z.string(), z.unknown()).nullable(), essay: z.record(z.string(), z.unknown()).nullable(),
+  objective: z.record(z.string(), z.unknown()).nullable(), essay: z.looseObject({ type: z.string(), rubric: z.string().regex(ID_PATTERN).nullable() }).nullable(),
   incidence: z.record(z.string().regex(ID_PATTERN), incidenceValue).optional(),   // complete matrix (CA-7)
   incidence_basis: z.object({ from: z.string().regex(ID_PATTERN) }).strict().optional(),
   source_note: z.string().optional(),                              // where in the notice the program was read
@@ -262,10 +262,13 @@ export const examFileSchema = z.object({
 
 // scripts/catalog/validate-catalog.ts
 export type CatalogIssue = { file: string; path: string; message: string };   // message in Portuguese
-export function validateCatalog(catalog: LoadedCatalog): ReadonlyArray<CatalogIssue>;   // empty = valid (CA-6, CA-7)
+export function validateCatalog(catalog: LoadedCatalog): ReadonlyArray<CatalogIssue>;   // rules between files; empty = valid (CA-6, CA-7)
+
+// scripts/catalog/load-catalog.ts
+export function parseCatalog(files: CatalogFiles): LoadedCatalog;   // schema, then validateCatalog; throws CatalogError with the issues
 
 // scripts/generate-seed.ts
-export function generateSeed(catalog: LoadedCatalog, legacyWeights: LegacyWeights): string;  // pure; the CLI writes supabase/seed.sql
+export function generateSeed(catalog: LoadedCatalog): string;  // pure; the CLI writes supabase/seed.sql
 
 // scripts/catalog-check.ts
 export function catalogCheck(catalog: LoadedCatalog, deps: { fetch: FetchFn; today: string }): Promise<CatalogCheckReport>;
@@ -443,7 +446,7 @@ comment on table user_targets is
 - **Seed (gerado):** `exam_boards`, `rubrics`, `courts`, `positions`, `topics`, `subtopics`, `exams` (colunas novas para todos; colunas antigas e `target_weight` só para os 14), `exam_courts`, `exam_positions`, `position_incidences` e, durante a expansão, `incidences` (cópia da matriz do cargo de analista de cada um dos 14). Tudo com `on conflict … do update` e sem `delete`.
 - **Chave de subtópico:** durante a expansão, o seed continua casando por `(topic_id, name)` e só preenche `key`, para manter os `id` que questões e cartões já usam. Depois de preenchida em produção, a fase C a torna `not null`, e o seed passa a casar por `(topic_id, key)`. Até lá, subtópico não se renomeia.
 - **Remoções:** o seed nunca apaga. Concurso errado é corrigido (situação, fonte); se uma linha precisar mesmo sair, o administrador escreve uma migração explícita, ciente de que `user_targets` cai em cascata (ADR-011) e de que precisa avisar os usuários afetados.
-- **Pesos antigos durante a expansão:** `data/catalog/legacy/target-weights.json` guarda só os 14 valores de `meta.target_weights` que já estão públicos na v0.3, para o gerador continuar preenchendo `exams.target_weight` até a contração da SPEC-009. Nenhum valor pessoal novo entra no repositório (R-2). O arquivo sai na fase C.
+- **Pesos antigos durante a expansão:** `data/catalog/legacy/exams.json` guarda, para os 14 concursos, o peso de `meta.target_weights` e o nome antigo do tribunal (`exams.court`), já públicos na v0.3, e o cargo de onde sai a matriz antiga, para o gerador continuar preenchendo `exams.target_weight` até a contração da SPEC-009. Nenhum valor pessoal novo entra no repositório (R-2). O arquivo sai na fase C.
 - **Índices:** chaves primárias e `unique` atendem as leituras por concurso e por cargo; `idx_exam_courts_court` atende o detalhe do tribunal; `idx_position_incidences_topic` atende o mapa por assunto (SPEC-009); `idx_exam_positions_position` atende a busca da base da incidência. `user_targets` lê por `user_id` (prefixo da chave primária).
 - **Visões:** nenhuma muda nesta fase. `v_topic_priority` sai na fase C.
 - **Fase C (`<timestamp>_contract_legacy_exams.sql`, PR separado, depois da SPEC-009 em produção e coordenado com a contração dela):** `drop view v_topic_priority`; `drop table incidences`; `alter table exams drop column court, drop column position, drop column duration_min, drop column objective, drop column essay, drop column rubric_id`; `alter column status set not null`, `source_url set not null`, `verified_at set not null`; `alter table subtopics alter column key set not null`; as restrições `check` perdem o `status is null or`. `exams.target_weight` sai na contração da SPEC-009; como `v_topic_priority` depende dessa coluna, a contração da SPEC-009 vai na mesma migração da fase C ou depois dela, nunca antes. Recomendação: uma única migração de contração no PR de fechamento da SPEC-009, cobrindo as duas specs.
@@ -521,7 +524,7 @@ Casos-limite: prova no próprio dia (`isExamOver` falso) e no dia anterior; `ver
 **Riscos**
 - **Trabalho de pesquisa** (R-11): lotes com critério de pronto; o produto funciona com catálogo parcial.
 - **Catálogo envelhece** (R-8): `verified_at`, `catalog:check`, radar mensal no runbook.
-- **Os 14 editais atuais já tiveram prova:** com a regra "prova realizada sai da prioridade" (ADR-015 § 5), o perfil do dono mapeado para esses cargos não geraria prioridade nenhuma. Por isso a P-1 (aceita) traz a "próxima edição" de cada tribunal, com o programa do edital anterior declarado. Sem ela, o script do dono e o onboarding de qualquer usuário só teriam alvos com edital em andamento.
+- **Os editais atuais já tiveram prova, menos o do TRT-4** (prova em 31/01/2027, inscrições encerradas em 25/11/2026; visto em 2026-12-28 ao montar o lote 0): com a regra "prova realizada sai da prioridade" (ADR-015 § 5), o perfil do dono mapeado para esses cargos não geraria prioridade nenhuma. Por isso a P-1 (aceita) traz a "próxima edição" de cada tribunal, com o programa do edital anterior declarado. Sem ela, o script do dono e o onboarding de qualquer usuário só teriam alvos com edital em andamento.
 - **Recorte dos leitores antigos por `incidences`:** é transitório e sai na SPEC-009; se a SPEC-009 atrasar, os lotes 1 a 4 ficam invisíveis no mapa (só no catálogo), o que é o comportamento desejado.
 - **Data da prova em dois lugares até a SPEC-009:** a reta final da revisão (SPEC-019) lê `settings.target_exam_date`, ligada ao concurso-alvo antigo; `user_targets.estimated_exam_date` nasce aqui sem consumidor. A SPEC-009, escrita antes da SPEC-019, não prevê a troca nem a saída dessa coluna na contração: precisa ser revista antes de aprovada.
 - **Pesos antigos ainda versionados** até a contração (arquivo transitório): os valores já são públicos; nenhum valor novo entra.
@@ -559,3 +562,4 @@ Casos-limite: prova no próprio dia (`isExamOver` falso) e no dia anterior; `ver
 | 2026-12-28 | Incluída a chave estável de subtópico (`subtopics.key`, CA-28), que a resposta do dono à P-M9 da SPEC-012 já atribuía a esta spec e o texto não trazia. |
 | 2026-12-28 | Ajustes da implementação do banco em § 5.3: link do edital exige situação preenchida (com `status` nulo o `check` deixava passar), `truncate` revogado em `user_targets`, comentário em todas as tabelas; em § 5.6, o backup roda com a `main` em checkout. |
 | 2026-12-28 | Recorte do CA-14 estendido ao `questions:load` (`load-target.ts`), apontado pela revisão de código: um concurso com ano e sem `court` interromperia a carga. |
+| 2026-12-28 | Lote 0 montado. O TRT-4 2026 ainda não teve prova (31/01/2027), ao contrário do que a P-1 supunha: a próxima edição dele deixa de ser necessária agora (a confirmar com o dono no PR de dado da P-1). O arquivo transitório vira `legacy/exams.json`, com o nome antigo do tribunal além do peso. Nenhum cargo de técnico entrou: exige ler o programa de cada edital. |
