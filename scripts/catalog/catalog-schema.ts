@@ -1,6 +1,7 @@
 // Shape of the catalog and taxonomy JSON: one source of truth for the validation, the seed and the tests (SPEC-008).
 import { z } from 'zod';
 import {
+  BRAZILIAN_STATES,
   COURT_SPHERES,
   EXAM_SHIFTS,
   EXAM_STATUSES,
@@ -12,12 +13,7 @@ import {
 
 const id = z.string().regex(/^[a-z0-9_]{1,64}$/, 'deve ter só letras minúsculas, números e _');
 const isoDate = z.iso.date('deve ser uma data AAAA-MM-DD válida');
-const uf = z.enum(
-  // prettier-ignore
-  ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ',
-    'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'],
-  { error: 'deve ser uma UF' },
-);
+const uf = z.enum(BRAZILIAN_STATES, { error: 'deve ser uma UF' });
 const year = z.number().int().min(2000).max(2100);
 /** Upper limits follow the column types, so the database never refuses or rounds what passed here. */
 const SMALLINT_MAX = 32_767;

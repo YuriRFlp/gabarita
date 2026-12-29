@@ -96,7 +96,7 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 | CA-17 | Dado os filtros "Ramo", "UF", "Nível" e "Situação", quando escolho e aplico (com e sem JavaScript; estado na URL, como no mapa da SPEC-004), então a lista segue o CA-4; sem resultado, aparece o estado vazio "Nenhum tribunal com esses filtros." com "Limpar filtros". | E2E (jornada 14) + componente |
 | CA-18 | Dado `/catalog/trt3`, então o `h1` é o nome do tribunal, com esfera, ramo, região, sede e UFs; os concursos aparecem do mais novo para o mais antigo, cada um com ano (ou "Ano a definir"), banca (ou "Banca a definir"), situação, "Edital" (link externo, `rel="noopener noreferrer"`, ícone e texto "abre em nova aba") quando houver, "Fonte" e "Conferido em dd/mm/aaaa"; e a tabela de cargos com título do edital, nível, especialidade, remuneração ("R$ 13.994,78 (edital de 2022)" ou "—"), data e turno da prova (ou "A definir") e o programa ("Edital próprio: 21 assuntos cobrados", "Programa do edital de 2022" ou "Programa não lido"). `/catalog/inexistente` responde 404 em português. | E2E (jornada 14) + componente |
 | CA-19 | Dado falha ao carregar, então `/catalog` e o detalhe mostram "Não foi possível carregar o catálogo. Tente de novo em instantes." com "Tentar de novo", sem detalhe técnico; dado o banco sem tribunais (seed não carregado), o estado vazio "O catálogo ainda não foi carregado." | componente |
-| CA-20 | Dado `/catalog` e o detalhe nos temas claro e escuro, em 360 px e só com teclado, então o axe não acha violação séria nem crítica, não há rolagem horizontal (a tabela de cargos vira lista de definição em telas estreitas), alvos têm 44 × 44 px, filtros e links são alcançáveis em ordem lógica com foco visível, e as etiquetas de situação têm ícone e texto. | E2E (jornada 14) |
+| CA-20 | Dado `/catalog` e o detalhe nos temas claro e escuro, em 360 px e só com teclado, então o axe não acha violação séria nem crítica, não há rolagem horizontal (a tabela de cargos vira lista de rótulo e valor em telas estreitas), alvos têm 44 × 44 px, filtros e links são alcançáveis em ordem lógica com foco visível, e as etiquetas de situação têm ícone e texto. | E2E (jornada 14) |
 | CA-21 | Dado o catálogo com pelo menos um cargo de técnico, então o painel de marca do login (a partir de 1024 px) mostra "Técnico e Analista Judiciário · Tecnologia da Informação"; o CA-42 da SPEC-005 passa com o texto novo. | componente + E2E (jornada 1) |
 
 ### 4.6 Scripts e lotes
@@ -124,9 +124,9 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 | domain | `src/modules/catalog/domain/catalog-filters.ts` (+ teste) | Criar | `filterCatalog`, `sortCourts` (CA-4) |
 | domain | `src/modules/catalog/domain/stale-exams.ts` (+ teste) | Criar | `staleExams` (CA-3), usado pelo `catalog:check` |
 | domain | `src/modules/catalog/domain/index.ts` | Criar | API pura (usada pelos domínios de `targets` e `topics` na SPEC-009) |
-| data | `src/modules/catalog/data/catalog-repository.ts` (+ `.int.test.ts`) | Criar | `readCatalog` (tribunais, concursos, cargos e resumo do programa, com `count: 'exact'`), `readCourtDetail` |
+| data | `src/modules/catalog/data/catalog-repository.ts` (+ `.int.test.ts`) | Criar | `readCatalog` (tribunais, concursos e cargos, com `count: 'exact'`), `readCourtDetail` (mais o resumo do programa de cada cargo) |
 | actions | `src/modules/catalog/actions/get-catalog.ts`, `catalog-query-schema.ts` (+ testes) | Criar | Leitores de servidor sem `'use server'`; Zod dos filtros (CA-4, CA-17) |
-| components | `src/modules/catalog/components/CatalogView.tsx`, `CatalogFilters.tsx`, `CourtDetailView.tsx`, `ExamStatusTag.tsx` (+ testes) | Criar | CA-15 a CA-20 |
+| components | `src/modules/catalog/components/CatalogView.tsx`, `CatalogFilters.tsx`, `CourtDetailView.tsx`, `ExamStatusTag.tsx`, `format.ts`, `load-outcome.ts` (+ testes) | Criar | CA-15 a CA-20 |
 | módulo | `src/modules/catalog/index.ts` | Criar | `getCatalog`, `getCourtDetail`, `parseCatalogQuery`, componentes |
 | data | `src/modules/topics/data/exam-catalog.ts`, `topics-repository.ts` (+ testes) | Alterar | Só concursos com linhas em `incidences` (CA-14) |
 | data | `src/modules/settings/data/settings-repository.ts` (+ teste) | Alterar | `readActiveExamOptions` com o mesmo recorte (CA-14) |
@@ -150,7 +150,7 @@ Exemplo usado em vários critérios: **TRT-3**, concurso `trt3` (2022, Fumarc, `
 | testes | `supabase/tests/rls.test.sql`, `schema_constraints.test.sql` | Alterar | Listas de tabelas; enums novos; formato do seed |
 | testes | `tests/factories/seed-topic-map.ts`, `src/modules/topics/domain/priority-seed.test.ts`, `enums-sync.test.ts` | Alterar | Ler o JSON novo (e o arquivo transitório de pesos) sem mudar os números esperados |
 | testes | `tests/e2e/journey-14-catalog.spec.ts`, `tests/e2e/pages/CatalogPage.ts` | Criar | Jornada 14 (a 12 é do tutor de erros, e a 13 está reservada ao onboarding, SPEC-009) |
-| design | `design/components.css`, doc 05 | Alterar | `gb-catalog-list`, `gb-court-card`, `gb-position-table` (com variante em lista de definição para telas estreitas), etiquetas de situação, antes do código |
+| design | `design/components.css`, doc 05 | Alterar | `gb-catalog`, `gb-court-card`, `gb-position-table` (com variante empilhada para telas estreitas), etiquetas de situação, antes do código |
 | banco (fase C) | `supabase/migrations/<timestamp>_contract_legacy_exams.sql` | Criar (PR separado) | CA-27 |
 | docs | ver § 3 | Alterar | |
 
@@ -184,8 +184,8 @@ export type ExamPosition = {
   id: string; examId: string; position: Position; noticeTitle: string;
   initialSalary: { amount: number; year: number } | null;
   examDate: string | null; examShift: ExamShift | null;
-  program: ProgramBasis;
 };
+export type ExamPositionWithProgram = ExamPosition & { program: ProgramBasis };
 export type ProgramBasis =
   | { kind: 'own_notice'; covered: number; partial: number }     // topics with incidence 1 and 0.5
   | { kind: 'previous_notice'; fromExamPositionId: string; fromYear: number | null; covered: number; partial: number }
@@ -198,8 +198,9 @@ export function isNoticePublished(status: ExamStatus): boolean;          // >= n
 export function isExamOver(position: Pick<ExamPosition, 'examDate'>, exam: Pick<CatalogExam, 'status'>, today: string): boolean;
 
 // src/modules/catalog/domain/catalog-filters.ts
-export type CatalogFilters = { branch?: JusticeBranch; state?: string; level?: PositionLevel; status?: ExamStatus };
+export type CatalogFilters = { branch?: JusticeBranch; state?: BrazilianState; level?: PositionLevel; status?: ExamStatus };
 export type CatalogCourtEntry = { court: Court; exams: ReadonlyArray<CatalogExam>; positions: ReadonlyArray<ExamPosition> };
+export type CourtDetail = Omit<CatalogCourtEntry, 'positions'> & { positions: ReadonlyArray<ExamPositionWithProgram> };   // only the detail reads the matrices
 export function filterCatalog(entries: ReadonlyArray<CatalogCourtEntry>, filters: CatalogFilters): CatalogCourtEntry[];
 
 // src/modules/catalog/domain/stale-exams.ts
@@ -209,15 +210,15 @@ export function staleExams(exams: ReadonlyArray<Pick<CatalogExam, 'id' | 'verifi
 // src/modules/catalog/actions/catalog-query-schema.ts
 export const catalogQuerySchema = z.object({
   branch: z.enum(JUSTICE_BRANCHES).optional().catch(undefined),
-  state: z.string().regex(/^[A-Z]{2}$/).optional().catch(undefined),
+  state: z.enum(BRAZILIAN_STATES).optional().catch(undefined),   // the 27 UFs, shared with the JSON schema
   level: z.enum(POSITION_LEVELS).optional().catch(undefined),
   status: z.enum(EXAM_STATUSES).optional().catch(undefined),
 });
 
 // src/modules/catalog/actions/get-catalog.ts (server only, no 'use server')
-export function getCatalog(client: DbClient, filters: CatalogFilters): Promise<LoadResult<CatalogView>>;
-export function getCourtDetail(client: DbClient, courtId: string): Promise<LoadResult<CatalogCourtEntry | null>>; // null → 404
-export type CatalogView = { entries: ReadonlyArray<CatalogCourtEntry>; totals: { courts: number; exams: number; positions: number } };
+export function getCatalog(client: DbClient, filters: CatalogFilters): Promise<LoadResult<CatalogListing>>;
+export function getCourtDetail(client: DbClient, courtId: string): Promise<LoadResult<CourtDetail | null>>; // null → 404
+export type CatalogListing = { entries: ReadonlyArray<CatalogCourtEntry>; totals: { courts: number; exams: number; positions: number } };
 ```
 
 ```ts
@@ -475,8 +476,10 @@ comment on table user_targets is
 - **Cabeçalho (ADR-013):** `h1` e resumo à direita (`gb-page-header__meta`).
 - **Filtros:** `SelectField` em `<form method="get">` (funciona sem JavaScript), botão "Filtrar", link "Limpar filtros", como em `TopicMapFilters`.
 - **Lista:** `h2` por ramo; cada tribunal é um `<article>` (`gb-court-card`) com o nome como link para o detalhe; etiqueta de situação `ExamStatusTag` (ícone Lucide + texto: `CalendarClock` previsto/autorizado/banca definida, `FileText` edital publicado, `CircleCheck` prova realizada/resultado), nunca só cor.
-- **Detalhe:** cabeçalho com `h1` e etiquetas de esfera e ramo à direita; concursos como seções `h2` ("Concurso de 2022"); tabela de cargos (`gb-position-table`) com `caption`, e em telas estreitas cada cargo vira uma lista de definição; links externos com ícone `ExternalLink` e texto oculto "(abre em nova aba)".
+- **Detalhe:** cabeçalho com `h1` e etiquetas de esfera e ramo à direita; concursos como seções `h2` ("Concurso de 2022"); tabela de cargos (`gb-position-table`) com `caption`, e em telas estreitas cada cargo vira uma lista de rótulo e valor; links externos com ícone `ExternalLink` e texto oculto "(abre em nova aba)".
 - **Estados:** carregando — sem estado (página completa, como a SPEC-004); vazio — `EmptyState` (CA-17, CA-19); erro — `Notice kind="error"` com "Tentar de novo" (CA-19); 404 do detalhe com a página `not-found` existente.
+- **Tabela no celular:** a mesma tabela, com o nome da coluna em `data-label` e papéis ARIA explícitos (padrão de `gb-topic-list`), em vez de duplicar o conteúdo num `<dl>`.
+- **Contagens:** o cartão do tribunal conta os cargos do concurso mais recente; concurso sem ano vem antes dos com ano; concurso unificado conta uma vez no total.
 - **360 px:** filtros em coluna, largura total; cartões em uma coluna; sem rolagem horizontal (CA-20).
 
 ### 5.5 Lote 0 e lotes de pesquisa
@@ -563,3 +566,4 @@ Casos-limite: prova no próprio dia (`isExamOver` falso) e no dia anterior; `ver
 | 2026-12-28 | Ajustes da implementação do banco em § 5.3: link do edital exige situação preenchida (com `status` nulo o `check` deixava passar), `truncate` revogado em `user_targets`, comentário em todas as tabelas; em § 5.6, o backup roda com a `main` em checkout. |
 | 2026-12-28 | Recorte do CA-14 estendido ao `questions:load` (`load-target.ts`), apontado pela revisão de código: um concurso com ano e sem `court` interromperia a carga. |
 | 2026-12-28 | Lote 0 montado. O TRT-4 2026 ainda não teve prova (31/01/2027), ao contrário do que a P-1 supunha: a próxima edição dele deixa de ser necessária agora (a confirmar com o dono no PR de dado da P-1). O arquivo transitório vira `legacy/exams.json`, com o nome antigo do tribunal além do peso. Nenhum cargo de técnico entrou: exige ler o programa de cada edital. |
+| 2026-12-28 | Página do catálogo: tipo `CatalogView` vira `CatalogListing` (o nome é do componente); UF validada pela lista das 27; tabela de cargos empilhada por CSS no celular; contagens e ordem dos concursos sem ano definidas em § 5.4; só o detalhe lê as matrizes de incidência; o tribunal sem edital do CA-16 é criado pela própria jornada 14, porque o lote 0 não tem nenhum. |

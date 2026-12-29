@@ -923,3 +923,51 @@ pre.gb-rich__block { padding: var(--space-3); border: 1px solid var(--border); b
 .gb-tutor-verdict svg { width: 18px; height: 18px; flex: none; }
 .gb-tutor-verdict--correct svg { color: var(--correct); }
 .gb-tutor-verdict--wrong svg { color: var(--error); }
+
+/* Catalog (/catalog): filters, courts grouped by branch, and the exams of a court */
+.gb-catalog { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+.gb-catalog-filters { display: grid; gap: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border); }
+@media (min-width: 480px) { .gb-catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .gb-catalog-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.gb-catalog-filters .gb-form__actions { grid-column: 1 / -1; }
+.gb-catalog__count { margin: 0; font: 400 15px/22px var(--font-text); color: var(--graphite-soft); font-variant-numeric: tabular-nums; }
+.gb-catalog__branch { min-width: 0; }
+.gb-catalog__branch-title { margin: 0; padding-bottom: var(--space-2); border-bottom: 1px solid var(--rule); font: 800 20px/26px var(--font-display); letter-spacing: -0.01em; }
+.gb-court-card { display: grid; gap: var(--space-1); min-width: 0; padding-block: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+.gb-court-card__name { margin: 0; font: 400 17px/27px var(--font-text); }
+.gb-court-card__name a { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); width: fit-content; min-height: 44px; overflow-wrap: anywhere; }
+.gb-court-card__name strong { white-space: nowrap; }
+.gb-court-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin: 0; font: 400 15px/22px var(--font-text); color: var(--graphite-soft); }
+.gb-court-facts { display: grid; gap: var(--space-3) var(--space-6); margin: 0; }
+@media (min-width: 480px) { .gb-court-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .gb-court-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.gb-court-facts dt { font: 700 13px/18px var(--font-text); color: var(--graphite-soft); }
+.gb-court-facts dd { margin: 0; font: 400 17px/27px var(--font-text); overflow-wrap: anywhere; }
+.gb-catalog-exam { display: grid; gap: var(--space-3); min-width: 0; padding-top: var(--space-4); border-top: 1px solid var(--rule); }
+.gb-catalog-exam__header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.gb-catalog-exam__title { margin: 0; font: 800 20px/26px var(--font-display); letter-spacing: -0.01em; }
+.gb-catalog-exam__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); margin: 0; font: 400 15px/22px var(--font-text); color: var(--graphite-soft); }
+.gb-external-link { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px; }
+.gb-external-link svg { width: 18px; height: 18px; flex: none; }
+.gb-position-table { width: 100%; border-collapse: collapse; font: 400 15px/22px var(--font-text); color: var(--graphite); }
+.gb-position-table thead th {
+  padding: var(--space-2); border-bottom: 1px solid var(--rule); text-align: left; vertical-align: bottom;
+  font: 700 13px/18px var(--font-text); color: var(--graphite-soft);
+}
+.gb-position-table tbody th, .gb-position-table td { padding: var(--space-2); border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+/* break-word, not anywhere: columns keep the width of their longest word, so short values never split */
+.gb-position-table tbody th, .gb-position-table td { overflow-wrap: break-word; }
+.gb-position-table tbody th { min-width: 20ch; font-weight: 700; }
+.gb-position-table td { font-variant-numeric: tabular-nums; }
+/* Below 768 px each position becomes a label and value list: the same cells, named by data-label */
+@media (max-width: 767.98px) {
+  .gb-position-table, .gb-position-table tbody, .gb-position-table tr { display: block; }
+  .gb-position-table thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .gb-position-table tr { padding: var(--space-2) 0 var(--space-3); border-bottom: 1px solid var(--border); }
+  .gb-position-table tbody th { display: block; padding: 0 0 var(--space-1); border-bottom: none; }
+  .gb-position-table td { display: grid; grid-template-columns: 14ch minmax(0, 1fr); gap: var(--space-2); padding: var(--space-1) 0; border-bottom: none; }
+  .gb-position-table td::before { content: attr(data-label); font-weight: 700; color: var(--graphite-soft); }
+}

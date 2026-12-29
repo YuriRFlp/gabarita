@@ -40,11 +40,28 @@ describe('AppShell', () => {
   it('gives every item an icon and no number', () => {
     pathname.mockReturnValue('/');
     renderShell();
-    for (const name of ['Início', 'Mapa do edital', 'Questões', 'Revisão', 'Configurações']) {
+    for (const name of [
+      'Início',
+      'Mapa do edital',
+      'Catálogo',
+      'Questões',
+      'Revisão',
+      'Configurações',
+    ]) {
       const link = screen.getByRole('link', { name });
       expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
       expect(link).not.toHaveTextContent(/\d/);
     }
+  });
+
+  it('links to Catálogo right after the map and marks it current on a court page (SPEC-008 CA-15)', () => {
+    pathname.mockReturnValue('/catalog/trt3');
+    renderShell();
+    const names = screen.getAllByRole('link').map((link) => link.textContent);
+    expect(names.indexOf('Catálogo')).toBe(names.indexOf('Mapa do edital') + 1);
+    const link = screen.getByRole('link', { name: 'Catálogo' });
+    expect(link).toHaveAttribute('href', '/catalog');
+    expect(link).toHaveAttribute('aria-current', 'page');
   });
 
   it('links to Revisão between Questões and Configurações and marks it current', () => {
