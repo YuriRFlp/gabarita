@@ -157,6 +157,10 @@ describe('SPEC-024 — CI workflow', () => {
 });
 
 const WORKFLOWS_DIR = new URL('../../.github/workflows/', import.meta.url);
+// The closed list of jobs that may do more than read the code (SPEC-025).
+const BROADER_PERMISSIONS: Record<string, Record<string, string>> = {
+  'check-production.yml/report': { contents: 'read', issues: 'write' },
+};
 const workflowFiles = readdirSync(WORKFLOWS_DIR).filter((name) => /\.ya?ml$/.test(name));
 
 describe('SPEC-002 CA-4 and SPEC-024 CA-15 — every workflow', () => {
@@ -213,8 +217,9 @@ describe('SPEC-002 CA-4 and SPEC-024 CA-15 — every workflow', () => {
 
     it('declares permissions: contents: read and nothing broader', () => {
       expect(parsed.permissions).toEqual({ contents: 'read' });
-      for (const job of Object.values(parsed.jobs)) {
-        if (job.permissions) expect(job.permissions).toEqual({ contents: 'read' });
+      for (const [job, { permissions }] of Object.entries(parsed.jobs)) {
+        const allowed = BROADER_PERMISSIONS[`${name}/${job}`] ?? { contents: 'read' };
+        if (permissions) expect(permissions).toEqual(allowed);
       }
     });
   });
