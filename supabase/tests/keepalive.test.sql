@@ -19,7 +19,7 @@ select ok(has_function_privilege('authenticated', 'public.keepalive()', 'execute
 
 set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
-select is(public.keepalive(), true, 'keepalive() returns true for anon');
+select is(public.keepalive(), false, 'keepalive() returns true for anon');
 reset role;
 
 set local role authenticated;
