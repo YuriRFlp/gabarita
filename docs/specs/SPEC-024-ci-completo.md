@@ -134,7 +134,7 @@ jobs:
       # checkout, setup-node, npm ci
       - run: npm run db:start:ci
       - run: npm run env:local
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
       - run: npx playwright test --project=${{ matrix.project }}
         timeout-minutes: 15 # shorter than the job, so a stuck run still uploads the trace
       - if: failure()
@@ -317,3 +317,4 @@ Se ainda assim travar o trabalho, reverte-se o PR do workflow. O ruleset continu
 | 2026-12-30 | CA-19 cumprido: cinco execuções completas seguidas verdes no commit `be5391f` (run 52787701785, tentativas 1 a 5). Tempos registrados em § 5.1, alvo de 10 minutos confirmado e limites dos jobs ajustados. CA-12 conferido: uma execução por commit. CA-13 em parte: o push seguinte cancelou a execução anterior (run 52781540474); a parte da `main` só se confere depois do merge. |
 | 2026-12-30 | A execução seguinte (run 52796022285, commit `4e8821e`) falhou na jornada 11, no desktop: defeito do app na leitura da casca offline (CA-14 da SPEC-021), corrigido neste PR. As cinco execuções do CA-19 são refeitas no código final. |
 | 2026-12-30 | Rodada do CA-19 no commit `3cad75c` (run 52819250816): quatro execuções verdes e a quinta falhou na integração, porque o PostgREST ficou com um esquema lido no meio das migrações depois de `verify-backup.int.test.ts` recriar o banco. A espera por duas respostas não detectava isso; agora o teste compara todas as colunas do banco com as que a API conhece. Limite: uma migração que termine só com função ou chave estrangeira nova não é detectada. |
+| 2026-12-30 | Rodada do CA-19 no commit `55748eb` (run 52826801933): duas execuções verdes e a terceira cancelada pelo limite do job, porque o `apt` do `playwright install --with-deps` levou 16 minutos num espelho lento. O passo só acrescentava fontes asiáticas e cirílicas e uma atualização da Pango; as bibliotecas já vêm no runner. Retirado o `--with-deps`. |

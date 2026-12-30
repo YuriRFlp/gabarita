@@ -117,7 +117,7 @@ describe('SPEC-024 — CI workflow', () => {
       'npm ci',
       'npm run db:start:ci',
       'npm run env:local',
-      'npx playwright install --with-deps chromium',
+      'npx playwright install chromium',
       'npx playwright test --project=${{ matrix.project }}',
     ]);
   });
