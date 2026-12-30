@@ -292,7 +292,8 @@ export function watchOfflineClearing(): () => boolean; // cleared in this tab or
 
 **`public/sw.js`** (poucas dezenas de linhas, sem regra de negócio):
 - `fetch`, só `GET` da mesma origem: navegação (`request.mode === 'navigate'`) vai à rede; se a rede falhar, responde `Response.redirect('/review/offline')` (com `?from=other` fora de `/review`) e, para a própria `/review/offline`, o documento guardado. `/_next/static/*`: devolve do cache se estiver lá, senão rede, sem guardar. Todo o resto passa direto.
-- Mensagem `refresh-offline-shell` (da página): busca `/review/offline` com os cookies; só aceita resposta `ok`, não redirecionada e HTML; extrai do HTML as URLs de `/_next/static/`; baixa tudo num cache novo `gabarita-offline-<carimbo>` e só então apaga os anteriores.
+- Mensagem `refresh-offline-shell` (da página): busca `/review/offline` com os cookies; só aceita resposta `ok`, não redirecionada e HTML; extrai do HTML as URLs de `/_next/static/`; baixa tudo num cache novo `gabarita-offline-<carimbo>`, com a casca gravada por último, e só então apaga os anteriores. Um cache com a casca está completo: enquanto o novo não termina, vale o anterior.
+- Mensagem `clear-offline-shell` (de `clearOfflineData`, no "Sair"): cancela a renovação da casca em andamento, apaga os caches `gabarita-offline-*` e responde `cleared` pela porta recebida. A página espera até 1 s pela resposta e apaga os caches `gabarita-*` de qualquer forma.
 - **Cabeçalhos** (`next.config.ts`, fonte `/sw.js`): `Content-Type: application/javascript; charset=utf-8`, `Cache-Control: no-cache`, `Content-Security-Policy: default-src 'self'; script-src 'self'`, além dos `SECURITY_HEADERS` de `/:path*`. `/manifest.webmanifest` sai com o tipo do Next e os cabeçalhos globais. As rotas `/api/review/*` definem `Cache-Control: no-store` na resposta.
 
 ### 5.5 Encaixe do teto pela data da prova (SPEC-019, depois)
@@ -386,6 +387,8 @@ A SPEC-023 § 5.2 fixou o encaixe: a SPEC-019 acrescenta o teto a `FsrsSettings`
 | 2026-12-17 | Emenda 2 implementada; na revisão, decisão de responder 503 (não 401) em `/api/*` quando o Supabase Auth está fora (§ 11.3 item 4, § 11.6, § 11.5): `isAuthUnavailable` em `refreshSession`, decisão `unavailable` em `decideAccess`. `signOut` mantido na rota e na Server Action (duplicação aceita). |
 | 2026-12-17 | CA-37 ajustado à biblioteca: `signOut` com erro responde 503, mas os cookies locais são removidos mesmo assim; nada do aparelho é apagado. Opção "aceitar", confirmada na revisão de código; falta só o dono ratificar. |
 | 2026-12-17 | Emenda 2 revisada e aprovada com ressalvas pelo `revisor-codigo` (ressalvas aplicadas); status `concluida`. |
+| 2026-12-30 | Correção do CA-16, achada pelo CI da SPEC-024: "Sair" durante a renovação da casca deixava o cache ser gravado de novo depois da limpeza (só a casca e arquivos estáticos, sem dado pessoal). O service worker ganha a mensagem `clear-offline-shell` (§ 5.4). |
+| 2026-12-30 | Correção do CA-14, também achada pelo CI: se a rede caía durante a renovação da casca, o service worker lia o cache novo, ainda incompleto, e `/review` não abria. A casca passa a ser gravada por último e a leitura não abre (nem recria) caches (§ 5.4). |
 
 ## 10. Emenda 1 — "Sair" com revisões não enviadas (2026-12-16)
 

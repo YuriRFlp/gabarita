@@ -45,6 +45,71 @@ describe('clearOfflineData', () => {
   });
 });
 
+describe('clearOfflineData with a service worker (SPEC-021 CA-16)', () => {
+  function fakeWorkers(postMessage: (message: unknown, ports: MessagePort[]) => void) {
+    return {
+      getRegistration: async () => ({ active: { postMessage } }),
+    } as unknown as ServiceWorkerContainer;
+  }
+
+  it('deletes the caches only after the worker says its refresh stopped', async () => {
+    const names: string[] = [];
+    const { storage, deleted } = fakeCaches(names);
+    const sent: unknown[] = [];
+    const workers = fakeWorkers((message, [port]) => {
+      sent.push(message);
+      // Answers later, with what the refresh had stored by the time it stopped.
+      setTimeout(() => {
+        names.push('gabarita-offline-2');
+        port!.postMessage('cleared');
+      }, 20);
+    });
+
+    await clearOfflineData({ factory: createFakeIdb(), caches: storage, workers });
+
+    expect(sent).toEqual([{ type: 'clear-offline-shell' }]);
+    expect(deleted).toEqual(['gabarita-offline-2']);
+  });
+
+  it.each([
+    ['an older worker does not answer', fakeWorkers(() => undefined)],
+    [
+      'the browser does not find the worker',
+      { getRegistration: () => new Promise(() => {}) } as unknown as ServiceWorkerContainer,
+    ],
+  ])('deletes the caches when %s', async (_case, workers) => {
+    const { storage, deleted } = fakeCaches(['gabarita-offline-1']);
+    vi.useFakeTimers();
+    try {
+      const clearing = clearOfflineData({
+        factory: createFakeIdb(),
+        caches: storage,
+        workers,
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+      await clearing;
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(deleted).toEqual(['gabarita-offline-1']);
+  });
+
+  it('deletes the caches when the worker cannot be reached', async () => {
+    const report = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { storage, deleted } = fakeCaches(['gabarita-offline-1']);
+    const workers = {
+      getRegistration: () => Promise.reject(new Error('refused')),
+    } as unknown as ServiceWorkerContainer;
+
+    await clearOfflineData({ factory: createFakeIdb(), caches: storage, workers });
+
+    expect(deleted).toEqual(['gabarita-offline-1']);
+    expect(report).toHaveBeenCalledOnce();
+    report.mockRestore();
+  });
+});
+
 describe('watchOfflineClearing', () => {
   afterEach(() => {
     vi.unstubAllGlobals();

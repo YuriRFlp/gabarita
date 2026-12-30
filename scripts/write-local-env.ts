@@ -32,7 +32,9 @@ export function writeLocalEnv(deps: {
     local = deps.readLocal();
   } catch {
     // The error of the CLI may carry the status output, which has the keys.
-    deps.log('Não foi possível ler o Supabase local. Rode `npm run db:start` e tente de novo.');
+    deps.log(
+      'Não foi possível ler o Supabase local. Se estiver desligado, rode `npm run db:start`; se estiver ligado, confira a saída de `npx supabase status`.',
+    );
     return 'refused';
   }
 

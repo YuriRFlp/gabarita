@@ -3,32 +3,40 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
-const stepSchema = z.object({
+// Strict on purpose: an unknown key (matrix.exclude, shell, defaults, continue-on-error) could let
+// verify pass without a suite, so it has to be added here first.
+const stepSchema = z.strictObject({
   if: z.string().optional(),
   uses: z.string().optional(),
   run: z.string().optional(),
+  'timeout-minutes': z.number().optional(),
   env: z.record(z.string(), z.string()).optional(),
   with: z.record(z.string(), z.unknown()).optional(),
 });
 
-const jobSchema = z.object({
+const jobSchema = z.strictObject({
+  'runs-on': z.literal('ubuntu-latest'),
   if: z.string().optional(),
   needs: z.array(z.string()).optional(),
   env: z.record(z.string(), z.string()).optional(),
   'timeout-minutes': z.number(),
   strategy: z
-    .object({ 'fail-fast': z.boolean(), matrix: z.object({ project: z.array(z.string()) }) })
+    .strictObject({
+      'fail-fast': z.boolean(),
+      matrix: z.strictObject({ project: z.array(z.string()) }),
+    })
     .optional(),
   steps: z.array(stepSchema),
 });
 
-// Strict on purpose: a new trigger or job has to be added here too.
-const workflowSchema = z.object({
+const workflowSchema = z.strictObject({
+  name: z.literal('CI'),
+  permissions: z.record(z.string(), z.string()),
   on: z.strictObject({
     push: z.strictObject({ branches: z.array(z.string()) }),
     pull_request: z.null(),
   }),
-  concurrency: z.object({ group: z.string(), 'cancel-in-progress': z.string() }),
+  concurrency: z.strictObject({ group: z.string(), 'cancel-in-progress': z.string() }),
   jobs: z.strictObject({
     static: jobSchema,
     database: jobSchema,
@@ -78,10 +86,6 @@ describe('SPEC-024 — CI workflow', () => {
     expect(conditional.filter((step) => step.run !== undefined)).toEqual([]);
   });
 
-  it('has no continue-on-error', () => {
-    expect(text).not.toContain('continue-on-error');
-  });
-
   it('runs the static checks in the agreed order', () => {
     expect(commands(staticJob)).toEqual([
       'npm ci',
@@ -113,9 +117,14 @@ describe('SPEC-024 — CI workflow', () => {
       'npm ci',
       'npm run db:start:ci',
       'npm run env:local',
-      'npx playwright install --with-deps chromium',
+      'npx playwright install chromium',
       'npx playwright test --project=${{ matrix.project }}',
     ]);
+  });
+
+  it('ends a stuck Playwright before the job, so the trace is still uploaded', () => {
+    const run = e2e.steps.find((step) => step.run?.startsWith('npx playwright test'));
+    expect(run?.['timeout-minutes']).toBeLessThan(e2e['timeout-minutes']);
   });
 
   it('CA-16 — keeps the Playwright traces for 7 days, only after a failure', () => {

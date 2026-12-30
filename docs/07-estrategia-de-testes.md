@@ -88,6 +88,8 @@ Arquivos de teste introduzidos pela SPEC-007 (estrutura multiusuário):
 - Rota `/api/keepalive`: `src/app/api/keepalive/route.test.ts` (unitário: sem cabeçalho, segredo errado e `CRON_SECRET` indefinido dão 401; segredo certo chama a função e responde 200 ou 503) e `src/app/api/keepalive/route.int.test.ts` (integração contra o Supabase local no `npm run test:int`). `decide-access.test.ts` cobre a rota aberta.
 - `src/modules/topics/**/*.int.test.ts`: integração do repositório e de `getTopicMap` contra o Supabase local (`npm run test:int`).
 
+### O que o CI roda
+
 O CI (`.github/workflows/ci.yml`, SPEC-024, ADR-029) roda em todo pull request e em todo commit da `main`:
 
 | Job | O que roda |
@@ -97,7 +99,7 @@ O CI (`.github/workflows/ci.yml`, SPEC-024, ADR-029) roda em todo pull request e
 | `e2e` | Playwright, um runner para `desktop` e outro para `mobile` |
 | `verify` | Só passa se todos os outros passarem; é o único check exigido para o merge |
 
-Cada job de banco cria o próprio Supabase local (`npm run db:start:ci`, só com os serviços que os testes usam) e o `.env.local` (`npm run env:local`). Suíte nova entra como dependência do `verify`. Branch sem pull request não roda o CI; para ter o resultado antes da revisão, abra o PR como rascunho.
+Cada job de banco cria o próprio Supabase local (`npm run db:start:ci`, só com os serviços que os testes usam) e o `.env.local` (`npm run env:local`). O runner usa o fuso UTC. Suíte nova entra como dependência do `verify`. Branch sem pull request não roda o CI; para ter o resultado antes da revisão, abra o PR como rascunho.
 
 **Falha no CI:**
 - **Infraestrutura** (imagem, npm, navegador): repita o job.
