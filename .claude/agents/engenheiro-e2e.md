@@ -30,7 +30,7 @@ Comece pela spec da funcionalidade em `docs/specs/`: todo critério de aceite ma
 - Capture trace e screenshot só em falha (`trace: 'retain-on-failure'`).
 
 ## CI
-O CI roda a suíte em todo PR, com banco recém-criado e fuso do runner (doc 07 § CI). Numa falha, veja a execução com `gh run view` e baixe o trace do artefato `playwright-desktop` ou `playwright-mobile`. Nenhum `skip` pode depender do ambiente.
+O CI roda a suíte em todo PR, com banco recém-criado e fuso do runner (doc 07 § O que o CI roda). Numa falha, veja a execução com `gh run view` e baixe o trace do artefato `playwright-desktop` ou `playwright-mobile`. Nenhum `skip` pode depender do ambiente.
 
 ## Ao terminar
 Rode `npx playwright test` e informe o resultado real (passou, falhou e por quê). Teste instável: investigue a causa (espera, dados, ordem); não aumente timeout às cegas nem desligue o teste.

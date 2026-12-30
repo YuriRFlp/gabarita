@@ -54,8 +54,8 @@ Fazer o merge na `main` depender de todas as suítes de teste, rodadas no GitHub
 | CA-14 | Dado um PR que só altera `docs/`, quando o CI roda, então `verify` é publicado e o PR não fica pendente. Nenhum gatilho usa `paths` nem `paths-ignore`. | teste do workflow · execução (o PR desta spec ou o seguinte) |
 | CA-15 | Dado todos os workflows, quando são lidos, então só têm `contents: read`, não usam `secrets.` nem `pull_request_target`, fixam as actions por SHA, e todo checkout usa `persist-credentials: false`. | teste do workflow |
 | CA-16 | Dado um E2E que falha, quando o job termina, então trace e screenshot ficam num artefato com retenção de 7 dias. Dado um E2E verde, então não há artefato. | teste do workflow · execução |
-| CA-17 | Dado os arquivos `*.int.test.ts`, quando são lidos, então nenhum usa `skip`, `skipIf`, `runIf` ou `todo`. Dado `tests/e2e/`, então nenhum `skip` depende de `process.env`. | unitário (novo em `tests/ci/`) |
-| CA-18 | Dado `playwright.config.ts`, quando é lido, então `retries` é 0, `workers` é 1 e `forbidOnly` vale no CI. | unitário (novo em `tests/ci/`) |
+| CA-17 | Dado os arquivos `*.int.test.ts`, quando são lidos, então nenhum usa `skip`, `skipIf`, `runIf` ou `todo`. Dado `tests/e2e/`, então nenhum arquivo lê `process.env`, fora `support/theme.ts` (acesso ao Supabase local), para nenhum `skip` depender do ambiente. | unitário (novo em `tests/ci/`) |
+| CA-18 | Dado `playwright.config.ts`, quando é lido, então `retries` é 0 (também nos projetos e nos arquivos de teste), `workers` é 1 e `forbidOnly` vale no CI. | unitário (novo em `tests/ci/`) |
 | CA-19 | Dado 5 execuções completas seguidas sem mudança de código, quando comparadas, então todas passam. Os tempos por job são registrados e o alvo de § 5.1 é confirmado ou corrigido. | execução |
 
 Casos-limite do doc 07: cada suíte parte de banco limpo com seed; os testes não dependem da ordem; o usuário de teste é recriado pelo próprio E2E.
@@ -133,6 +133,7 @@ jobs:
       - run: npm run env:local
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test --project=${{ matrix.project }}
+        timeout-minutes: 20 # shorter than the job, so a stuck run still uploads the trace
       - if: failure()
         uses: actions/upload-artifact@<sha>
         with:
@@ -163,7 +164,7 @@ jobs:
 - **Banco limpo:** o `start` já aplica migrações e seed. Por isso o CI chama o Playwright direto, e não `npm run test:e2e`, que faria um segundo reset.
 - **URL e chave:** `npm run env:local` lê `supabase status` e grava `.env.local`, ignorado pelo Git. Esse arquivo é obrigatório para `tests/integration/setup.ts` e alimenta o Playwright e o `next build` do E2E. A chave secreta continua lida a cada execução por `readLocalSupabase`, sem ir para arquivo.
 - **Usuário de teste:** `auth.setup.ts` já o cria pelo `createTestUser`. Não há passo novo.
-- **Log:** `supabase start` imprime as chaves do banco local do runner. Elas só abrem um banco descartável em `127.0.0.1`, então o log público não expõe nada útil.
+- **Log:** `supabase start` imprime as chaves do banco local. São as chaves padrão da CLI, iguais em toda instalação, então o log público não revela nada novo. Pelo mesmo motivo, a porta 54321 da máquina do dono nunca deve ficar exposta na rede: o banco local pode ter dados reais depois de um `backup:verify`.
 - **Cache:** só o do npm, que já existe. Cache de imagens e do navegador fica para o plano de lentidão (§ 5.9).
 
 ### 5.4 O que cada suíte precisa
@@ -305,3 +306,5 @@ Se ainda assim travar o trabalho, reverte-se o PR do workflow. O ruleset continu
 |---|---|
 | 2026-12-30 | Criação |
 | 2026-12-30 | Aprovada pelo dono, com as recomendações de P-1 a P-5; ADR-029 aceito. Início da implementação. No `static`, `test:coverage` substitui `test` (P-3). |
+| 2026-12-30 | Primeira execução (run 52769784636): integração falhou porque `verify-backup.int.test.ts` recria o banco e o PostgREST ficava sem as tabelas; o teste passou a esperar a API. Segunda execução (run 52771612402) toda verde, em cerca de 6 min 30 s (CA-3). |
+| 2026-12-30 | Revisão: aprovada com ressalvas, sem bloqueantes. Corrigidos os testes do workflow (esquema estrito), CA-17 e CA-18 (brechas de `skip` e `retries`), a espera pela API e o prazo do passo do Playwright. |
