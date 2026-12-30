@@ -60,44 +60,36 @@ beforeAll(async () => {
   writeFileSync(join(backupDir, 'manifest.json'), JSON.stringify(manifest));
 }, SLOW);
 
-// Every column and every function of the public schema that the API should expose.
-const SCHEMA_ITEMS = `
+const PUBLIC_COLUMNS = `
   select c.relname || '.' || a.attname
   from pg_attribute a join pg_class c on c.oid = a.attrelid
   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm')
-    and a.attnum > 0 and not a.attisdropped
-  union
-  select 'rpc/' || proname
-  from pg_proc
-  where pronamespace = 'public'::regnamespace and prorettype <> 'trigger'::regtype
-    and has_function_privilege('service_role', oid, 'execute')`;
+    and a.attnum > 0 and not a.attisdropped`;
 
 type ApiDescription = {
   definitions?: Record<string, { properties?: Record<string, unknown> }>;
-  paths?: Record<string, unknown>;
 };
 
-/** What PostgREST has in its schema cache, from the description it publishes. */
-async function readApiItems(): Promise<Set<string>> {
+/** The columns in PostgREST's schema cache, from the description it publishes. */
+async function readApiColumns(): Promise<Set<string>> {
   const key = inject('localSecretKey');
   const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/`, {
     headers: { apikey: key, Authorization: `Bearer ${key}` },
   });
   if (!response.ok) throw new Error(`REST is not ready: HTTP status ${response.status}`);
   const api = (await response.json()) as ApiDescription;
-  const columns = Object.entries(api.definitions ?? {}).flatMap(([table, { properties }]) =>
-    Object.keys(properties ?? {}).map((column) => `${table}.${column}`),
+  return new Set(
+    Object.entries(api.definitions ?? {}).flatMap(([table, { properties }]) =>
+      Object.keys(properties ?? {}).map((column) => `${table}.${column}`),
+    ),
   );
-  const functions = Object.keys(api.paths ?? {})
-    .filter((path) => path.startsWith('/rpc/'))
-    .map((path) => path.slice(1));
-  return new Set([...columns, ...functions]);
 }
 
 /**
  * The restore recreates the database under PostgREST and Auth, and PostgREST may keep a schema read
  * halfway through the migrations: some tables answer while others are missing. So the next test
- * files only start when the API knows everything the database has.
+ * files only start when the API knows every column. Functions cannot be compared: the description reads them
+ * from the database, not from the cache.
  */
 async function waitForLocalApi(): Promise<void> {
   const { dbContainer } = await createVerifyDeps(() => {});
@@ -110,13 +102,14 @@ async function waitForLocalApi(): Promise<void> {
   const admin = createAdminClient();
   await vi.waitFor(
     async () => {
-      const expected = await psql(SCHEMA_ITEMS);
+      // Asked before every check: a notice sent while PostgREST is reconnecting is lost.
+      await psql("notify pgrst, 'reload schema'");
+      const expected = await psql(PUBLIC_COLUMNS);
       expect(expected).not.toEqual([]);
-      const known = await readApiItems();
-      const missing = expected.filter((item) => !known.has(item));
+      const known = await readApiColumns();
+      const missing = expected.filter((column) => !known.has(column));
       if (missing.length > 0) {
-        await psql("notify pgrst, 'reload schema'");
-        throw new Error(`REST does not know ${missing.length} items yet, as ${missing[0]}`);
+        throw new Error(`REST does not know ${missing.length} columns yet, as ${missing[0]}`);
       }
       const auth = await admin.auth.admin.listUsers({ perPage: 1 });
       if (auth.error) throw new Error(`Auth is not ready: ${auth.error.message}`);
