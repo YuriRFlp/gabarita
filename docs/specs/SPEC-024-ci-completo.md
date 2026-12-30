@@ -76,7 +76,7 @@ Casos-limite do doc 07: cada suíte parte de banco limpo com seed; os testes nã
 - pgTAP roda **antes** da integração: `verify-backup.int.test.ts` recria o banco, e outros testes deixam linhas.
 - `fail-fast: false` na matriz, para uma rodada mostrar as falhas dos dois projetos.
 
-**Alvo: PR completo em até 10 minutos** (estimativa a confirmar, CA-19). O que foi medido em 2026-12-30:
+**Alvo: PR completo em até 10 minutos**, confirmado pelo CA-19. O que foi medido em 2026-12-30:
 
 | Etapa | Tempo | Onde |
 |---|---|---|
@@ -85,9 +85,12 @@ Casos-limite do doc 07: cada suíte parte de banco limpo com seed; os testes nã
 | `supabase start` reduzido (§ 5.3), com imagens já baixadas | 42 s | Máquina do dono |
 | `db:test` (14 arquivos, 1.282 testes) | 8 s | Máquina do dono |
 | Geração dos tipos | 4 s | Máquina do dono |
-| Download das imagens, `test:int` e E2E | não medido | A confirmar no runner |
+| Job `static` (5 execuções) | 1 min 35 s a 2 min 20 s | GitHub Actions |
+| Job `database` (5 execuções) | 2 min 47 s a 3 min 59 s | GitHub Actions |
+| Job `e2e` mobile (5 execuções) | 6 min 24 s a 7 min 07 s | GitHub Actions |
+| Job `e2e` desktop (5 execuções) | 5 min 32 s a 9 min 14 s | GitHub Actions |
 
-Limites iniciais (`timeout-minutes`): 10 em `static`, 20 em `database`, 30 em `e2e` e 5 em `verify`. Depois do CA-19, ajustar para cerca do dobro do tempo normal.
+Limites (`timeout-minutes`), cerca do dobro do maior tempo medido no CA-19: 5 em `static`, 10 em `database`, 20 em `e2e` (15 no passo do Playwright, para sobrar tempo de enviar o trace) e 5 em `verify`. Os iniciais eram 10, 20, 30 (20) e 5. O job mais demorado já chegou a 9 min 14 s: se passar do alvo com frequência, vale a § 5.9.
 
 ### 5.2 Workflow
 
@@ -311,3 +314,4 @@ Se ainda assim travar o trabalho, reverte-se o PR do workflow. O ruleset continu
 | 2026-12-30 | A primeira das cinco execuções do CA-19 (run 52775292496) falhou na jornada 11 (CA-16 da SPEC-021), no E2E desktop; o mesmo teste falhou também nas provas negativas. A causa era do app, não do teste: "Sair" durante a renovação da casca offline deixava o cache ser gravado de novo. Corrigida neste PR; as cinco execuções recomeçam. Provas concluídas: CA-4, CA-5 e CA-8. CA-6, CA-7 e CA-16 serão repetidas, porque a falha da jornada 11 se misturou ao resultado. |
 | 2026-12-30 | Provas repetidas depois da correção: CA-6 e CA-16 (run 52781550494, só o teste plantado falhou, no celular, com o artefato guardado por 7 dias) e CA-7 (run 52781564166, só `database` pulado, `verify` vermelho). Nos dois casos o merge ficou bloqueado. PRs 35 a 39 fechados sem merge. Correção do "Sair" revisada: aprovada com ressalvas, sem bloqueantes; ressalvas aplicadas. |
 | 2026-12-30 | Nova rodada do CA-19 (run 52783717020): a primeira execução passou e a segunda falhou no CA-31 da SPEC-021, no celular. Defeito do teste: o axe media o contraste durante a transição de 0,12 s da troca de tema. `expectNoSeriousA11yViolations` passa a esperar as transições terminarem. As cinco execuções recomeçam. |
+| 2026-12-30 | CA-19 cumprido: cinco execuções completas seguidas verdes no commit `be5391f` (run 52787701785, tentativas 1 a 5). Tempos registrados em § 5.1, alvo de 10 minutos confirmado e limites dos jobs ajustados. CA-12 conferido: uma execução por commit. CA-13 em parte: o push seguinte cancelou a execução anterior (run 52781540474); a parte da `main` só se confere depois do merge. |

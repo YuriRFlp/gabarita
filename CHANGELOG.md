@@ -5,6 +5,7 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/). Data
 ## [Não lançado]
 
 ### Conhecido
+- `tests/tools/question-bank-tools.test.ts` (CA-6, "build_mc.py recusa caminho absoluto no config") passou do prazo de 5 s numa rodada local de 2026-12-30, com outras duas verificações rodando ao mesmo tempo na máquina. Passou na repetição e em todas as execuções do CI da SPEC-024.
 - Três testes unitários ou de componente falharam numa rodada de 2026-12-14, com a máquina sem memória (nomes não capturados), e passaram na seguinte. Podem ser os corrigidos em "Testes instáveis", abaixo, mas não há como confirmar.
 
 ### Corrigido
