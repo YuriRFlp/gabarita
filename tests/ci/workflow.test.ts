@@ -100,6 +100,7 @@ describe('SPEC-024 — CI workflow', () => {
   it('CA-8 — runs pgTAP, the type drift check and the integration tests', () => {
     expect(commands(database)).toEqual([
       'npm ci',
+      'sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329',
       'npm run db:start:ci',
       'npm run env:local',
       'npm run db:test',
@@ -115,6 +116,7 @@ describe('SPEC-024 — CI workflow', () => {
     });
     expect(commands(e2e)).toEqual([
       'npm ci',
+      'sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329',
       'npm run db:start:ci',
       'npm run env:local',
       'npx playwright install chromium',
