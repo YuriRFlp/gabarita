@@ -37,21 +37,46 @@ export function watchOfflineClearing(): () => boolean {
   return () => clearings !== atStart || readMark() !== markAtStart;
 }
 
+type Workers = Pick<ServiceWorkerContainer, 'getRegistration'>;
+
+/** A worker from before this message never answers: the wait must not keep anyone signed in. */
+const WORKER_ANSWER_MS = 1000;
+
+/**
+ * Stops a shell refresh still running in the service worker, which would store its cache again
+ * after the clearing (CA-16). Resolves without an answer too: the caches are deleted either way.
+ */
+async function stopShellRefresh(workers: Workers | undefined): Promise<void> {
+  const worker = (await workers?.getRegistration())?.active;
+  if (!worker) return;
+  const { port1, port2 } = new MessageChannel();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, WORKER_ANSWER_MS);
+    port1.onmessage = () => resolve();
+    worker.postMessage({ type: 'clear-offline-shell' }, [port2]);
+  });
+  clearTimeout(timer);
+  port1.close();
+}
+
 /**
  * Everything the device keeps for offline review: the database and the service worker caches.
  * Runs once the server has ended the session (SPEC-021 § 11.3). Each part is tried even if the
  * other fails.
  */
 export async function clearOfflineData(
-  env: { factory?: IDBFactory; caches?: CacheStorage } = {},
+  env: { factory?: IDBFactory; caches?: CacheStorage; workers?: Workers } = {},
 ): Promise<void> {
   markClearing();
   const storage = env.caches ?? globalThis.caches;
+  const workers = env.workers ?? globalThis.navigator?.serviceWorker;
   const clearing = [
     deleteDb(OFFLINE_DB_NAME, env.factory),
     storage
-      ? storage
-          .keys()
+      ? stopShellRefresh(workers)
+          .catch((error: unknown) => console.error('offline data: worker not told', error))
+          .then(() => storage.keys())
           .then((names) =>
             Promise.all(
               names
