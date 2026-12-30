@@ -1,6 +1,6 @@
 # SPEC-024 — CI completo: pgTAP, integração e E2E como porta do merge
 
-**Status:** em-implementacao · **Criada:** 2026-12-30 · **Atualizada:** 2026-12-30
+**Status:** concluida · **Criada:** 2026-12-30 · **Atualizada:** 2026-12-30
 **Módulo:** infraestrutura (`.github/workflows/`, `scripts/`, `tests/ci/`) · **ADRs relacionados:** ADR-029 (aceito), ADR-006, ADR-008
 
 ## 1. Objetivo
@@ -188,7 +188,7 @@ jobs:
 | `.env.local` preenchido à mão | `npm run env:local`. |
 | Versão do Postgres: a máquina do dono usa 17.11.0.019, a mesma registrada em `supabase/.temp` (ignorada pelo Git); sem essa pasta, a CLI subiu a 17.12.0.000 | Aceitar. O `db:test:remote` continua conferindo a versão real. |
 | Banco local com provas reais carregadas: um teste pode passar só por causa delas (já aconteceu, ver `CHANGELOG.md`) | O banco limpo do CI revela. Corrigir o teste com fábrica, nunca pular. |
-| Fuso: a máquina está em Brasília; o runner usa UTC (a confirmar) e o Playwright não fixa `timezoneId` | Rodar em UTC. Diferença encontrada é defeito do teste ou da tela e é corrigida na origem. |
+| Fuso: a máquina está em Brasília; o runner usa UTC (confirmado) e o Playwright não fixa `timezoneId` | Rodar em UTC. Diferença encontrada é defeito do teste ou da tela e é corrigida na origem. |
 
 Os `skip` atuais do E2E separam casos de desktop e de celular, com motivo escrito, e continuam. O CA-17 impede `skip` por ambiente.
 
@@ -319,3 +319,4 @@ Se ainda assim travar o trabalho, reverte-se o PR do workflow. O ruleset continu
 | 2026-12-30 | Rodada do CA-19 no commit `3cad75c` (run 52819250816): quatro execuções verdes e a quinta falhou na integração, porque o PostgREST ficou com um esquema lido no meio das migrações depois de `verify-backup.int.test.ts` recriar o banco. A espera por duas respostas não detectava isso; agora o teste compara todas as colunas do banco com as que a API conhece. Limite: uma migração que termine só com função ou chave estrangeira nova não é detectada. |
 | 2026-12-30 | Rodada do CA-19 no commit `55748eb` (run 52826801933): duas execuções verdes e a terceira cancelada pelo limite do job, porque o `apt` do `playwright install --with-deps` levou 16 minutos num espelho lento. O passo só acrescentava fontes asiáticas e cirílicas e uma atualização da Pango; as bibliotecas já vêm no runner. Retirado o `--with-deps`. |
 | 2026-12-30 | CA-19 cumprido no commit `693f3ca` (run 52833440810): cinco execuções completas seguidas verdes, sem mudança de código. Tempos atualizados em § 5.1. Falta só a parte da `main` no CA-13, depois do merge. |
+| 2026-12-30 | PR 33 na `main` (`a5bffdf`). A execução da `main` (run 52845428032) terminou verde, a publicação da Vercel concluiu e as 51 checagens do `check:prod` passaram. CA-13: o cancelamento em PR foi visto; o caso de dois merges seguidos na `main` está coberto pelo teste do workflow, ainda não por uma execução real. Status `concluida`. |

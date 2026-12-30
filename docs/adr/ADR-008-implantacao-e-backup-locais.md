@@ -4,6 +4,8 @@
 
 > **Nota de status (2026-11-18):** o item **Backup**, nos pontos de criptografia (`--symmetric`) e envio ao Google Drive, é substituído em parte pelo [ADR-009](ADR-009-backup-chave-publica-e-pasta-sincronizada.md) (proposto, passa a valer com a aprovação da SPEC-003). O restante deste ADR continua aceito.
 
+> **Nota de status (2026-12-30):** os itens **Código**, **Migrações**, **Ordem** e **Segredos**, e a cópia feita antes da migração no item **Backup**, são substituídos pelo [ADR-030](ADR-030-implantacao-automatica-com-ambiente-protegido.md), conforme as fases da SPEC-025 entram em vigor. Até a fase 4, a migração continua manual. O `db:push` manual fica como contingência, e o backup semanal, a configuração de Auth pelo painel e a homologação no Supabase local continuam valendo.
+
 ## Contexto
 O Gabarita vai para o ar no plano gratuito da Vercel e do Supabase (ADR-001). O repositório é público, o desenvolvimento é feito por uma pessoa e há um único usuário (ADR-005). O plano gratuito do Supabase não tem backup automático nem download de backup pelo painel, e pausa o projeto após 7 dias sem uso. Era preciso decidir de onde as migrações chegam ao banco remoto, onde mora a senha do banco, como e onde o backup é feito e se existe um ambiente intermediário entre o local e a produção.
 
