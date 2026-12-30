@@ -222,3 +222,8 @@ test.describe('Journey 14 — keyboard, themes and mobile', () => {
     });
   }
 });
+
+test('negative proof — fails only on mobile', async ({ page, isMobile }) => {
+  await page.goto('/catalog');
+  expect(isMobile).toBe(false);
+});
