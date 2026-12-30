@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { createAdminClient, createUser, setThemeInDb } from '#factories/users';
 import { backupDirectoryName, buildManifest, summarizeDataDump } from './backup-db.ts';
 import { BACKUP_FILES, manifestSchema, type BackupFile } from './backup-manifest.ts';
@@ -60,31 +60,66 @@ beforeAll(async () => {
   writeFileSync(join(backupDir, 'manifest.json'), JSON.stringify(manifest));
 }, SLOW);
 
+// Every column and every function of the public schema that the API should expose.
+const SCHEMA_ITEMS = `
+  select c.relname || '.' || a.attname
+  from pg_attribute a join pg_class c on c.oid = a.attrelid
+  where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm')
+    and a.attnum > 0 and not a.attisdropped
+  union
+  select 'rpc/' || proname
+  from pg_proc
+  where pronamespace = 'public'::regnamespace and prorettype <> 'trigger'::regtype
+    and has_function_privilege('service_role', oid, 'execute')`;
+
+type ApiDescription = {
+  definitions?: Record<string, { properties?: Record<string, unknown> }>;
+  paths?: Record<string, unknown>;
+};
+
+/** What PostgREST has in its schema cache, from the description it publishes. */
+async function readApiItems(): Promise<Set<string>> {
+  const key = inject('localSecretKey');
+  const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/`, {
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+  });
+  if (!response.ok) throw new Error(`REST is not ready: HTTP status ${response.status}`);
+  const api = (await response.json()) as ApiDescription;
+  const columns = Object.entries(api.definitions ?? {}).flatMap(([table, { properties }]) =>
+    Object.keys(properties ?? {}).map((column) => `${table}.${column}`),
+  );
+  const functions = Object.keys(api.paths ?? {})
+    .filter((path) => path.startsWith('/rpc/'))
+    .map((path) => path.slice(1));
+  return new Set([...columns, ...functions]);
+}
+
 /**
- * The restore recreates the database under PostgREST and Auth. Without this wait, the next test
- * files run against an API that does not see the tables yet. The reload is asynchronous and the
- * first answer may come from a cache built halfway through the migrations, so it takes two.
+ * The restore recreates the database under PostgREST and Auth, and PostgREST may keep a schema read
+ * halfway through the migrations: some tables answer while others are missing. So the next test
+ * files only start when the API knows everything the database has.
  */
 async function waitForLocalApi(): Promise<void> {
   const { dbContainer } = await createVerifyDeps(() => {});
+  const psql = async (sql: string) => {
+    const args = ['exec', dbContainer, 'psql', '-U', 'postgres', '-Atc', sql];
+    const result = await runCommand('docker', args);
+    if (result.code !== 0) throw new Error(`psql failed: ${result.stderr}`);
+    return result.stdout.split('\n').filter((line) => line !== '');
+  };
   const admin = createAdminClient();
-  let answers = 0;
   await vi.waitFor(
     async () => {
-      // A failure below starts the count over: the two answers must be in a row.
-      const before = answers;
-      answers = 0;
-      const reload = await runCommand('docker', [
-        ...['exec', dbContainer, 'psql', '-U', 'postgres', '-c'],
-        "notify pgrst, 'reload schema'",
-      ]);
-      if (reload.code !== 0) throw new Error(`schema reload failed: ${reload.stderr}`);
-      const rest = await admin.from('settings').select('user_id').limit(1);
-      if (rest.error) throw new Error(`REST is not ready: ${rest.error.message}`);
+      const expected = await psql(SCHEMA_ITEMS);
+      expect(expected).not.toEqual([]);
+      const known = await readApiItems();
+      const missing = expected.filter((item) => !known.has(item));
+      if (missing.length > 0) {
+        await psql("notify pgrst, 'reload schema'");
+        throw new Error(`REST does not know ${missing.length} items yet, as ${missing[0]}`);
+      }
       const auth = await admin.auth.admin.listUsers({ perPage: 1 });
       if (auth.error) throw new Error(`Auth is not ready: ${auth.error.message}`);
-      answers = before + 1;
-      if (answers < 2) throw new Error('waiting for a second answer after the reload');
     },
     { timeout: 60_000, interval: 1_000 },
   );
