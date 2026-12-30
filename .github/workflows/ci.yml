@@ -78,6 +78,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # Not `npm run test:e2e`: the database was just created, so it needs no reset.
       - run: npx playwright test --project=${{ matrix.project }}
+        # Shorter than the job: a cancelled job would not upload the trace.
+        timeout-minutes: 20
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

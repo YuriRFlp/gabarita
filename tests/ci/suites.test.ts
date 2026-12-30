@@ -28,15 +28,17 @@ describe('SPEC-024 CA-17 — no suite is skipped in silence', () => {
   it('has no skipped integration test', () => {
     const skipped = integration
       .flatMap(linesOf)
-      .filter(({ line }) => /\.(skip|skipIf|runIf|todo)\b/.test(line));
+      .filter(({ line }) => /\.(skip|skipIf|runIf|todo)\b|\b(skip|todo)\s*:/.test(line));
     expect(skipped).toEqual([]);
   });
 
-  it('has no E2E skip that depends on the environment', () => {
-    const skipped = e2e
+  // Banning the variable, and not only the skip, also covers a condition kept in a constant.
+  it('has no E2E test that reads the environment', () => {
+    const readers = e2e
+      .filter((path) => path !== 'tests/e2e/support/theme.ts')
       .flatMap(linesOf)
-      .filter(({ line }) => /\.(skip|fixme)\(/.test(line) && line.includes('process.env'));
-    expect(skipped).toEqual([]);
+      .filter(({ line }) => line.includes('process.env'));
+    expect(readers).toEqual([]);
   });
 });
 
@@ -45,6 +47,12 @@ describe('SPEC-024 CA-18 — Playwright configuration', () => {
     expect(playwrightConfig.retries).toBe(0);
     expect(playwrightConfig.workers).toBe(1);
     expect(playwrightConfig.fullyParallel).toBe(false);
+  });
+
+  it('has no retry set by a project or by a test file', () => {
+    expect(playwrightConfig.projects?.filter((project) => 'retries' in project)).toEqual([]);
+    const lines = trackedFiles('tests/e2e/*.ts').flatMap(linesOf);
+    expect(lines.filter(({ line }) => /\bretries\b/.test(line))).toEqual([]);
   });
 
   it('refuses test.only in the CI', () => {
