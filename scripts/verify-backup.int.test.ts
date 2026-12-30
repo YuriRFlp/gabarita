@@ -62,11 +62,13 @@ beforeAll(async () => {
 
 /**
  * The restore recreates the database under PostgREST and Auth. Without this wait, the next test
- * files run against an API that does not see the tables yet.
+ * files run against an API that does not see the tables yet. The reload is asynchronous and the
+ * first answer may come from a cache built halfway through the migrations, so it takes two.
  */
 async function waitForLocalApi(): Promise<void> {
   const { dbContainer } = await createVerifyDeps(() => {});
   const admin = createAdminClient();
+  let answers = 0;
   await vi.waitFor(
     async () => {
       const reload = await runCommand('docker', [
@@ -78,6 +80,8 @@ async function waitForLocalApi(): Promise<void> {
       if (rest.error) throw new Error(`REST is not ready: ${rest.error.message}`);
       const auth = await admin.auth.admin.listUsers({ perPage: 1 });
       if (auth.error) throw new Error(`Auth is not ready: ${auth.error.message}`);
+      answers += 1;
+      if (answers < 2) throw new Error('waiting for a second answer after the reload');
     },
     { timeout: 60_000, interval: 1_000 },
   );
