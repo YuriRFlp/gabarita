@@ -78,7 +78,7 @@ Use o módulo ou a área afetada. Omita o escopo só se a mudança for realmente
 ## Branches
 
 - Funcionalidade com spec: branch `feat/spec-NNN-nome-curto` (ou `fix/...`). Se estiver na `main` com mudanças de uma spec, pergunte se deve criar a branch antes de commitar.
-- O commit inicial do repositório e ajustes de documentação podem ir direto na `main`.
+- Nada vai direto na `main`, nem documentação: ela só recebe merge por PR com o check `verify` verde (ADR-008), e o GitHub recusa o push direto. Mudança sem spec usa uma branch com o tipo do commit, ex.: `docs/nome-curto` ou `chore/nome-curto`.
 
 ## Nunca
 
