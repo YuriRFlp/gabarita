@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createAdminClient, createUser, setThemeInDb } from '#factories/users';
 import { backupDirectoryName, buildManifest, summarizeDataDump } from './backup-db.ts';
 import { BACKUP_FILES, manifestSchema, type BackupFile } from './backup-manifest.ts';
@@ -60,9 +60,33 @@ beforeAll(async () => {
   writeFileSync(join(backupDir, 'manifest.json'), JSON.stringify(manifest));
 }, SLOW);
 
-afterAll(() => {
+/**
+ * The restore recreates the database under PostgREST and Auth. Without this wait, the next test
+ * files run against an API that does not see the tables yet.
+ */
+async function waitForLocalApi(): Promise<void> {
+  const { dbContainer } = await createVerifyDeps(() => {});
+  const admin = createAdminClient();
+  await vi.waitFor(
+    async () => {
+      const reload = await runCommand('docker', [
+        ...['exec', dbContainer, 'psql', '-U', 'postgres', '-c'],
+        "notify pgrst, 'reload schema'",
+      ]);
+      if (reload.code !== 0) throw new Error(`schema reload failed: ${reload.stderr}`);
+      const rest = await admin.from('settings').select('user_id').limit(1);
+      if (rest.error) throw new Error(`REST is not ready: ${rest.error.message}`);
+      const auth = await admin.auth.admin.listUsers({ perPage: 1 });
+      if (auth.error) throw new Error(`Auth is not ready: ${auth.error.message}`);
+    },
+    { timeout: 60_000, interval: 1_000 },
+  );
+}
+
+afterAll(async () => {
   rmSync(workDir, { recursive: true, force: true });
-});
+  await waitForLocalApi();
+}, SLOW);
 
 describe('CA-24 — backup:verify on the local Supabase', () => {
   it(
