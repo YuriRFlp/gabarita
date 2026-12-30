@@ -12,7 +12,7 @@ type Listener = (event: Record<string, unknown>) => void;
 let listeners: Record<string, Listener>;
 let stored: Map<string, Map<string, Response>>;
 let fetched: string[];
-let network: (url: string) => Response;
+let network: (url: string) => Response | Promise<Response>;
 let clock: number;
 
 const pathOf = (input: string | { url: string }) => {
@@ -54,24 +54,31 @@ beforeEach(() => {
       clients: { claim: async () => undefined },
     },
     caches,
-    fetch: async (input: string | { url: string }) => {
+    fetch: (input: string | { url: string }, options?: { signal?: AbortSignal }) => {
       fetched.push(pathOf(input));
-      return network(pathOf(input));
+      return new Promise<Response>((resolve, reject) => {
+        options?.signal?.addEventListener('abort', () => reject(options.signal!.reason as Error));
+        Promise.resolve(pathOf(input)).then(network).then(resolve, reject);
+      });
     },
+    AbortController,
     Response,
     URL,
     Date: { now: () => (clock += 1) },
   });
 });
 
-async function refresh(): Promise<void> {
+async function send(type: string, ports: Array<{ postMessage: (m: string) => void }> = []) {
   let work: Promise<unknown> = Promise.resolve();
   listeners.message!({
-    data: { type: 'refresh-offline-shell' },
+    data: { type },
+    ports,
     waitUntil: (promise: Promise<unknown>) => (work = promise),
   });
   await work;
 }
+
+const refresh = () => send('refresh-offline-shell');
 
 function request(path: string, mode = 'navigate', method = 'GET') {
   let response: Promise<Response> | undefined;
@@ -117,6 +124,39 @@ describe('public/sw.js (SPEC-021 CA-13, CA-14, CA-17)', () => {
     await expect(refresh()).rejects.toThrow('Could not cache');
 
     expect([...stored.keys()]).toEqual(['gabarita-offline-1001']);
+  });
+
+  it.each([
+    ['the shell', '/review/offline'],
+    ['a static file', '/_next/static/chunks/b.js'],
+  ])('stores nothing when "Sair" arrives while %s is on its way (CA-16)', async (_case, held) => {
+    const online = network;
+    let answer: () => void = () => {};
+    const released = new Promise<void>((resolve) => (answer = resolve));
+    network = async (url) => {
+      if (url === held) await released;
+      return online(url);
+    };
+    const refreshing = refresh();
+    await expect.poll(() => fetched).toContain(held);
+    const answers: string[] = [];
+
+    await send('clear-offline-shell', [{ postMessage: (message) => answers.push(message) }]);
+
+    expect(answers).toEqual(['cleared']);
+    expect(stored.size).toBe(0);
+    answer();
+    await refreshing;
+    expect(stored.size).toBe(0);
+  });
+
+  it('empties the stored shell on "Sair" and can store it again later', async () => {
+    await refresh();
+    await send('clear-offline-shell');
+    expect(stored.size).toBe(0);
+
+    await refresh();
+    expect(stored.size).toBe(1);
   });
 
   it.each([
