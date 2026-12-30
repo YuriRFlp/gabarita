@@ -35,6 +35,11 @@ beforeEach(() => {
   const caches = {
     keys: async () => [...stored.keys()],
     delete: async (name: string) => stored.delete(name),
+    match: async (request: string | { url: string }, options?: { ignoreSearch: boolean }) => {
+      const path = pathOf(request);
+      const key = options?.ignoreSearch ? path.split('?')[0]! : path;
+      return [...stored.values()].find((entries) => entries.has(key))?.get(key);
+    },
     open: async (name: string) => {
       await beforeOpen();
       const entries = stored.get(name) ?? new Map<string, Response>();
@@ -216,6 +221,46 @@ describe('public/sw.js (SPEC-021 CA-13, CA-14, CA-17)', () => {
     const response = await request('/review/offline?from=other')!;
 
     expect(await response.text()).toBe(SHELL_HTML);
+  });
+
+  it('keeps serving the previous shell when the network drops during a refresh (CA-14)', async () => {
+    await refresh();
+    const [complete] = stored.keys();
+    let drop: () => void = () => {};
+    const dropped = new Promise<void>((resolve) => (drop = resolve));
+    const online = network;
+    network = async (url) => {
+      if (url.startsWith('/_next/static/')) {
+        await dropped;
+        throw new TypeError('offline');
+      }
+      return online(url);
+    };
+    fetched = [];
+    const refreshing = refresh().catch(() => undefined);
+    await expect.poll(() => fetched).toContain('/_next/static/chunks/b.js');
+    offline();
+
+    // Only the complete cache may answer: the new one is about to be deleted.
+    expect([...stored].filter(([, entries]) => entries.has('/review/offline'))).toHaveLength(1);
+    const during = request('/review/offline')!;
+    drop();
+    expect(await (await during).text()).toBe(SHELL_HTML);
+
+    await refreshing;
+    expect([...stored.keys()]).toEqual([complete]);
+    expect((await request('/review')!).status).toBe(302);
+  });
+
+  it('does not create a cache by reading one that is being deleted (CA-14)', async () => {
+    await refresh();
+    const opened = vi.fn(async () => undefined);
+    beforeOpen = opened;
+    offline();
+
+    await request('/review/offline');
+
+    expect(opened).not.toHaveBeenCalled();
   });
 
   it.each(['/review', '/review/offline'])(
