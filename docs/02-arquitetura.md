@@ -41,7 +41,7 @@ flowchart LR
 - **Banco:** as migrações são aplicadas no remoto pelo dono do projeto, da máquina local, com `npm run db:push` (guardas e confirmação digitando o identificador do projeto), antes do merge, e conferidas com `npm run db:test:remote`. O GitHub Actions não aplica migração nem tem segredo de banco (repositório público). A homologação é o Supabase local.
 - **Variáveis:** na Vercel entram `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (públicas) e `CRON_SECRET` (só servidor, sem `NEXT_PUBLIC_`; a Vercel a envia como `Authorization: Bearer` nas chamadas do cron). A senha do banco remoto vive no gerenciador de senhas e na sessão do terminal.
 - **Ping diário:** o cron do `vercel.json` (`0 9 * * *`) chama `/api/keepalive`, rota aberta que exige `CRON_SECRET` e executa `keepalive()` no banco com a chave publicável, para o Supabase Free não pausar o projeto por 7 dias sem uso (SPEC-007).
-- **Verificação:** `npm run check:prod` confere, sem credenciais, redirecionamento, cabeçalhos, cadastro desligado, leitura anônima negada nas tabelas e escrita anônima negada nas de referência.
+- **Verificação:** `npm run check:prod` confere, sem credenciais, redirecionamento, cabeçalhos, cadastro desligado, leitura anônima negada nas tabelas e escrita anônima negada nas de referência. Roda sozinho depois de cada publicação (`.github/workflows/check-production.yml`) e abre a issue "Falha em produção" se algo falhar (SPEC-025, ADR-030).
 - Passo a passo em [operacao/implantacao.md](operacao/implantacao.md); decisão em [ADR-008](adr/ADR-008-implantacao-e-backup-locais.md).
 
 ## Modos de IA
