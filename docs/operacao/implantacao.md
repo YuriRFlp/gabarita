@@ -71,7 +71,7 @@ Checklist de CA-14:
 - [ ] Push na `main` gera implantação de produção; push em outra branch não gera implantação.
 - [ ] A primeira implantação da `main` terminou verde.
 
-Se a Vercel não aceitar o curinga `"*": false` em `git.deploymentEnabled`, a alternativa equivalente é o *Ignored Build Step* do painel com `[ "$VERCEL_GIT_COMMIT_REF" != "main" ]` (e a escolha é registrada na SPEC-002).
+Se a Vercel não aceitar o curinga `"**": false` em `git.deploymentEnabled`, a alternativa equivalente é o *Ignored Build Step* do painel com `[ "$VERCEL_GIT_COMMIT_REF" != "main" ]` (e a escolha é registrada na SPEC-002).
 
 ### 2.5 Auth com a URL da Vercel e usuário real (CA-13)
 - [ ] Supabase, Auth: Site URL = URL de produção; URLs de redirecionamento = só a de produção.
@@ -146,7 +146,7 @@ A Vercel avisa o GitHub quando publica, e o workflow "Check production" roda o `
 **Quando a issue aparecer:**
 1. Abra o link e leia as linhas `FALHA`.
 2. Se parecer falha de rede, use "Re-run failed jobs".
-3. Se for real, corrija por PR ou reverta (seção 4). Nada é revertido sozinho.
+3. Se for real, corrija por PR ou reverta (seção 4). Nada é revertido sozinho. Numa reversão, a checagem usa o código da versão antiga: tabela criada depois dela não é conferida.
 4. Feche a issue quando a checagem voltar a passar. Com ela aberta, uma falha nova vira comentário.
 
 ## 4. Reverter

@@ -10,6 +10,7 @@ import { z } from 'zod';
 const stepSchema = z.strictObject({
   uses: z.string().optional(),
   run: z.string().optional(),
+  'timeout-minutes': z.number().optional(),
   env: z.record(z.string(), z.string()).optional(),
   with: z.record(z.string(), z.unknown()).optional(),
 });
@@ -49,7 +50,28 @@ describe('SPEC-025 — check-production.yml', () => {
       'vercel.deployment.success',
       'vercel.deployment.promoted',
     ]);
-    expect(check.if).toBeUndefined();
+  });
+
+  it('ignores previews, which must not cancel the check of production either', () => {
+    expect(check.if).toBe("github.event.client_payload.environment != 'preview'");
+    expect(workflow.concurrency).toEqual({
+      group: 'check-production-${{ github.event.client_payload.environment }}',
+      'cancel-in-progress': true,
+    });
+  });
+
+  it('CA-3 — fails a stuck check before the job is cancelled, so it is reported', () => {
+    expect(check.steps.at(-1)?.['timeout-minutes']).toBeLessThan(check['timeout-minutes']);
+  });
+
+  it('shares no cache with the runs of pull requests', () => {
+    for (const job of [check, report]) {
+      const setupNode = job.steps.find((step) => step.uses?.startsWith('actions/setup-node@'));
+      expect(setupNode?.with).toEqual({
+        'node-version-file': '.nvmrc',
+        'package-manager-cache': false,
+      });
+    }
   });
 
   it('CA-1 — checks the published commit, with public variables only', () => {
