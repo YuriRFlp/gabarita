@@ -85,12 +85,12 @@ Casos-limite do doc 07: cada suíte parte de banco limpo com seed; os testes nã
 | `supabase start` reduzido (§ 5.3), com imagens já baixadas | 42 s | Máquina do dono |
 | `db:test` (14 arquivos, 1.282 testes) | 8 s | Máquina do dono |
 | Geração dos tipos | 4 s | Máquina do dono |
-| Job `static` (5 execuções) | 1 min 35 s a 2 min 20 s | GitHub Actions |
-| Job `database` (5 execuções) | 2 min 47 s a 3 min 59 s | GitHub Actions |
-| Job `e2e` mobile (5 execuções) | 6 min 24 s a 7 min 07 s | GitHub Actions |
-| Job `e2e` desktop (5 execuções) | 5 min 32 s a 9 min 14 s | GitHub Actions |
+| Job `static` (5 execuções) | 1 min 28 s a 2 min 00 s | GitHub Actions |
+| Job `database` (5 execuções) | 1 min 56 s a 2 min 54 s | GitHub Actions |
+| Job `e2e` mobile (5 execuções) | 5 min 14 s a 7 min 27 s | GitHub Actions |
+| Job `e2e` desktop (5 execuções) | 5 min 57 s a 8 min 22 s | GitHub Actions |
 
-Limites (`timeout-minutes`), cerca do dobro do maior tempo medido no CA-19: 5 em `static`, 10 em `database`, 20 em `e2e` (15 no passo do Playwright, para sobrar tempo de enviar o trace) e 5 em `verify`. Os iniciais eram 10, 20, 30 (20) e 5. O job mais demorado já chegou a 9 min 14 s: se passar do alvo com frequência, vale a § 5.9.
+Limites (`timeout-minutes`), cerca do dobro do maior tempo visto nas rodadas do CA-19: 5 em `static`, 10 em `database`, 20 em `e2e` (15 no passo do Playwright, para sobrar tempo de enviar o trace) e 5 em `verify`. Os iniciais eram 10, 20, 30 (20) e 5. Em rodadas anteriores, o job mais demorado chegou a 9 min 14 s: se passar do alvo com frequência, vale a § 5.9.
 
 ### 5.2 Workflow
 
@@ -318,3 +318,4 @@ Se ainda assim travar o trabalho, reverte-se o PR do workflow. O ruleset continu
 | 2026-12-30 | A execução seguinte (run 52796022285, commit `4e8821e`) falhou na jornada 11, no desktop: defeito do app na leitura da casca offline (CA-14 da SPEC-021), corrigido neste PR. As cinco execuções do CA-19 são refeitas no código final. |
 | 2026-12-30 | Rodada do CA-19 no commit `3cad75c` (run 52819250816): quatro execuções verdes e a quinta falhou na integração, porque o PostgREST ficou com um esquema lido no meio das migrações depois de `verify-backup.int.test.ts` recriar o banco. A espera por duas respostas não detectava isso; agora o teste compara todas as colunas do banco com as que a API conhece. Limite: uma migração que termine só com função ou chave estrangeira nova não é detectada. |
 | 2026-12-30 | Rodada do CA-19 no commit `55748eb` (run 52826801933): duas execuções verdes e a terceira cancelada pelo limite do job, porque o `apt` do `playwright install --with-deps` levou 16 minutos num espelho lento. O passo só acrescentava fontes asiáticas e cirílicas e uma atualização da Pango; as bibliotecas já vêm no runner. Retirado o `--with-deps`. |
+| 2026-12-30 | CA-19 cumprido no commit `693f3ca` (run 52833440810): cinco execuções completas seguidas verdes, sem mudança de código. Tempos atualizados em § 5.1. Falta só a parte da `main` no CA-13, depois do merge. |
