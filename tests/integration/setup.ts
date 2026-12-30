@@ -15,7 +15,7 @@ const HOW_TO_START = 'Start the local Supabase with `npm run db:start` and run a
 
 function loadEnv(): { url: string; publishableKey: string } {
   if (!existsSync(ENV_FILE)) {
-    throw new Error('Integration: .env.local not found. Copy .env.example and fill it in.');
+    throw new Error('Integration: .env.local not found. Create it with `npm run env:local`.');
   }
   process.loadEnvFile(ENV_FILE);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

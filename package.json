@@ -22,6 +22,8 @@
     "test:int": "vitest run --config vitest.int.config.ts",
     "test:e2e": "supabase db reset && playwright test",
     "db:start": "supabase start",
+    "db:start:ci": "supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
+    "env:local": "node scripts/write-local-env.ts",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",

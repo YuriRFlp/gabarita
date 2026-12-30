@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { createAdminClient, createUser, setThemeInDb } from '#factories/users';
 import { backupDirectoryName, buildManifest, summarizeDataDump } from './backup-db.ts';
 import { BACKUP_FILES, manifestSchema, type BackupFile } from './backup-manifest.ts';
@@ -60,9 +60,68 @@ beforeAll(async () => {
   writeFileSync(join(backupDir, 'manifest.json'), JSON.stringify(manifest));
 }, SLOW);
 
-afterAll(() => {
+const PUBLIC_COLUMNS = `
+  select c.relname || '.' || a.attname
+  from pg_attribute a join pg_class c on c.oid = a.attrelid
+  where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm')
+    and a.attnum > 0 and not a.attisdropped`;
+
+type ApiDescription = {
+  definitions?: Record<string, { properties?: Record<string, unknown> }>;
+};
+
+/** The columns in PostgREST's schema cache, from the description it publishes. */
+async function readApiColumns(): Promise<Set<string>> {
+  const key = inject('localSecretKey');
+  const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/`, {
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+  });
+  if (!response.ok) throw new Error(`REST is not ready: HTTP status ${response.status}`);
+  const api = (await response.json()) as ApiDescription;
+  return new Set(
+    Object.entries(api.definitions ?? {}).flatMap(([table, { properties }]) =>
+      Object.keys(properties ?? {}).map((column) => `${table}.${column}`),
+    ),
+  );
+}
+
+/**
+ * The restore recreates the database under PostgREST and Auth, and PostgREST may keep a schema read
+ * halfway through the migrations: some tables answer while others are missing. So the next test
+ * files only start when the API knows every column. Functions cannot be compared: the description reads them
+ * from the database, not from the cache.
+ */
+async function waitForLocalApi(): Promise<void> {
+  const { dbContainer } = await createVerifyDeps(() => {});
+  const psql = async (sql: string) => {
+    const args = ['exec', dbContainer, 'psql', '-U', 'postgres', '-Atc', sql];
+    const result = await runCommand('docker', args);
+    if (result.code !== 0) throw new Error(`psql failed: ${result.stderr}`);
+    return result.stdout.split('\n').filter((line) => line !== '');
+  };
+  const admin = createAdminClient();
+  await vi.waitFor(
+    async () => {
+      // Asked before every check: a notice sent while PostgREST is reconnecting is lost.
+      await psql("notify pgrst, 'reload schema'");
+      const expected = await psql(PUBLIC_COLUMNS);
+      expect(expected).not.toEqual([]);
+      const known = await readApiColumns();
+      const missing = expected.filter((column) => !known.has(column));
+      if (missing.length > 0) {
+        throw new Error(`REST does not know ${missing.length} columns yet, as ${missing[0]}`);
+      }
+      const auth = await admin.auth.admin.listUsers({ perPage: 1 });
+      if (auth.error) throw new Error(`Auth is not ready: ${auth.error.message}`);
+    },
+    { timeout: 60_000, interval: 1_000 },
+  );
+}
+
+afterAll(async () => {
   rmSync(workDir, { recursive: true, force: true });
-});
+  await waitForLocalApi();
+}, SLOW);
 
 describe('CA-24 — backup:verify on the local Supabase', () => {
   it(

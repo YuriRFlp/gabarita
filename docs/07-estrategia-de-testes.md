@@ -41,11 +41,11 @@ Derivados de `docs/04-regras-de-estudo.md`; cada um vira teste com nome descriti
 
 | Comando | Nível | Precisa de Docker | Roda no CI |
 |---|---|---|---|
-| `npm test` | Unitário e componente; inclui `tests/design/` (contraste) | Não | Sim |
-| `npm run test:coverage` | Unitário e componente, com limite de 90% em `domain/` | Não | Não |
-| `npm run test:int` | Integração (`*.int.test.ts`) | Sim | Não |
-| `npm run db:test` | pgTAP | Sim | Não |
-| `npm run test:e2e` | E2E (reseta o banco antes) | Sim | Não |
+| `npm test` | Unitário e componente; inclui `tests/design/` (contraste) | Não | Sim, pelo `test:coverage` |
+| `npm run test:coverage` | Unitário e componente, com limite de 90% em `domain/` | Não | Sim |
+| `npm run test:int` | Integração (`*.int.test.ts`) | Sim | Sim |
+| `npm run db:test` | pgTAP | Sim | Sim |
+| `npm run test:e2e` | E2E (reseta o banco antes) | Sim | Sim: o Playwright roda direto, num banco recém-criado |
 | `npm run backup:verify -- <diretório>` | Ensaio de restauração de um backup no Supabase local (compara contagens com o manifesto) | Sim | Não |
 | `npm run db:test:remote` | pgTAP contra o projeto remoto ligado, depois de cada `db:push` | Sim | Não |
 | `npm run bank:audit-outdated -- --bank <pasta>` | Auditoria de candidatas a questão desatualizada no banco local de provas (SPEC-006 § 10); grava `<pasta>/reports/outdated-candidates.md` e recusa pasta versionada | Não | Não (o teste unitário roda, com fixtures fictícias) |
@@ -88,7 +88,23 @@ Arquivos de teste introduzidos pela SPEC-007 (estrutura multiusuário):
 - Rota `/api/keepalive`: `src/app/api/keepalive/route.test.ts` (unitário: sem cabeçalho, segredo errado e `CRON_SECRET` indefinido dão 401; segredo certo chama a função e responde 200 ou 503) e `src/app/api/keepalive/route.int.test.ts` (integração contra o Supabase local no `npm run test:int`). `decide-access.test.ts` cobre a rota aberta.
 - `src/modules/topics/**/*.int.test.ts`: integração do repositório e de `getTopicMap` contra o Supabase local (`npm run test:int`).
 
-O CI (`.github/workflows/ci.yml`) roda `lint`, `typecheck`, `format:check`, `test` e `build` em todo push e pull request. pgTAP, integração e E2E rodam localmente e são exigidos pela Definição de pronto (doc 06) antes de fechar uma tarefa.
+### O que o CI roda
+
+O CI (`.github/workflows/ci.yml`, SPEC-024, ADR-029) roda em todo pull request e em todo commit da `main`:
+
+| Job | O que roda |
+|---|---|
+| `static` | `lint`, `typecheck`, `format:check`, `test:coverage` e `build` |
+| `database` | pgTAP, deriva de `database.types.ts` (tipos regenerados iguais aos versionados) e integração |
+| `e2e` | Playwright, um runner para `desktop` e outro para `mobile` |
+| `verify` | Só passa se todos os outros passarem; é o único check exigido para o merge |
+
+Cada job de banco cria o próprio Supabase local (`npm run db:start:ci`, só com os serviços que os testes usam) e o `.env.local` (`npm run env:local`). O runner usa o fuso UTC. Suíte nova entra como dependência do `verify`. Branch sem pull request não roda o CI; para ter o resultado antes da revisão, abra o PR como rascunho.
+
+**Falha no CI:**
+- **Infraestrutura** (imagem, npm, navegador): repita o job.
+- **E2E:** baixe o artefato `playwright-desktop` ou `playwright-mobile` (fica 7 dias) e abra o trace com `npx playwright show-trace`.
+- **Teste que parece instável:** `retries` é 0 de propósito. Registre o teste e o link da execução em "Conhecido" no `CHANGELOG.md` e só então repita o job, uma vez. Na segunda ocorrência, a correção passa à frente de funcionalidade nova. Não se aumenta prazo, não se pula nem se apaga teste para o CI passar; retirar um teste exige aprovação do dono.
 
 ## Jornadas E2E críticas
 
@@ -120,7 +136,7 @@ O Playwright não instala o aplicativo nem testa o Safari do iOS. Conferir à m�
 
 ## Regras de escrita dos testes
 
-- Nome do teste descreve a regra: `"não cria cartão quando acerta com certeza"`.
+- Nome do teste em inglês (ADR-007), descrevendo a regra: `"does not create a card for a sure right answer"`.
 - Padrão Arrange–Act–Assert; uma regra por teste.
 - Sem `sleep`/`waitForTimeout`; no Playwright, usar localizadores por papel e rótulo (`getByRole`, `getByLabel`).
 - Dados de teste criados por fábricas (`tests/factories/`), nunca dependentes da ordem de execução.

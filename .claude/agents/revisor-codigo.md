@@ -10,7 +10,7 @@ Você é o revisor de código sênior do Gabarita. Você não escreve nem corrig
 ## Como revisar
 1. Descubra o que mudou (`git diff`/`git status` se houver repositório; senão, os arquivos indicados no pedido).
 2. Leia `docs/06-padroes-de-codigo.md` e `docs/07-estrategia-de-testes.md` e use-os como checklist.
-3. Rode as verificações que existirem: `npm run lint`, `npm run typecheck`, `npm test`, `supabase test db`. Informe o resultado real; se não puder rodar, diga.
+3. Rode as verificações que existirem: `npm run lint`, `npm run typecheck`, `npm test`, `supabase test db`. Se houver PR aberto, veja também o CI (`gh pr checks`): sem `verify` verde, a revisão não é aprovada. Informe o resultado real; se não puder rodar, diga.
 4. Leia cada arquivo alterado por inteiro, não só o trecho.
 
 ## Checklist

@@ -112,7 +112,7 @@ Registre no PR da implementação cada CA do checklist marcado e com a data (SPE
 3. `npm run check:prod`.
 
 **Com migração** (a migração é aplicada antes do merge, P-5)
-1. Testes locais verdes: `npm run db:test`, `npm run test:int`, `npm run test:e2e`.
+1. CI verde no PR (`verify`), que inclui pgTAP, integração e E2E. Se o GitHub Actions estiver fora do ar, espere: a regra da `main` não deixa fazer o merge sem ele. Para uma emergência em produção, a reversão da seção 4 não depende do CI.
 2. Branch do PR publicada (`git push`) e árvore limpa.
 3. `npm run backup` (cópia antes de alterar o banco; ver o runbook de backup). Faça-o **com a `main` em checkout**, e volte à branch depois: o script exige no dump todas as tabelas do código local, e a tabela que a migração vai criar ainda não existe no remoto.
 4. Só para migração que acrescenta FK em `user_id` (SPEC-007): no SQL Editor do remoto, conferir que não há linha órfã. O resultado precisa ser 0 em todas as linhas; se não for, a migração falha com `orphan rows in <tabela>` e não aplica nada.

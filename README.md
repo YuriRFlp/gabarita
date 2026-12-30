@@ -62,8 +62,7 @@ Pré-requisitos: Node 26 (`nvm use`) e Docker.
 ```bash
 npm ci
 npm run db:start        # sobe o Supabase local (migrações + seed)
-cp .env.example .env.local
-# preencha .env.local com "API URL" e "Publishable key" mostrados por `npx supabase status`
+npm run env:local       # cria .env.local com a URL e a chave publicável locais
 npm run e2e:user          # cria o usuário local test@gabarita.local
 npm run dev               # http://localhost:3000
 ```
@@ -80,6 +79,7 @@ Variáveis de ambiente: `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLI
 | `npm run test:int` | Integração contra o Supabase local |
 | `npm run db:test` | Testes pgTAP (RLS, restrições, visões) |
 | `npm run test:e2e` | Reseta o banco e roda o Playwright (desktop e celular) |
+| `npm run env:local` | Cria `.env.local` a partir do Supabase local; não altera um que já exista |
 | `npm run db:types` | Regenera os tipos do banco |
 | `npm run tokens` | Regenera `tokens.css` a partir de `design/tokens.json` |
 | `npm run seed:generate` | Regenera `supabase/seed.sql` a partir do JSON |

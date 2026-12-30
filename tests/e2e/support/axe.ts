@@ -3,8 +3,20 @@ import { expect, type Page } from '@playwright/test';
 
 const FAILING_IMPACTS = new Set(['serious', 'critical']);
 
+/**
+ * Changing the theme animates the backgrounds of buttons and links while their text changes at once:
+ * a scan in between measures colors that belong to neither theme.
+ */
+async function waitForTransitions(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const running = document.getAnimations().filter((item) => item instanceof CSSTransition);
+    await Promise.allSettled(running.map((transition) => transition.finished));
+  });
+}
+
 /** Scans the whole page (color contrast included) and fails on serious or critical violations. */
 export async function expectNoSeriousA11yViolations(page: Page): Promise<void> {
+  await waitForTransitions(page);
   const result = await new AxeBuilder({ page }).analyze();
   const serious = result.violations
     .filter((violation) => FAILING_IMPACTS.has(violation.impact ?? ''))

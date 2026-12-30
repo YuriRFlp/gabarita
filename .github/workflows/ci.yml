@@ -1,20 +1,23 @@
-# Checks that do not need Docker; pgTAP, integration and E2E run locally (SPEC-001, D-5).
+# Every automated suite, against a local Supabase created in the runner (SPEC-024, ADR-029).
 name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+# A new commit replaces the run of its pull request; every commit of main keeps its own result.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verify:
+  static:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     env:
       # Fake values: only so the env validation passes during the build. No secret is used.
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
@@ -32,5 +35,67 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run format:check
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run build
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:start:ci
+      - run: npm run env:local
+      # pgTAP goes first: the integration tests recreate the database and leave rows behind.
+      - run: npm run db:test
+      - run: npm run db:types && git diff --exit-code -- src/shared/supabase/database.types.ts
+      - run: npm run test:int
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, mobile]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:start:ci
+      - run: npm run env:local
+      # Without --with-deps: the runner has the libraries, and apt mirrors may take minutes.
+      - run: npx playwright install chromium
+      # Not `npm run test:e2e`: the database was just created, so it needs no reset.
+      - run: npx playwright test --project=${{ matrix.project }}
+        # Shorter than the job: a cancelled job would not upload the trace.
+        timeout-minutes: 15
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-${{ matrix.project }}
+          path: test-results/
+          retention-days: 7
+
+  # The only check the ruleset of main requires, so its name is a contract (ADR-029).
+  verify:
+    # Without always(), a failed dependency would skip this job instead of failing it.
+    if: always()
+    needs: [static, database, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: test "$RESULTS" = "success success success"
