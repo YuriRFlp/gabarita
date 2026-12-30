@@ -71,6 +71,9 @@ async function waitForLocalApi(): Promise<void> {
   let answers = 0;
   await vi.waitFor(
     async () => {
+      // A failure below starts the count over: the two answers must be in a row.
+      const before = answers;
+      answers = 0;
       const reload = await runCommand('docker', [
         ...['exec', dbContainer, 'psql', '-U', 'postgres', '-c'],
         "notify pgrst, 'reload schema'",
@@ -80,7 +83,7 @@ async function waitForLocalApi(): Promise<void> {
       if (rest.error) throw new Error(`REST is not ready: ${rest.error.message}`);
       const auth = await admin.auth.admin.listUsers({ perPage: 1 });
       if (auth.error) throw new Error(`Auth is not ready: ${auth.error.message}`);
-      answers += 1;
+      answers = before + 1;
       if (answers < 2) throw new Error('waiting for a second answer after the reload');
     },
     { timeout: 60_000, interval: 1_000 },

@@ -37,7 +37,7 @@ describe('SPEC-024 CA-17 — no suite is skipped in silence', () => {
     const readers = e2e
       .filter((path) => path !== 'tests/e2e/support/theme.ts')
       .flatMap(linesOf)
-      .filter(({ line }) => line.includes('process.env'));
+      .filter(({ line }) => /process\.env|node:process|from 'process'/.test(line));
     expect(readers).toEqual([]);
   });
 });
