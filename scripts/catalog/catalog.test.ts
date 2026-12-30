@@ -66,10 +66,28 @@ const position = (files: Files, file = EXAM) => files[file].positions[0];
 describe('SPEC-008 CA-6 — the versioned catalog', () => {
   const catalog = parseCatalog(pristine);
 
-  it('is valid, with the 14 exams of batch 0 and the 38 topics', () => {
-    expect(catalog.exams).toHaveLength(14);
+  it('is valid, with the 14 exams of batch 0, their 13 next editions and the 38 topics', () => {
+    expect(catalog.exams).toHaveLength(27);
     expect(catalog.topics).toHaveLength(38);
     expect(Object.keys(catalog.legacyExams)).toHaveLength(14);
+  });
+
+  it('has a next edition based on the previous notice, except where the exam is still ahead (P-1)', () => {
+    const exams = catalog.exams.map(({ exam }) => exam);
+    const editions = exams.filter((exam) => !(exam.id in catalog.legacyExams));
+
+    expect(editions.map((exam) => exam.id).sort()).toEqual(
+      Object.keys(catalog.legacyExams)
+        .filter((id) => id !== 'trt4')
+        .map((id) => `${id}_2`)
+        .sort(),
+    );
+    for (const edition of editions) {
+      const previous = exams.find((exam) => `${exam.id}_2` === edition.id);
+      expect(edition.positions.map((position) => position.incidence_basis?.from)).toEqual(
+        previous?.positions.map((position) => position.id),
+      );
+    }
   });
 
   it('keeps the legacy weights adding up to 1', () => {

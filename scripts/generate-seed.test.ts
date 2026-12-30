@@ -39,13 +39,14 @@ describe('SPEC-008 CA-8 — generateSeed', () => {
     expect(statements.every((line) => / on conflict \([a-z_, ]+\) do /.test(line))).toBe(true);
   });
 
-  it('writes the 14 exams, the legacy matrix and one own_notice row for each legacy row', () => {
-    expect(inserts('exams')).toHaveLength(14);
-    expect(inserts('incidences')).toHaveLength(532);
-    expect(inserts('position_incidences')).toHaveLength(532);
-    expect(inserts('position_incidences').every((line) => line.includes("'own_notice'"))).toBe(
-      true,
-    );
+  it('writes the legacy matrix only for the 14 exams, and one own_notice row for each legacy row', () => {
+    const program = (basis: string) =>
+      inserts('position_incidences').filter((line) => line.includes(`'${basis}'`));
+
+    expect(inserts('exams')).toHaveLength(27);
+    expect(inserts('incidences')).toHaveLength(14 * 38);
+    expect(program('own_notice')).toHaveLength(14 * 38);
+    expect(program('previous_notice')).toHaveLength(13 * 38);
   });
 
   it('matches subtopics by name while the keys are not in production (CA-28)', () => {

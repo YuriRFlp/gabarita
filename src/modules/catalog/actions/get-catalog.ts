@@ -12,16 +12,11 @@ import {
 // Server-side readers, deliberately without 'use server': they are not callable from the client.
 
 export type CatalogListing = {
-  /** Courts that match the filters, each with its newest exam first. */
+  /** Courts that match the filters, with their exams in no particular order. */
   entries: ReadonlyArray<CatalogCourtEntry>;
   /** The whole catalog, whatever the filters. */
   totals: { courts: number; exams: number; positions: number };
 };
-
-const withSortedExams = (entry: CatalogCourtEntry): CatalogCourtEntry => ({
-  ...entry,
-  exams: sortExams(entry.exams),
-});
 
 export async function getCatalog(
   client: DbClient,
@@ -35,7 +30,7 @@ export async function getCatalog(
   return {
     ok: true,
     value: {
-      entries: filterCatalog(all, filters).map(withSortedExams),
+      entries: filterCatalog(all, filters),
       totals: {
         courts: all.length,
         exams: distinct(all.flatMap(({ exams }) => exams.map(({ id }) => id))),

@@ -1,0 +1,34 @@
+{
+  "id": "trf2_2",
+  "revision": 1,
+  "courts": [
+    "trf2"
+  ],
+  "year": null,
+  "exam_board": null,
+  "status": "expected",
+  "notice_url": null,
+  "source_url": "https://www.trf2.jus.br/trf2/consultas-e-servicos/validade",
+  "verified_at": "2026-12-29",
+  "positions": [
+    {
+      "id": "trf2_2__analyst_it",
+      "position": "analyst_it",
+      "notice_title": "Analista Judiciário – Apoio Especializado – Tecnologia da Informação",
+      "initial_salary": null,
+      "exam_date": null,
+      "exam_shift": null,
+      "duration_min": null,
+      "objective": null,
+      "essay": null,
+      "incidence_basis": {
+        "from": "trf2__analyst_it"
+      },
+      "source_note": "Título e programa do edital anterior (2024)."
+    }
+  ],
+  "notes": [
+    "Sem ato oficial de nova edição encontrado até 29/12/2026.",
+    "O concurso de 2024 vale até 26/11/2028 para o cargo de TI (Ato PRES/TRF2 nº 362/2026)."
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "trt3_2",
+  "revision": 1,
+  "courts": [
+    "trt3"
+  ],
+  "year": 2027,
+  "exam_board": null,
+  "status": "authorized",
+  "notice_url": null,
+  "source_url": "https://portal.trt3.jus.br/internet/conheca-o-trt/comunicacao/noticias-institucionais/orgao-especial-autoriza-concurso-publico-do-trt-mg-para-2027",
+  "verified_at": "2026-12-29",
+  "positions": [
+    {
+      "id": "trt3_2__analyst_it",
+      "position": "analyst_it",
+      "notice_title": "Analista Judiciário - Apoio Especializado - TI",
+      "initial_salary": null,
+      "exam_date": null,
+      "exam_shift": null,
+      "duration_min": null,
+      "objective": null,
+      "essay": null,
+      "incidence_basis": {
+        "from": "trt3__analyst_it"
+      },
+      "source_note": "Título e programa do edital anterior (2022)."
+    }
+  ],
+  "notes": [
+    "Concurso para cadastro de reserva em 2027 autorizado pelo Órgão Especial em 15/10/2026, com grupo de trabalho aprovado. Os cargos ainda não foram definidos: o de TI é presumido pela edição anterior."
+  ]
+}

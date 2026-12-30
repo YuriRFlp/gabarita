@@ -6,7 +6,13 @@ import {
   makeCourtWithoutExam,
   makeExamPosition,
 } from '#factories/catalog';
-import { filterCatalog, sortExams, sortPositions, type CatalogFilters } from './catalog-filters.ts';
+import {
+  filterCatalog,
+  highlightedExam,
+  sortExams,
+  sortPositions,
+  type CatalogFilters,
+} from './catalog-filters.ts';
 
 const technician = makeExamPosition({
   id: 'trt15__technician_it',
@@ -70,6 +76,22 @@ describe('SPEC-008 CA-18 — order of the exams of a court', () => {
       makeCatalogExam({ id: 'a_3', year: 2025 }),
     ];
     expect(sortExams(exams).map(({ id }) => id)).toEqual(['a_10', 'a_2', 'a_3', 'a']);
+  });
+});
+
+describe('SPEC-008 CA-17 — the exam shown for a court', () => {
+  const exams = [
+    makeCatalogExam({ id: 'a', year: 2018, status: 'result_published' }),
+    makeCatalogExam({ id: 'a_2', year: 2022, status: 'result_published' }),
+    makeCatalogExam({ id: 'a_3', year: null, status: 'expected' }),
+  ];
+
+  it.each<[string, CatalogFilters, string | undefined]>([
+    ['the newest without a status filter', { branch: 'labor' }, 'a_3'],
+    ['the newest with the chosen status', { status: 'result_published' }, 'a_2'],
+    ['none when no exam has the status', { status: 'authorized' }, undefined],
+  ])('is %s', (_label, filters, expected) => {
+    expect(highlightedExam(exams, filters)?.id).toBe(expected);
   });
 });
 

@@ -34,6 +34,14 @@ export function sortExams(exams: ReadonlyArray<CatalogExam>): CatalogExam[] {
   return [...exams].sort((a, b) => yearOf(b) - yearOf(a) || numericCollator.compare(b.id, a.id));
 }
 
+/** The exam that stands for the court in the list: the newest one or, under a status filter, the newest with it. */
+export function highlightedExam(
+  exams: ReadonlyArray<CatalogExam>,
+  { status }: CatalogFilters,
+): CatalogExam | undefined {
+  return sortExams(exams).find((exam) => !status || exam.status === status);
+}
+
 /** Level in display order, then specialty and id, so the order never depends on the database. */
 export function sortPositions<T extends ExamPosition>(positions: ReadonlyArray<T>): T[] {
   return [...positions].sort(

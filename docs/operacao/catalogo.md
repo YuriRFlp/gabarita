@@ -40,7 +40,7 @@ Grava em `user_targets` os cargos que o dono estuda. O arquivo tem o e-mail dele
   "email": "dono@example.com",
   "targets": [
     { "exam_position_id": "trt4__analyst_it", "weight": 10, "enrolled": true },
-    { "exam_position_id": "trt3__analyst_it", "weight": 5 }
+    { "exam_position_id": "trt3_2__analyst_it", "weight": 5 }
   ]
 }
 ```

@@ -1,0 +1,34 @@
+{
+  "id": "tjmg_2",
+  "revision": 1,
+  "courts": [
+    "tjmg"
+  ],
+  "year": null,
+  "exam_board": null,
+  "status": "expected",
+  "notice_url": null,
+  "source_url": "https://www.tjmg.jus.br/portal-tjmg/concursos-e-selecoes/",
+  "verified_at": "2026-12-29",
+  "positions": [
+    {
+      "id": "tjmg_2__analyst_it",
+      "position": "analyst_it",
+      "notice_title": "Analista Judiciário - Analista de TI",
+      "initial_salary": null,
+      "exam_date": null,
+      "exam_shift": null,
+      "duration_min": null,
+      "objective": null,
+      "essay": null,
+      "incidence_basis": {
+        "from": "tjmg__analyst_it"
+      },
+      "source_note": "Título e programa do edital anterior (2022)."
+    }
+  ],
+  "notes": [
+    "Sem ato oficial de nova edição encontrado até 29/12/2026.",
+    "Sites de concursos citam a contratação da banca no primeiro semestre de 2027; sem confirmação em fonte oficial."
+  ]
+}

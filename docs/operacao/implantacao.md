@@ -52,8 +52,8 @@ O `db:push` só aplica se, nesta ordem: a árvore de trabalho estiver limpa; o `
 > **Confira a linha `Target:` do dry-run.** Na CLI 3.2.0 os comandos `db push`, `db dump` e `test db` apontam para o banco **local** por padrão; os scripts do repositório passam `--remote` para mirar o projeto ligado. Mesmo assim, se a saída do dry-run mostrar `Target: local stack (127.0.0.1:54322)`, **não confirme**: o alvo não é o remoto. Ver seção 9.
 
 Checklist de CA-8 e CA-9:
-- [ ] No painel (Database, Migrations) ou no SQL Editor, o histórico remoto tem exatamente as 4 migrações do repositório (a última é `20261119000000_exam_weights_and_target_notice.sql`, SPEC-005).
-- [ ] `npm run db:test:remote` passa todos os testes pgTAP (RLS das 30 tabelas, `security_invoker` das visões, tema, `exam_weights` e `target_notice_published`, restrições e contagens do seed: 7 bancas, 9 rubricas, 14 concursos, 38 assuntos, 218 subtópicos, 532 incidências).
+- [ ] No painel (Database, Migrations) ou no SQL Editor, o histórico remoto tem exatamente as migrações de `supabase/migrations/`, com a mesma última.
+- [ ] `npm run db:test:remote` passa todos os testes pgTAP (RLS das 30 tabelas, `security_invoker` das visões, tema, `exam_weights` e `target_notice_published`, restrições e contagens do seed: 7 bancas, 9 rubricas, 27 concursos, 38 assuntos, 218 subtópicos, 532 incidências na tabela antiga e 1.026 por cargo).
 - [ ] CA-9: as tabelas pessoais têm as mesmas contagens de antes do teste (os testes rodam em transação com `rollback` e não deixam dados nem a extensão `pgtap`). Confira no SQL Editor.
 
 Se `db:test:remote` falhar nos testes de leitura e gravação de `authenticated`, o projeto remoto pode ter vindo sem o padrão de grants do Supabase; a correção seria uma migração nova com `grant`, em spec própria.

@@ -1,0 +1,34 @@
+{
+  "id": "trt1_2",
+  "revision": 1,
+  "courts": [
+    "trt1"
+  ],
+  "year": null,
+  "exam_board": null,
+  "status": "expected",
+  "notice_url": null,
+  "source_url": "https://www.concursosfcc.com.br/concursos/trt1r124/index.html",
+  "verified_at": "2026-12-29",
+  "positions": [
+    {
+      "id": "trt1_2__analyst_it",
+      "position": "analyst_it",
+      "notice_title": "Analista Judiciário – Apoio Especializado – Tecnologia da Informação",
+      "initial_salary": null,
+      "exam_date": null,
+      "exam_shift": null,
+      "duration_min": null,
+      "objective": null,
+      "essay": null,
+      "incidence_basis": {
+        "from": "trt1__analyst_it"
+      },
+      "source_note": "Título e programa do edital anterior (2025)."
+    }
+  ],
+  "notes": [
+    "Sem ato oficial de nova edição encontrado até 29/12/2026.",
+    "A fonte é a página da banca do concurso de 2025, porque o site do TRT-1 recusa a conferência automática."
+  ]
+}

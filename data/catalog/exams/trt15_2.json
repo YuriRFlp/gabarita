@@ -1,0 +1,33 @@
+{
+  "id": "trt15_2",
+  "revision": 1,
+  "courts": [
+    "trt15"
+  ],
+  "year": null,
+  "exam_board": null,
+  "status": "expected",
+  "notice_url": null,
+  "source_url": "https://trt15.jus.br/transparencia/concursos/servidores",
+  "verified_at": "2026-12-29",
+  "positions": [
+    {
+      "id": "trt15_2__analyst_it",
+      "position": "analyst_it",
+      "notice_title": "Analista Judiciário – Apoio Especializado – Tecnologia da Informação",
+      "initial_salary": null,
+      "exam_date": null,
+      "exam_shift": null,
+      "duration_min": null,
+      "objective": null,
+      "essay": null,
+      "incidence_basis": {
+        "from": "trt15__analyst_it"
+      },
+      "source_note": "Título e programa do edital anterior (2024)."
+    }
+  ],
+  "notes": [
+    "Sem ato oficial de nova edição encontrado até 29/12/2026."
+  ]
+}
