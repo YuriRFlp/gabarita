@@ -124,7 +124,7 @@ supabase/tests/               pgTAP (RLS, restrições, visões)
 
 Uma tarefa só está pronta quando:
 0. Existe spec aprovada em `docs/specs/` e todos os critérios de aceite dela têm teste passando.
-1. `npm run lint`, `npm run typecheck` e `npm test` passam.
+1. O check `verify` está verde no PR: `lint`, `typecheck`, `format:check`, unitários com cobertura, build, pgTAP, integração e E2E (ADR-029).
 2. Regras de domínio novas têm teste unitário (inclusive casos-limite do doc 04).
 3. Mudanças de banco têm teste pgTAP.
 4. Fluxos de usuário novos ou alterados têm teste E2E.
