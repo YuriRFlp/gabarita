@@ -58,9 +58,11 @@ describe('clearOfflineData with a service worker (SPEC-021 CA-16)', () => {
     const sent: unknown[] = [];
     const workers = fakeWorkers((message, [port]) => {
       sent.push(message);
-      // What the refresh had stored by the time it stopped.
-      names.push('gabarita-offline-2');
-      port!.postMessage('cleared');
+      // Answers later, with what the refresh had stored by the time it stopped.
+      setTimeout(() => {
+        names.push('gabarita-offline-2');
+        port!.postMessage('cleared');
+      }, 20);
     });
 
     await clearOfflineData({ factory: createFakeIdb(), caches: storage, workers });
@@ -69,14 +71,20 @@ describe('clearOfflineData with a service worker (SPEC-021 CA-16)', () => {
     expect(deleted).toEqual(['gabarita-offline-2']);
   });
 
-  it('deletes the caches when an older worker does not answer', async () => {
+  it.each([
+    ['an older worker does not answer', fakeWorkers(() => undefined)],
+    [
+      'the browser does not find the worker',
+      { getRegistration: () => new Promise(() => {}) } as unknown as ServiceWorkerContainer,
+    ],
+  ])('deletes the caches when %s', async (_case, workers) => {
     const { storage, deleted } = fakeCaches(['gabarita-offline-1']);
     vi.useFakeTimers();
     try {
       const clearing = clearOfflineData({
         factory: createFakeIdb(),
         caches: storage,
-        workers: fakeWorkers(() => undefined),
+        workers,
       });
       await vi.advanceTimersByTimeAsync(1000);
       await clearing;

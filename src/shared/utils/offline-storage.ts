@@ -39,25 +39,34 @@ export function watchOfflineClearing(): () => boolean {
 
 type Workers = Pick<ServiceWorkerContainer, 'getRegistration'>;
 
-/** A worker from before this message never answers: the wait must not keep anyone signed in. */
+/** A worker from before this message never answers: the wait must not hold the way to the login. */
 const WORKER_ANSWER_MS = 1000;
+
+async function askWorkerToClear(workers: Workers | undefined, port: MessagePort): Promise<boolean> {
+  const worker = (await workers?.getRegistration())?.active;
+  worker?.postMessage({ type: 'clear-offline-shell' }, [port]);
+  return Boolean(worker);
+}
 
 /**
  * Stops a shell refresh still running in the service worker, which would store its cache again
  * after the clearing (CA-16). Resolves without an answer too: the caches are deleted either way.
  */
 async function stopShellRefresh(workers: Workers | undefined): Promise<void> {
-  const worker = (await workers?.getRegistration())?.active;
-  if (!worker) return;
   const { port1, port2 } = new MessageChannel();
   let timer: ReturnType<typeof setTimeout> | undefined;
-  await new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, WORKER_ANSWER_MS);
-    port1.onmessage = () => resolve();
-    worker.postMessage({ type: 'clear-offline-shell' }, [port2]);
-  });
-  clearTimeout(timer);
-  port1.close();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      timer = setTimeout(resolve, WORKER_ANSWER_MS);
+      port1.onmessage = () => resolve();
+      askWorkerToClear(workers, port2).then((asked) => {
+        if (!asked) resolve();
+      }, reject);
+    });
+  } finally {
+    clearTimeout(timer);
+    port1.close();
+  }
 }
 
 /**

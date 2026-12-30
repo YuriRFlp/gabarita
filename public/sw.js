@@ -46,7 +46,6 @@ async function refreshShell(signal) {
   // A redirect means the session ended: the previous shell stays.
   if (!response.ok || response.redirected || !type.includes('text/html')) return;
   const html = await response.clone().text();
-  signal.throwIfAborted();
 
   const name = `${CACHE_PREFIX}${Date.now()}`;
   const cache = await caches.open(name);
@@ -59,7 +58,6 @@ async function refreshShell(signal) {
         await cache.put(url, asset);
       }),
     );
-    signal.throwIfAborted();
   } catch (error) {
     await caches.delete(name);
     throw error;
@@ -82,7 +80,8 @@ function startRefresh() {
   return work;
 }
 
-// "Sair" empties the device: a refresh still running would store the shell again after it.
+// "Sair" empties the device: a refresh still running would store the shell again after it, so the
+// caches are listed only when it has ended.
 async function clearShell() {
   const running = [...refreshes.values()];
   for (const controller of refreshes.keys()) controller.abort();

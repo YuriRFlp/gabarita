@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const ORIGIN = 'https://app.test';
 const SOURCE = readFileSync('public/sw.js', 'utf8');
@@ -14,6 +14,7 @@ let stored: Map<string, Map<string, Response>>;
 let fetched: string[];
 let network: (url: string) => Response | Promise<Response>;
 let clock: number;
+let beforeOpen: () => Promise<void>;
 
 const pathOf = (input: string | { url: string }) => {
   const url = new URL(typeof input === 'string' ? input : input.url, ORIGIN);
@@ -25,6 +26,7 @@ beforeEach(() => {
   stored = new Map();
   fetched = [];
   clock = 1000;
+  beforeOpen = async () => undefined;
   network = (url) =>
     new Response(url === '/review/offline' ? SHELL_HTML : 'asset', {
       headers: { 'Content-Type': url === '/review/offline' ? 'text/html' : 'text/plain' },
@@ -34,6 +36,7 @@ beforeEach(() => {
     keys: async () => [...stored.keys()],
     delete: async (name: string) => stored.delete(name),
     open: async (name: string) => {
+      await beforeOpen();
       const entries = stored.get(name) ?? new Map<string, Response>();
       stored.set(name, entries);
       return {
@@ -147,6 +150,27 @@ describe('public/sw.js (SPEC-021 CA-13, CA-14, CA-17)', () => {
     expect(stored.size).toBe(0);
     answer();
     await refreshing;
+    expect(stored.size).toBe(0);
+  });
+
+  it('answers "Sair" only after a cache being created is gone (CA-16)', async () => {
+    let open: () => void = () => {};
+    const released = new Promise<void>((resolve) => (open = resolve));
+    const opening = vi.fn(() => released);
+    beforeOpen = opening;
+    const refreshing = refresh();
+    await expect.poll(() => opening.mock.calls.length).toBe(1);
+    const storedOnAnswer: number[] = [];
+
+    const clearing = send('clear-offline-shell', [
+      { postMessage: () => storedOnAnswer.push(stored.size) },
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(storedOnAnswer).toEqual([]);
+
+    open();
+    await Promise.all([clearing, refreshing]);
+    expect(storedOnAnswer).toEqual([0]);
     expect(stored.size).toBe(0);
   });
 
