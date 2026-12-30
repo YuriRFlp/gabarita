@@ -2,6 +2,8 @@
 
 **Status:** aceito (dono, 2026-12-03) · **Data:** 2026-12-03 (revisto em 2026-12-03 com as respostas Q-2 a Q-4) · **Origem:** [análise da nova visão](../estudos/nova-visao-analise.md) (A-4, A-5, C-1, C-3, C-4, C-14, Q-1 a Q-5, R-1, R-3 a R-7, R-9, R-10, R-14) · **Substitui:** [ADR-005](ADR-005-rls-uso-pessoal.md) · **Substitui em parte:** [ADR-008](ADR-008-implantacao-e-backup-locais.md) (só a premissa de "um único usuário", que passa a ser "o dono e no máximo uma conta de teste, sobre uma estrutura multiusuário"; o cadastro desligado verificado pelo `check:prod`, a aplicação de migrações, os segredos, a homologação, a configuração de Auth pelo painel e a rotina de backup continuam valendo)
 
+> **Nota de status (2026-12-30):** no § A.2, a frase que diz que o seed grava como dono do banco é substituída pelo [ADR-030](ADR-030-implantacao-automatica-com-ambiente-protegido.md) a partir da fase 4 da SPEC-025, quando o seed passa a usar um papel limitado.
+
 ## Contexto
 A nova visão transforma o Gabarita em planejador multiusuário. O dono decidiu (respostas de 2026-12-03, análise § 5) fazer isso em duas etapas: **a estrutura multiusuário entra agora; o cadastro público continua desligado** e só abre numa etapa futura, quando ele decidir. Até lá, existem só a conta do dono e, no máximo, uma conta de teste criada por ele para alguém avaliar o portfólio.
 
