@@ -18,7 +18,7 @@ describe('CA-14 — keepalive route against the local Supabase', () => {
 
     const response = await GET(request(`Bearer ${SECRET}`));
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ ok: true });
   });
 
