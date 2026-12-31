@@ -47,7 +47,7 @@ const { scripts, dependencies, devDependencies } = packageSchema.parse(
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|sh|py)\b/;
 const OTHER_LAUNCHERS = /^(?:.*\/)?(?:npx|tsx|ts-node|bun|deno|bash|sh|zsh|source|eval|python3?)$/;
 
-/** Local files a command runs. Throws on a form it does not know, so nothing passes unseen. */
+/** Local files a command runs. Throws on the known forms that it cannot follow, not on every one. */
 function entryPoints(command: string): string[] {
   const parts = command.replace(/\\\n/g, ' ').split(/&&|\|\||\$\(|[;|&\n()`]/);
   return parts.flatMap((part) => {
@@ -78,7 +78,7 @@ function entryPoints(command: string): string[] {
   });
 }
 
-/** What a file imports, in any form. Throws when only running the code would tell. */
+/** What a file imports. Throws on a computed import or a worker; createRequire and fork go unseen. */
 function importsOf(file: string, text: string): string[] {
   if (file.endsWith('.json')) return [];
   const found: string[] = [];

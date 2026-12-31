@@ -289,8 +289,8 @@ No repositório: Settings, Rules, Rulesets, **Protect main**.
 3. Salve.
 
 ### 10.4 Provar antes de confiar
-O agente faz as provas com PRs temporários e anota o resultado na SPEC-025:
-1. **CA-4:** alterar a regra da `main`, ler ou gravar segredo de ambiente, publicar um status e enviar um workflow. O GitHub tem de recusar os quatro.
+Antes de cada prova, o agente confere com `gh auth status` que a conta ativa termina em `[bot]` e com `git remote -v` que o endereço é HTTPS: a sua conta ainda está no WSL, e com ela o teste alteraria a regra de verdade. As provas usam PRs temporários, e o resultado vai para a SPEC-025:
+1. **CA-4:** alterar a regra da `main`, ler ou gravar segredo de ambiente, publicar um status e enviar um workflow. O GitHub tem de recusar os quatro por falta de permissão, e o código de cada recusa fica anotado. Um 404 não prova nada se o ambiente não existir: nesse caso, crie um ambiente de teste vazio, repita e apague-o.
 2. **CA-5:** um PR num caminho do CODEOWNERS, com `verify` verde, fica bloqueado até você aprovar. Um commit novo bloqueia de novo.
 3. **CA-6:** um PR fora desses caminhos, com `verify` verde, pode entrar sem aprovação.
 
@@ -303,7 +303,7 @@ Só depois das provas da seção 10.4.
 3. No Supabase, Account, Access Tokens: revogue o token da CLI. No WSL, `npx supabase logout`.
 4. Tire a pasta `secrets/` do alcance do agente: gerenciador de senhas ou mídia que fique desconectada. Uma pasta do Windows não serve, porque o WSL lê `/mnt/c`. Pelo mesmo motivo, confira que o `.pem` não ficou em Downloads.
 
-Depois disso, use o navegador para aprovar e fazer merge. O `db:push` continua pedindo a senha na sessão (seção 1); faça-o num terminal seu, e não peça ao agente. Ainda não foi testado se ele funciona sem o login da CLI: se falhar, entre de novo com `npx supabase login` e saia ao terminar.
+Depois disso, use o navegador para aprovar e fazer merge. O `db:push` continua pedindo a senha na sessão (seção 1); faça-o num terminal seu, e não peça ao agente. Ainda não foi testado se ele funciona sem o login da CLI: se falhar, entre de novo com `npx supabase login`, saia ao terminar e revogue o token novo no site.
 
 ### 10.6 O que o agente deixa de fazer
 - **Mudar `.github/workflows/`:** o GitHub recusa o envio. O agente entrega o arquivo pronto e você o publica pelo site, num PR seu.
