@@ -1,25 +1,22 @@
 # Checks production after every Vercel deployment and opens an issue when it fails (SPEC-025, ADR-030).
 name: Check production
 
-# Sent by the Vercel integration. A normal deployment may send both, a manual promotion or rollback
-# only the second.
-on:
-  repository_dispatch:
-    types: [vercel.deployment.success, vercel.deployment.promoted]
+# Vercel marks the commit when it deploys. The project sends neither deployment_status nor
+# repository_dispatch, and the status needs no setting.
+on: status
 
 permissions:
   contents: read
 
-# The newest notice replaces a check still running. The environment is in the group because a preview
-# must not cancel the check of production: this applies before the `if` of the job.
+# A new deployment replaces a check still running. Any other status gets a group of its own: this
+# applies before the `if` of the job, so it could cancel the check of production.
 concurrency:
-  group: check-production-${{ github.event.client_payload.environment }}
+  group: check-production-${{ github.event.context == 'Vercel' && github.event.state == 'success' && contains(github.event.branches.*.name, 'main') && 'main' || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   check:
-    # Not `== production`: a notice without the field is checked instead of ignored.
-    if: github.event.client_payload.environment != 'preview'
+    if: github.event.context == 'Vercel' && github.event.state == 'success' && contains(github.event.branches.*.name, 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -30,11 +27,11 @@ jobs:
           persist-credentials: false
       # Before anything from the published commit runs: it must already be part of main.
       - run: |
-          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "The notice has no valid commit."; exit 1; }
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "The status has no valid commit."; exit 1; }
           git merge-base --is-ancestor "$SHA" HEAD || { echo "The commit is not in main."; exit 1; }
           git checkout --detach "$SHA"
         env:
-          SHA: ${{ github.event.client_payload.git.sha }}
+          SHA: ${{ github.event.sha }}
       # No cache: this job must not share files with the runs of pull requests.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
