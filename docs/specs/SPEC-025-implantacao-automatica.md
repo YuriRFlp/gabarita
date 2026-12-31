@@ -38,7 +38,7 @@ Levar cada merge da `main` à produção sem passo manual: backup, migração, s
 | # | Dado / Quando / Então | Teste |
 |---|---|---|
 | CA-1 | Dado uma publicação de produção concluída na Vercel, quando o aviso dela chega ao GitHub, então o `check:prod` roda no commit publicado, sem segredo. | teste do workflow · execução |
-| CA-2 | Dado um aviso com SHA fora do histórico da `main`, quando o workflow roda, então ele falha sem executar código daquele commit. | teste do workflow · execução (prova negativa) |
+| CA-2 | Dado um aviso com SHA fora do histórico da `main`, quando o workflow roda, então ele é ignorado ou falha, sem executar código daquele commit. | teste do workflow · execução (prova negativa) |
 | CA-3 | Dado um `check:prod` com falha, então uma issue "Falha em produção" é aberta, ou recebe comentário se já existir, só com o link da execução. | unitário · execução (URL errada de propósito) |
 
 ### Fase 2 — identidade e aprovação
@@ -359,7 +359,7 @@ A primeira execução da fase 4 usa uma migração inofensiva, com o dono acompa
 **A confirmar:**
 - Deployment Checks no plano Hobby, e aceitação de um status gravado pelo workflow.
 - Publicação de commits cujo autor é o App no plano Hobby.
-- Evento da Vercel que marca a publicação em produção. O projeto não cria `deployment` no GitHub (conferido em 2026-12-30), então a fase 1 usa `repository_dispatch`, com `vercel.deployment.success` e `vercel.deployment.promoted`. O primeiro também sai para previews, então o workflow ignora `client_payload.environment` igual a `preview`. Falta ver, na primeira execução, quais chegam, e repetir a conferência depois de ligar os Deployment Checks.
+- Evento da Vercel que marca a publicação em produção: resolvido na fase 1 com o evento `status` (contexto "Vercel", sucesso, commit da `main`), porque o projeto não envia `deployment_status` nem `repository_dispatch`. Limite: uma reversão pelo painel não gera status, então pede o `check:prod` à mão. Conferir de novo ao ligar os Deployment Checks, porque o status pode passar a chegar antes de a versão ir ao ar.
 - Code owner obrigatório com mínimo de zero aprovações.
 - `seed_writer`: `bypassrls` concedido por `postgres` e login pelo pooler.
 - CLI 3.2.0: `--remote=<url>` em `db push`, `db dump` e `test db`, transação por arquivo de migração e verificação do certificado.
@@ -385,3 +385,4 @@ A primeira execução da fase 4 usa uma migração inofensiva, com o dono acompa
 | 2026-12-30 | Aprovada pelo dono, com as recomendações de P-1 a P-6; ADR-030 aceito. A fase 1 começa depois do merge da SPEC-024. |
 | 2026-12-30 | Fase 1 implementada: `check-production.yml` confere se o SHA do aviso está na `main` antes de executar código dele; o aviso de falha roda num job separado, com o código da `main` e sem instalar pacotes, porque é o único que escreve issues. As execuções dos CA-1 a CA-3 só são possíveis depois do merge: `repository_dispatch` exige o workflow na `main`. |
 | 2026-12-30 | Revisão da fase 1: reprovada por tratar avisos de preview como produção. Corrigido: filtro e grupo de `concurrency` por ambiente, prazo menor no passo do `check:prod` (um job que estoura o prazo é cancelado e não avisaria) e `vercel.json`, que publicava previews sem querer (SPEC-002, CA-1). |
+| 2026-12-31 | PR 40 na `main`. A Vercel publicou a `main` com a regra nova e não criou prévia, mas não enviou o `repository_dispatch`. Provas com avisos simulados: prévia ignorada (run 52965295705); commit fora da `main` barrado (CA-2, run 52965326403); issue 41 aberta e depois comentada, só com links (CA-3, run 52965418721, variáveis ausentes). O gatilho passa a ser o evento `status`. |

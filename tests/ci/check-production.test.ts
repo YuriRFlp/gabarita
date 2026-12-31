@@ -27,7 +27,7 @@ const jobSchema = z.strictObject({
 const workflow = z
   .strictObject({
     name: z.string(),
-    on: z.strictObject({ repository_dispatch: z.strictObject({ types: z.array(z.string()) }) }),
+    on: z.literal('status'),
     permissions: z.record(z.string(), z.string()),
     concurrency: z.strictObject({ group: z.string(), 'cancel-in-progress': z.boolean() }),
     jobs: z.strictObject({ check: jobSchema, report: jobSchema }),
@@ -43,19 +43,17 @@ const workflow = z
 
 const { check, report } = workflow.jobs;
 const guard = check.steps[1]!;
+const DEPLOYED =
+  "github.event.context == 'Vercel' && github.event.state == 'success' && contains(github.event.branches.*.name, 'main')";
 
 describe('SPEC-025 — check-production.yml', () => {
-  it('CA-1 — runs when Vercel says production changed', () => {
-    expect(workflow.on.repository_dispatch.types).toEqual([
-      'vercel.deployment.success',
-      'vercel.deployment.promoted',
-    ]);
+  it('CA-1 — runs only when Vercel finishes a deployment of main', () => {
+    expect(check.if).toBe(DEPLOYED);
   });
 
-  it('ignores previews, which must not cancel the check of production either', () => {
-    expect(check.if).toBe("github.event.client_payload.environment != 'preview'");
+  it('lets no other status cancel the check of production', () => {
     expect(workflow.concurrency).toEqual({
-      group: 'check-production-${{ github.event.client_payload.environment }}',
+      group: `check-production-\${{ ${DEPLOYED} && 'main' || github.run_id }}`,
       'cancel-in-progress': true,
     });
   });
@@ -75,7 +73,7 @@ describe('SPEC-025 — check-production.yml', () => {
   });
 
   it('CA-1 — checks the published commit, with public variables only', () => {
-    expect(guard.env).toEqual({ SHA: '${{ github.event.client_payload.git.sha }}' });
+    expect(guard.env).toEqual({ SHA: '${{ github.event.sha }}' });
     expect(check.steps.slice(2).map((step) => step.run ?? step.uses?.split('@')[0])).toEqual([
       'actions/setup-node',
       'npm ci --ignore-scripts',
@@ -97,7 +95,7 @@ describe('SPEC-025 — check-production.yml', () => {
     });
   });
 
-  it('never puts data of the notice inside a command', () => {
+  it('never puts data of the status inside a command', () => {
     for (const step of [...check.steps, ...report.steps])
       expect(step.run ?? '').not.toContain('${{');
   });

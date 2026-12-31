@@ -139,14 +139,14 @@ Registre no PR da implementação cada CA do checklist marcado e com a data (SPE
 Como a migração chega ao remoto **antes** do código novo, toda migração precisa ser compatível com o código que está em produção: aditiva (tabela, coluna anulável ou com padrão, valor novo de enum, índice). Mudança que quebra o código antigo (renomear, apagar, `not null` sem padrão) é feita em duas etapas (specs ou PRs): expandir e, depois, contrair.
 
 ### 3.1 Checagem automática (SPEC-025, fase 1)
-A Vercel avisa o GitHub quando publica, e o workflow "Check production" roda o `check:prod` no commit publicado. Se falhar, abre a issue **"Falha em produção"**, atribuída ao dono, ou comenta na que já estiver aberta. O texto é só o link da execução.
+Quando publica, a Vercel marca o commit com o status "Vercel", e o workflow "Check production" roda o `check:prod` no commit publicado. Se falhar, abre a issue **"Falha em produção"**, atribuída ao dono, ou comenta na que já estiver aberta. O texto é só o link da execução.
 
 **Configuração, uma vez:** no GitHub, Settings, Secrets and variables, Actions, aba **Variables**, crie `PRODUCTION_URL`, `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, com os mesmos valores do `.env.production.local`. São públicos. Sem elas, a checagem falha com "Variáveis ausentes".
 
 **Quando a issue aparecer:**
 1. Abra o link e leia as linhas `FALHA`.
 2. Se parecer falha de rede, use "Re-run failed jobs".
-3. Se for real, corrija por PR ou reverta (seção 4). Nada é revertido sozinho. Numa reversão, a checagem usa o código da versão antiga: tabela criada depois dela não é conferida.
+3. Se for real, corrija por PR ou reverta (seção 4). Nada é revertido sozinho. Uma reversão pelo painel da Vercel não aciona a checagem: rode `npm run check:prod` à mão.
 4. Feche a issue quando a checagem voltar a passar. Com ela aberta, uma falha nova vira comentário.
 
 ## 4. Reverter
