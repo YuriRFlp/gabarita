@@ -1,0 +1,72 @@
+# Checks production after every Vercel deployment and opens an issue when it fails (SPEC-025, ADR-030).
+name: Check production
+
+# Sent by the Vercel integration. A normal deployment may send both, a manual promotion or rollback
+# only the second.
+on:
+  repository_dispatch:
+    types: [vercel.deployment.success, vercel.deployment.promoted]
+
+permissions:
+  contents: read
+
+# The newest notice replaces a check still running. The environment is in the group because a preview
+# must not cancel the check of production: this applies before the `if` of the job.
+concurrency:
+  group: check-production-${{ github.event.client_payload.environment }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # Not `== production`: a notice without the field is checked instead of ignored.
+    if: github.event.client_payload.environment != 'preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      # Before anything from the published commit runs: it must already be part of main.
+      - run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "The notice has no valid commit."; exit 1; }
+          git merge-base --is-ancestor "$SHA" HEAD || { echo "The commit is not in main."; exit 1; }
+          git checkout --detach "$SHA"
+        env:
+          SHA: ${{ github.event.client_payload.git.sha }}
+      # No cache: this job must not share files with the runs of pull requests.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run check:prod
+        # Shorter than the job: a job that times out is cancelled, and nobody would be told.
+        timeout-minutes: 5
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+
+  # Runs the code of main, never the published commit, and installs nothing: it can write issues.
+  report:
+    needs: [check]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node scripts/report-failure.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

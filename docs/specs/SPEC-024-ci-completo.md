@@ -117,6 +117,7 @@ jobs:
     timeout-minutes: 10
     steps:
       # checkout, setup-node, npm ci
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npm run db:start:ci
       - run: npm run env:local
       - run: npm run db:test
@@ -132,6 +133,7 @@ jobs:
         project: [desktop, mobile]
     steps:
       # checkout, setup-node, npm ci
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npm run db:start:ci
       - run: npm run env:local
       - run: npx playwright install chromium
@@ -320,3 +322,4 @@ Se ainda assim travar o trabalho, reverte-se o PR do workflow. O ruleset continu
 | 2026-12-30 | Rodada do CA-19 no commit `55748eb` (run 52826801933): duas execuções verdes e a terceira cancelada pelo limite do job, porque o `apt` do `playwright install --with-deps` levou 16 minutos num espelho lento. O passo só acrescentava fontes asiáticas e cirílicas e uma atualização da Pango; as bibliotecas já vêm no runner. Retirado o `--with-deps`. |
 | 2026-12-30 | CA-19 cumprido no commit `693f3ca` (run 52833440810): cinco execuções completas seguidas verdes, sem mudança de código. Tempos atualizados em § 5.1. Falta só a parte da `main` no CA-13, depois do merge. |
 | 2026-12-30 | PR 33 na `main` (`a5bffdf`). A execução da `main` (run 52845428032) terminou verde, a publicação da Vercel concluiu e as 51 checagens do `check:prod` passaram. CA-13: o cancelamento em PR foi visto; o caso de dois merges seguidos na `main` está coberto pelo teste do workflow, ainda não por uma execução real. Status `concluida`. |
+| 2026-12-30 | Depois de concluída: no PR 40 (run 52856012482), o Supabase não subiu porque a porta 54322 estava ocupada. Ela fica na faixa que o Linux sorteia para conexões de saída. Os jobs `database` e `e2e` passam a reservar as portas 54320 a 54329 antes do `db:start:ci`. |

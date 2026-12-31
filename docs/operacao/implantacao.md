@@ -71,7 +71,7 @@ Checklist de CA-14:
 - [ ] Push na `main` gera implantação de produção; push em outra branch não gera implantação.
 - [ ] A primeira implantação da `main` terminou verde.
 
-Se a Vercel não aceitar o curinga `"*": false` em `git.deploymentEnabled`, a alternativa equivalente é o *Ignored Build Step* do painel com `[ "$VERCEL_GIT_COMMIT_REF" != "main" ]` (e a escolha é registrada na SPEC-002).
+Se a Vercel não aceitar o curinga `"**": false` em `git.deploymentEnabled`, a alternativa equivalente é o *Ignored Build Step* do painel com `[ "$VERCEL_GIT_COMMIT_REF" != "main" ]` (e a escolha é registrada na SPEC-002).
 
 ### 2.5 Auth com a URL da Vercel e usuário real (CA-13)
 - [ ] Supabase, Auth: Site URL = URL de produção; URLs de redirecionamento = só a de produção.
@@ -109,7 +109,7 @@ Registre no PR da implementação cada CA do checklist marcado e com a data (SPE
 **Só código**
 1. PR aprovado e CI verde (`verify`).
 2. Merge na `main`: a Vercel implanta sozinha.
-3. `npm run check:prod`.
+3. O `check:prod` roda sozinho depois da publicação (seção 3.1).
 
 **Com migração** (a migração é aplicada antes do merge, P-5)
 1. CI verde no PR (`verify`), que inclui pgTAP, integração e E2E. Se o GitHub Actions estiver fora do ar, espere: a regra da `main` não deixa fazer o merge sem ele. Para uma emergência em produção, a reversão da seção 4 não depende do CI.
@@ -134,9 +134,20 @@ Registre no PR da implementação cada CA do checklist marcado e com a data (SPE
 6. `npm run db:test:remote`.
 7. `npm run check:prod` **da branch**, antes do merge, quando a migração mudar o que o anônimo pode fazer (ele confere a escrita anônima nas tabelas de referência).
 8. Merge do PR (dispara a implantação da Vercel).
-9. `npm run check:prod`.
+9. O `check:prod` roda sozinho depois da publicação (seção 3.1).
 
 Como a migração chega ao remoto **antes** do código novo, toda migração precisa ser compatível com o código que está em produção: aditiva (tabela, coluna anulável ou com padrão, valor novo de enum, índice). Mudança que quebra o código antigo (renomear, apagar, `not null` sem padrão) é feita em duas etapas (specs ou PRs): expandir e, depois, contrair.
+
+### 3.1 Checagem automática (SPEC-025, fase 1)
+A Vercel avisa o GitHub quando publica, e o workflow "Check production" roda o `check:prod` no commit publicado. Se falhar, abre a issue **"Falha em produção"**, atribuída ao dono, ou comenta na que já estiver aberta. O texto é só o link da execução.
+
+**Configuração, uma vez:** no GitHub, Settings, Secrets and variables, Actions, aba **Variables**, crie `PRODUCTION_URL`, `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, com os mesmos valores do `.env.production.local`. São públicos. Sem elas, a checagem falha com "Variáveis ausentes".
+
+**Quando a issue aparecer:**
+1. Abra o link e leia as linhas `FALHA`.
+2. Se parecer falha de rede, use "Re-run failed jobs".
+3. Se for real, corrija por PR ou reverta (seção 4). Nada é revertido sozinho. Numa reversão, a checagem usa o código da versão antiga: tabela criada depois dela não é conferida.
+4. Feche a issue quando a checagem voltar a passar. Com ela aberta, uma falha nova vira comentário.
 
 ## 4. Reverter
 

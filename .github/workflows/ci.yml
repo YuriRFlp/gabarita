@@ -50,6 +50,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # An outgoing connection may otherwise be given a port the local Supabase needs.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npm run db:start:ci
       - run: npm run env:local
       # pgTAP goes first: the integration tests recreate the database and leave rows behind.
@@ -73,6 +75,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # An outgoing connection may otherwise be given a port the local Supabase needs.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npm run db:start:ci
       - run: npm run env:local
       # Without --with-deps: the runner has the libraries, and apt mirrors may take minutes.

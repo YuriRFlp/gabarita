@@ -1,6 +1,6 @@
 # SPEC-025 — Implantação automática em produção
 
-**Status:** aprovada · **Criada:** 2026-12-30 · **Atualizada:** 2026-12-30
+**Status:** em-implementacao · **Criada:** 2026-12-30 · **Atualizada:** 2026-12-30
 **Módulo:** infraestrutura (`.github/`, `scripts/`, `supabase/`) · **ADRs relacionados:** ADR-030 (aceito), ADR-008, ADR-009, ADR-014, ADR-029
 
 ## 1. Objetivo
@@ -359,7 +359,7 @@ A primeira execução da fase 4 usa uma migração inofensiva, com o dono acompa
 **A confirmar:**
 - Deployment Checks no plano Hobby, e aceitação de um status gravado pelo workflow.
 - Publicação de commits cujo autor é o App no plano Hobby.
-- Evento da Vercel que marca a publicação em produção, antes e depois de ligar os Deployment Checks.
+- Evento da Vercel que marca a publicação em produção. O projeto não cria `deployment` no GitHub (conferido em 2026-12-30), então a fase 1 usa `repository_dispatch`, com `vercel.deployment.success` e `vercel.deployment.promoted`. O primeiro também sai para previews, então o workflow ignora `client_payload.environment` igual a `preview`. Falta ver, na primeira execução, quais chegam, e repetir a conferência depois de ligar os Deployment Checks.
 - Code owner obrigatório com mínimo de zero aprovações.
 - `seed_writer`: `bypassrls` concedido por `postgres` e login pelo pooler.
 - CLI 3.2.0: `--remote=<url>` em `db push`, `db dump` e `test db`, transação por arquivo de migração e verificação do certificado.
@@ -383,3 +383,5 @@ A primeira execução da fase 4 usa uma migração inofensiva, com o dono acompa
 |---|---|
 | 2026-12-30 | Criação |
 | 2026-12-30 | Aprovada pelo dono, com as recomendações de P-1 a P-6; ADR-030 aceito. A fase 1 começa depois do merge da SPEC-024. |
+| 2026-12-30 | Fase 1 implementada: `check-production.yml` confere se o SHA do aviso está na `main` antes de executar código dele; o aviso de falha roda num job separado, com o código da `main` e sem instalar pacotes, porque é o único que escreve issues. As execuções dos CA-1 a CA-3 só são possíveis depois do merge: `repository_dispatch` exige o workflow na `main`. |
+| 2026-12-30 | Revisão da fase 1: reprovada por tratar avisos de preview como produção. Corrigido: filtro e grupo de `concurrency` por ambiente, prazo menor no passo do `check:prod` (um job que estoura o prazo é cancelado e não avisaria) e `vercel.json`, que publicava previews sem querer (SPEC-002, CA-1). |

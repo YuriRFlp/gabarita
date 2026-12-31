@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { matchesGlob } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -23,7 +24,20 @@ describe('CA-1 — vercel.json', () => {
     expect(enabled).toEqual(['main']);
   });
 
-  it('disables deployment for every other branch', () => {
-    expect(config.git.deploymentEnabled['*']).toBe(false);
+  // Vercel's rules: minimatch patterns, one `true` is enough, and a branch without a rule deploys.
+  function deploys(branch: string): boolean {
+    const rules = Object.entries(config.git.deploymentEnabled).filter(([pattern]) =>
+      matchesGlob(branch, pattern),
+    );
+    return rules.length === 0 || rules.some(([, enabled]) => enabled);
+  }
+
+  it.each([
+    ['main', true],
+    ['fix', false],
+    ['feat/spec-025-production-check', false],
+    ['tmp/a/b', false],
+  ])('deploys %s: %s', (branch, expected) => {
+    expect(deploys(branch)).toBe(expected);
   });
 });
