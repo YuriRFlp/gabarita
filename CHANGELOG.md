@@ -14,6 +14,7 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/). Data
 - "Sair" durante o download da revisão offline não deixa mais o cache ser gravado de novo depois de apagado (SPEC-021, CA-16). O cache só tinha a casca e arquivos do site, sem dado pessoal.
 - Fidelidade das provas (SPEC-016, Emenda 1): só a linha marcada com `[imagem]` fica como "não verificável pelo PDF". Antes, uma questão com figura ou com "imagem" nas notas de revisão era isenta inteira, e um enunciado diferente do caderno não impedia a troca da fonte. Trechos com menos de 12 caracteres também passam a ser conferidos. Skill `exam-extractor` 1.1.0.
 - Teste instável: a checagem de contraste dos E2E espera a transição de cor da troca de tema terminar; antes, podia medir uma cor intermediária.
+- Teste instável: a mesma checagem espera a página ter título. Depois de salvar, o Next.js troca os metadados e a página fica um instante sem `<title>`, o que derrubou o CI da `main` em 2026-12-31.
 - Testes instáveis: os de componente que conferem foco ou navegação depois de um aviso passam a esperar o efeito (`waitFor`), os de envio de revisões ao sair gravam a fila de uma vez, em vez de 250 gravações que passavam do prazo com a máquina carregada, e o teste de integração do filtro vazio da prática usa uma banca fictícia, para não depender das provas carregadas no banco local.
 
 ### Alterado

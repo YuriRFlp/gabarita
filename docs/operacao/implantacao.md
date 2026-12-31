@@ -146,7 +146,7 @@ Quando publica, a Vercel marca o commit com o status "Vercel", e o workflow "Che
 **Quando a issue aparecer:**
 1. Abra o link e leia as linhas `FALHA`.
 2. Se parecer falha de rede, use "Re-run failed jobs".
-3. Se for real, corrija por PR ou reverta (seção 4). Nada é revertido sozinho. Uma reversão pelo painel da Vercel não aciona a checagem: rode `npm run check:prod` à mão.
+3. Se for real, corrija por PR ou reverta (seção 4). Nada é revertido sozinho. Não há garantia de que uma reversão pelo painel da Vercel acione a checagem: rode `npm run check:prod` à mão.
 4. Feche a issue quando a checagem voltar a passar. Com ela aberta, uma falha nova vira comentário.
 
 ## 4. Reverter

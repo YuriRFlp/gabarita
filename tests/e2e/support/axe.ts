@@ -16,6 +16,8 @@ async function waitForTransitions(page: Page): Promise<void> {
 
 /** Scans the whole page (color contrast included) and fails on serious or critical violations. */
 export async function expectNoSeriousA11yViolations(page: Page): Promise<void> {
+  // After a server action, Next.js swaps the page metadata and leaves the document untitled for a moment.
+  await expect(page).toHaveTitle(/\S/);
   await waitForTransitions(page);
   const result = await new AxeBuilder({ page }).analyze();
   const serious = result.violations
