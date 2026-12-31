@@ -31,6 +31,20 @@ describe('runCommand', () => {
     expect(result.stdout).toBe('yes');
   });
 
+  it('sends the input to the command', async () => {
+    const result = await runCommand('node', ['-e', 'process.stdin.pipe(process.stdout)'], {
+      input: 'segredo',
+    });
+    expect(result).toEqual({ code: 0, stdout: 'segredo', stderr: '' });
+  });
+
+  it('returns the exit code of a command that ends without reading its input', async () => {
+    const result = await runCommand('node', ['-e', 'process.exit(5)'], {
+      input: 'x'.repeat(1024 * 1024),
+    });
+    expect(result.code).toBe(5);
+  });
+
   it('returns a non-zero code when the command does not exist', async () => {
     const result = await runCommand('gabarita-no-such-command', []);
     expect(result.code).not.toBe(0);
