@@ -11,6 +11,8 @@ export type CommandRunner = (
     cwd?: string;
     /** Hands the terminal to the command (for prompts such as gpg's); nothing is captured. */
     interactive?: boolean;
+    /** Sent to stdin, so a secret never shows up in the process list. Ignored when interactive. */
+    input?: string;
   },
 ) => Promise<CommandResult>;
 
@@ -39,7 +41,7 @@ export const runCommand: CommandRunner = (command, args, options) =>
 
 const runCaptured: CommandRunner = (command, args, options) =>
   new Promise((resolve) => {
-    execFile(
+    const child = execFile(
       command,
       [...args],
       {
@@ -53,4 +55,8 @@ const runCaptured: CommandRunner = (command, args, options) =>
         resolve({ code, stdout, stderr: error && !stderr ? error.message : stderr });
       },
     );
+    if (options?.input === undefined) return;
+    // A command that ends without reading its input is reported by its exit code, not by EPIPE.
+    child.stdin?.on('error', () => undefined);
+    child.stdin?.end(options.input);
   });

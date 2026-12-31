@@ -42,6 +42,7 @@ flowchart LR
 - **Variáveis:** na Vercel entram `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (públicas) e `CRON_SECRET` (só servidor, sem `NEXT_PUBLIC_`; a Vercel a envia como `Authorization: Bearer` nas chamadas do cron). A senha do banco remoto vive no gerenciador de senhas e na sessão do terminal.
 - **Ping diário:** o cron do `vercel.json` (`0 9 * * *`) chama `/api/keepalive`, rota aberta que exige `CRON_SECRET` e executa `keepalive()` no banco com a chave publicável, para o Supabase Free não pausar o projeto por 7 dias sem uso (SPEC-007).
 - **Verificação:** `npm run check:prod` confere, sem credenciais, redirecionamento, cabeçalhos, cadastro desligado, leitura anônima negada nas tabelas e escrita anônima negada nas de referência. Roda sozinho depois de cada publicação (`.github/workflows/check-production.yml`) e abre a issue "Falha em produção" se algo falhar (SPEC-025, ADR-030).
+- **Aprovação:** mudança em código que roda com privilégio (workflows, scripts, dependências, migrações, pgTAP) tem o dono no `.github/CODEOWNERS`. O agente usa um GitHub App sem administração, com token de 1 hora (`npm run agent:login`, SPEC-025, ADR-030). A exigência passa a valer com a configuração da seção 10 do runbook.
 - Passo a passo em [operacao/implantacao.md](operacao/implantacao.md); decisão em [ADR-008](adr/ADR-008-implantacao-e-backup-locais.md).
 
 ## Modos de IA

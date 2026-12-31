@@ -85,6 +85,7 @@ Variáveis de ambiente: `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLI
 | `npm run seed:generate` | Regenera `supabase/seed.sql` a partir do JSON |
 | `npm run catalog:check` | Confere os links e as datas de conferência do catálogo (com rede) |
 | `npm run owner:targets -- --file <caminho>` | Grava os cargos-alvo do dono a partir de um arquivo local; `--dry-run` só mostra as fatias |
+| `npm run agent:login` | Faz o `gh` e o `git` usarem o GitHub App do agente por 1 hora (precisa da configuração da seção 10 do runbook) |
 | `npm run db:link -- <ref>` | Liga o repositório ao projeto Supabase remoto (uma vez por máquina) |
 | `npm run db:push` | Aplica migrações e seed no remoto, com guardas e confirmação (precisa de `SUPABASE_DB_PASSWORD` na sessão) |
 | `npm run db:test:remote` | pgTAP contra o remoto, depois do `db:push` |

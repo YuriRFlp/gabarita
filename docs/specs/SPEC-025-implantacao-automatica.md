@@ -1,6 +1,6 @@
 # SPEC-025 — Implantação automática em produção
 
-**Status:** em-implementacao · **Criada:** 2026-12-30 · **Atualizada:** 2026-12-30
+**Status:** em-implementacao · **Criada:** 2026-12-30 · **Atualizada:** 2026-12-31
 **Módulo:** infraestrutura (`.github/`, `scripts/`, `supabase/`) · **ADRs relacionados:** ADR-030 (aceito), ADR-008, ADR-009, ADR-014, ADR-029
 
 ## 1. Objetivo
@@ -239,6 +239,7 @@ concurrency:
 |---|---|---|
 | 1 | `.github/workflows/check-production.yml`, `scripts/report-failure.ts` | Criar |
 | 2 | `.github/CODEOWNERS`, `tests/ci/codeowners.test.ts`, `scripts/agent-token.ts` | Criar |
+| 2 | `scripts/command-runner.ts` (entrada por stdin), `package.json` (`agent:login`) | Alterar |
 | 3 | `.github/workflows/deploy.yml`, `scripts/release-plan.ts` | Criar |
 | 4 | `scripts/deploy-target.ts`, `deploy-backup.ts`, `deploy-migrations.ts`, `deploy-seed.ts`, `safe-output.ts` | Criar |
 | 4 | `scripts/push-migrations.ts` (preflight com base configurável), `scripts/test-remote.ts` (alvo por URL e saída filtrada) | Alterar |
@@ -303,8 +304,8 @@ Nenhum valor secreto passa pelo agente. Use as telas do GitHub, da Vercel e do S
 **Fase 2**
 1. Criar o App com as permissões de § 5.2, instalá-lo só neste repositório e guardar a chave privada na máquina do agente.
 2. Provar que o agente trabalha com o App.
-3. Tirar do WSL o login do `gh`, a chave SSH da conta e o token do Supabase. Revogar os três nos sites.
-4. Alterar o ruleset (§ 5.2).
+3. Alterar o ruleset (§ 5.2) e provar os CA-4 a CA-6. Se o CA-5 não bloquear, parar.
+4. Tirar do WSL o login do `gh`, a chave SSH da conta e o token do Supabase. Revogar os três nos sites.
 
 **Fase 3**
 1. Vercel, Deployment Checks: exigir `release`.
@@ -346,6 +347,7 @@ A primeira execução da fase 4 usa uma migração inofensiva, com o dono acompa
 - Uma falha no GitHub, numa action fixada ou num dos 21 pacotes, se passar pela revisão, alcança o banco.
 - O dono pode aprovar sem ler. A aprovação vale o cuidado de quem aprova.
 - Código fora do CODEOWNERS não toca a senha, mas vai ao ar e lê os dados de quem usa o aplicativo. A defesa é o CI e, na etapa 3, a revisão.
+- `questions:load --remote` e `owner:targets` usam a senha principal e importam `src/`, que não exige aprovação. Ficam fora da automação (§ 3): só o dono os roda, depois de conferir o que mudou em `src/`.
 - O agente pode gravar dados errados no catálogo. Corrige-se por outro PR.
 - Se o agente rodar no mesmo computador em que o dono tem o navegador logado, a separação não é completa.
 - A exceção do ruleset permite ao dono fazer merge com o CI vermelho por engano.
@@ -387,3 +389,6 @@ A primeira execução da fase 4 usa uma migração inofensiva, com o dono acompa
 | 2026-12-30 | Revisão da fase 1: reprovada por tratar avisos de preview como produção. Corrigido: filtro e grupo de `concurrency` por ambiente, prazo menor no passo do `check:prod` (um job que estoura o prazo é cancelado e não avisaria) e `vercel.json`, que publicava previews sem querer (SPEC-002, CA-1). |
 | 2026-12-31 | PR 40 na `main`. A Vercel publicou a `main` com a regra nova e não criou prévia, mas não enviou o `repository_dispatch`. Provas com avisos simulados: prévia ignorada (run 52965295705); commit fora da `main` barrado (CA-2, run 52965326403); issue 41 aberta e depois comentada, só com links (CA-3, run 52965418721, variáveis ausentes). O gatilho passa a ser o evento `status`. |
 | 2026-12-31 | **Fase 1 concluída.** PR 42 na `main`, e a publicação real dele acionou a checagem no commit publicado: 51 de 51 (CA-1, run 52967448515). Issue 41 fechada: veio das provas, não de uma falha. A spec segue `em-implementacao` para as fases 2 a 4. |
+| 2026-12-31 | Fase 2, parte do código: CODEOWNERS, teste do CA-7 e `npm run agent:login`, que gera o token do App, recusa um App com permissão diferente da § 5.2 e entrega o token ao `gh` por stdin. Provado no Actions, com um token do mesmo tipo, que o `gh` e o `git` aceitam esse login (run 52981688100, branch temporária apagada). O CA-7 já vale para os comandos de produção manuais, porque o `deploy.yml` só nasce na fase 3. Faltam a configuração do dono (§ 5.13) e as provas dos CA-4 a CA-6. |
+| 2026-12-31 | Revisão da fase 2, primeira rodada: reprovada porque o doc 06 dizia que nenhum script com credencial de produção importa `src/`, e dois importam (§ 7). Corrigido. O teste do CA-7 passa a falhar diante de comando ou import que não sabe seguir, e o `agent:login` recusa App instalado em todos os repositórios. Em § 5.13, o ruleset e as provas vêm antes de tirar as credenciais do WSL, para o dono só depender do App depois de provado. |
+| 2026-12-31 | Revisão da fase 2, segunda rodada: aprovada, sem bloqueantes. Ficam registrados: **fase 2, ao concluir**, `CLAUDE.md` e a skill `commit` (401 e workflows que o agente não envia); **fase 3**, trocar no teste do CA-7 a lista de comandos recusados por uma de permitidos e recusar `working-directory`, `defaults` e `NODE_OPTIONS`; **fase 4**, `backup` e `check:prod` leem `src/shared/supabase/database.types.ts`, sem dono, como dado: decidir se precisa de dono. |

@@ -149,6 +149,8 @@ Quando publica, a Vercel marca o commit com o status "Vercel", e o workflow "Che
 3. Se for real, corrija por PR ou reverta (seção 4). Nada é revertido sozinho. Não há garantia de que uma reversão pelo painel da Vercel acione a checagem: rode `npm run check:prod` à mão.
 4. Feche a issue quando a checagem voltar a passar. Com ela aberta, uma falha nova vira comentário.
 
+**Limite:** o GitHub lista no máximo 10 branches por commit. Com 11 ou mais contendo o commit publicado, a checagem pode não rodar. Nesse caso, rode `npm run check:prod` à mão.
+
 ## 4. Reverter
 
 - **Código:** no painel da Vercel, "Promote" da implantação anterior (não gera build novo). Se a migração já aplicada era aditiva, o código antigo continua funcionando.
@@ -235,3 +237,76 @@ O cadastro continua desligado; a única conta além da do dono é uma conta de t
   - **Conferido pelo dono depois do merge:** `check:prod` e uso do aplicativo, configuração do Auth no painel (CA-11) e ensaio de restauração.
   - **Execução agendada do cron (2026-12-14):** confirmada nos logs do Supabase (`POST /rest/v1/rpc/keepalive`, `200`, às 06:22 de Brasília).
 - **Região das funções no plano Hobby e Node 26 na Vercel** (seções 2.2 e 2.4): conferir no painel.
+
+## 10. Identidade do agente (SPEC-025, fase 2)
+
+O agente trabalha com um GitHub App seu, sem poder de administração, e não com a sua conta. O objetivo é que mudança em caminho do `.github/CODEOWNERS` (workflows, scripts, dependências, migrações, pgTAP) só entre na `main` com a sua aprovação, e que o resto só precise do `verify` verde. Isso só vale depois das provas da seção 10.4.
+
+Faça na ordem. Os passos no GitHub e no Supabase são pelo navegador, e nenhum valor passa pelo chat.
+
+### 10.1 Criar o App
+1. No GitHub: foto do perfil, Settings, Developer settings, GitHub Apps, **New GitHub App**.
+2. Nome: `gabarita-agent-<algo seu>` (precisa ser único no GitHub). Homepage URL: o endereço do repositório. Em Webhook, desmarque **Active**.
+3. Em **Repository permissions**, marque só estas, e nenhuma em Organization ou Account:
+
+   | Permissão | Acesso |
+   |---|---|
+   | Actions | Read-only |
+   | Checks | Read-only |
+   | Commit statuses | Read-only |
+   | Contents | Read and write |
+   | Pull requests | Read and write |
+
+   Metadata (Read-only) entra sozinha. O `agent:login` recusa o App se algo diferir desta lista ou se ele estiver em todos os repositórios.
+4. Em "Where can this GitHub App be installed?", escolha **Only on this account** e crie.
+5. Na página do App, copie o **Client ID** e clique em **Generate a private key**. O navegador baixa um arquivo `.pem`.
+6. No menu **Install App**, instale na sua conta com **Only select repositories** e só o `gabarita`.
+
+### 10.2 Guardar a chave na máquina do agente
+No terminal do WSL, com o caminho do arquivo baixado e o Client ID copiado:
+
+```bash
+mkdir -p -m 700 ~/.config/gabarita-agent
+mv "/mnt/c/Users/<usuário>/Downloads/<arquivo>.pem" ~/.config/gabarita-agent/private-key.pem
+chmod 600 ~/.config/gabarita-agent/private-key.pem
+echo '<Client ID>' > ~/.config/gabarita-agent/client-id
+```
+
+Depois, o agente roda:
+
+```bash
+git remote set-url origin https://github.com/YuriRFlp/gabarita.git
+npm run agent:login
+gh auth status   # a conta ativa termina em [bot]
+```
+
+O token vale 1 hora. Quando o `gh` ou o `git` responderem 401, repita o `npm run agent:login`.
+
+### 10.3 Alterar a regra da `main`
+No repositório: Settings, Rules, Rulesets, **Protect main**.
+1. Em **Bypass list**, adicione **Repository admin** e troque "Always" por **For pull requests only**. Sem isso, você não consegue fazer merge dos seus próprios PRs nesses caminhos, porque ninguém aprova o próprio PR. Não ponha o App do agente nesta lista. A exceção também deixa você fazer merge com o `verify` vermelho: confira antes.
+2. Em **Require a pull request before merging**, mantenha **Required approvals** em 0 e marque **Dismiss stale pull request approvals when new commits are pushed** e **Require review from Code Owners**.
+3. Salve.
+
+### 10.4 Provar antes de confiar
+Antes de cada prova, o agente confere com `gh auth status` que a conta ativa termina em `[bot]` e com `git remote -v` que o endereço é HTTPS: a sua conta ainda está no WSL, e com ela o teste alteraria a regra de verdade. As provas usam PRs temporários, e o resultado vai para a SPEC-025:
+1. **CA-4:** alterar a regra da `main`, ler ou gravar segredo de ambiente, publicar um status e enviar um workflow. O GitHub tem de recusar os quatro por falta de permissão, e o código de cada recusa fica anotado. Um 404 não prova nada se o ambiente não existir: nesse caso, crie um ambiente de teste vazio, repita e apague-o.
+2. **CA-5:** um PR num caminho do CODEOWNERS, com `verify` verde, fica bloqueado até você aprovar. Um commit novo bloqueia de novo.
+3. **CA-6:** um PR fora desses caminhos, com `verify` verde, pode entrar sem aprovação.
+
+**Se o CA-5 não bloquear, pare aqui.** O GitHub não documenta se a revisão de code owner vale com 0 aprovações exigidas. Sem o bloqueio, a proteção não existe, e a decisão volta para você antes de seguir.
+
+### 10.5 Tirar as suas credenciais do WSL
+Só depois das provas da seção 10.4.
+1. `gh auth logout --hostname github.com --user YuriRFlp`.
+2. No GitHub, Settings, Applications, Authorized OAuth Apps: revogue **GitHub CLI**. Em SSH and GPG keys, apague a chave do WSL.
+3. No Supabase, Account, Access Tokens: revogue o token da CLI. No WSL, `npx supabase logout`.
+4. Tire a pasta `secrets/` do alcance do agente: gerenciador de senhas ou mídia que fique desconectada. Uma pasta do Windows não serve, porque o WSL lê `/mnt/c`. Pelo mesmo motivo, confira que o `.pem` não ficou em Downloads.
+
+Depois disso, use o navegador para aprovar e fazer merge. O `db:push` continua pedindo a senha na sessão (seção 1); faça-o num terminal seu, e não peça ao agente. Ainda não foi testado se ele funciona sem o login da CLI: se falhar, entre de novo com `npx supabase login`, saia ao terminar e revogue o token novo no site.
+
+### 10.6 O que o agente deixa de fazer
+- **Mudar `.github/workflows/`:** o GitHub recusa o envio. O agente entrega o arquivo pronto e você o publica pelo site, num PR seu.
+- **Repetir um job do CI, mexer em issues e alterar variáveis ou regras:** fica com você, pelo site.
+
+**Se a chave do App vazar:** na página do App, apague a chave e gere outra. Para cortar o acesso na hora, use **Suspend** na instalação.

@@ -37,6 +37,7 @@
     "db:test:remote": "node scripts/test-remote.ts",
     "backup": "node scripts/backup-db.ts",
     "backup:verify": "node scripts/verify-backup.ts",
+    "agent:login": "node scripts/agent-token.ts",
     "check:prod": "node scripts/check-production.ts",
     "bank:audit-outdated": "node scripts/audit-outdated.ts",
     "bank:migrate-schema": "node scripts/question-bank/migrate-schema.ts",
