@@ -1,6 +1,6 @@
 # SPEC-025 — Implantação automática em produção
 
-**Status:** em-implementacao · **Criada:** 2026-12-30 · **Atualizada:** 2026-12-30
+**Status:** em-implementacao · **Criada:** 2026-12-30 · **Atualizada:** 2026-12-31
 **Módulo:** infraestrutura (`.github/`, `scripts/`, `supabase/`) · **ADRs relacionados:** ADR-030 (aceito), ADR-008, ADR-009, ADR-014, ADR-029
 
 ## 1. Objetivo
@@ -239,6 +239,7 @@ concurrency:
 |---|---|---|
 | 1 | `.github/workflows/check-production.yml`, `scripts/report-failure.ts` | Criar |
 | 2 | `.github/CODEOWNERS`, `tests/ci/codeowners.test.ts`, `scripts/agent-token.ts` | Criar |
+| 2 | `scripts/command-runner.ts` (entrada por stdin), `package.json` (`agent:login`) | Alterar |
 | 3 | `.github/workflows/deploy.yml`, `scripts/release-plan.ts` | Criar |
 | 4 | `scripts/deploy-target.ts`, `deploy-backup.ts`, `deploy-migrations.ts`, `deploy-seed.ts`, `safe-output.ts` | Criar |
 | 4 | `scripts/push-migrations.ts` (preflight com base configurável), `scripts/test-remote.ts` (alvo por URL e saída filtrada) | Alterar |
@@ -387,3 +388,4 @@ A primeira execução da fase 4 usa uma migração inofensiva, com o dono acompa
 | 2026-12-30 | Revisão da fase 1: reprovada por tratar avisos de preview como produção. Corrigido: filtro e grupo de `concurrency` por ambiente, prazo menor no passo do `check:prod` (um job que estoura o prazo é cancelado e não avisaria) e `vercel.json`, que publicava previews sem querer (SPEC-002, CA-1). |
 | 2026-12-31 | PR 40 na `main`. A Vercel publicou a `main` com a regra nova e não criou prévia, mas não enviou o `repository_dispatch`. Provas com avisos simulados: prévia ignorada (run 52965295705); commit fora da `main` barrado (CA-2, run 52965326403); issue 41 aberta e depois comentada, só com links (CA-3, run 52965418721, variáveis ausentes). O gatilho passa a ser o evento `status`. |
 | 2026-12-31 | **Fase 1 concluída.** PR 42 na `main`, e a publicação real dele acionou a checagem no commit publicado: 51 de 51 (CA-1, run 52967448515). Issue 41 fechada: veio das provas, não de uma falha. A spec segue `em-implementacao` para as fases 2 a 4. |
+| 2026-12-31 | Fase 2, parte do código: CODEOWNERS, teste do CA-7 e `npm run agent:login`, que gera o token do App, recusa um App com permissão diferente da § 5.2 e entrega o token ao `gh` por stdin. Provado no Actions, com um token do mesmo tipo, que o `gh` e o `git` aceitam esse login (run 52981688100, branch temporária apagada). O CA-7 já vale para os comandos de produção manuais, porque o `deploy.yml` só nasce na fase 3. Faltam a configuração do dono (§ 5.13) e as provas dos CA-4 a CA-6. |

@@ -117,6 +117,7 @@ supabase/tests/               pgTAP (RLS, restrições, visões)
 
 - Chaves só em variáveis de ambiente do servidor; nada com `NEXT_PUBLIC_` além da URL e da chave publicável do Supabase (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`).
 - A senha do banco remoto (`SUPABASE_DB_PASSWORD`) só existe como variável de ambiente da sessão do terminal: nunca em arquivo versionado, em `.env*` nem em segredo do GitHub Actions.
+- Script que usa credencial de produção só importa arquivos com dono no `.github/CODEOWNERS`, nunca de `src/` (`tests/ci/codeowners.test.ts`, SPEC-025).
 - Toda entrada externa (formulário, JSON colado do chat do Claude, importação de questões) é validada com Zod antes de tocar o banco.
 - Markdown de materiais é renderizado sanitizado.
 
