@@ -1,0 +1,15 @@
+# Code that runs with privilege needs the owner's approval (ADR-030, SPEC-025 § 5.2).
+# The last matching line wins.
+/.github/ @YuriRFlp
+/.claude/ @YuriRFlp
+/scripts/ @YuriRFlp
+/tests/ci/ @YuriRFlp
+/package.json @YuriRFlp
+/package-lock.json @YuriRFlp
+/.npmrc @YuriRFlp
+/.nvmrc @YuriRFlp
+/vercel.json @YuriRFlp
+/next.config.ts @YuriRFlp
+/supabase/ @YuriRFlp
+# No owner on purpose: the seed runs with a role limited to the public catalog.
+/supabase/seed.sql
