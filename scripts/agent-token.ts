@@ -22,6 +22,7 @@ export const AGENT_PERMISSIONS: Readonly<Record<string, string>> = {
 
 const installationSchema = z.object({
   id: z.number(),
+  repository_selection: z.string(),
   permissions: z.record(z.string(), z.string()),
 });
 const tokenSchema = z.object({ token: z.string().min(1), expires_at: z.string() });
@@ -74,6 +75,10 @@ export async function createInstallationToken(
   const installation = installationSchema.parse(
     await request('GET', `/repos/${REPOSITORY}/installation`),
   );
+  // The key on this machine can ask for a token of every repository where the App is installed.
+  if (installation.repository_selection !== 'selected') {
+    throw new Error('O App está em todos os repositórios. Na instalação, deixe só o gabarita.');
+  }
   const problems = permissionProblems(installation.permissions);
   if (problems.length > 0) {
     throw new Error(`Permissões do App diferentes da SPEC-025:\n- ${problems.join('\n- ')}`);
@@ -88,14 +93,16 @@ export async function createInstallationToken(
 
 /** Hands the token to gh through stdin and makes git use gh for https://github.com. */
 export async function loginWithToken(token: string, run: CommandRunner): Promise<void> {
+  // Both win over the saved login, so the next gh commands would keep another identity.
+  const variable = ['GH_TOKEN', 'GITHUB_TOKEN'].find((name) => process.env[name]);
+  if (variable) throw new Error(`Tire ${variable} do ambiente: o gh usaria essa conta.`);
+
   const steps: readonly (readonly [args: string[], input?: string])[] = [
     [['auth', 'login', '--hostname', HOST, '--git-protocol', 'https', '--with-token'], token],
     [['auth', 'setup-git', '--hostname', HOST]],
   ];
-  // GH_TOKEN and GITHUB_TOKEN win over the saved login, so gh would keep another identity.
-  const env = { ...process.env, GH_TOKEN: undefined, GITHUB_TOKEN: undefined };
   for (const [args, input] of steps) {
-    const result = await run('gh', args, { env, input });
+    const result = await run('gh', args, { input });
     if (result.code !== 0) {
       const detail = result.stderr.replaceAll(token, '***').trim();
       throw new Error(`gh ${args.slice(0, 2).join(' ')} falhou: ${detail}`);

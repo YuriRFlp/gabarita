@@ -61,12 +61,15 @@ describe('SPEC-025 § 5.2 — permissionProblems', () => {
 });
 
 describe('SPEC-025 § 5.2 — createInstallationToken', () => {
-  function fakeGitHub(permissions: Readonly<Record<string, string>>, status = 200) {
+  function fakeGitHub(
+    permissions: Readonly<Record<string, string>>,
+    { status = 200, repository_selection = 'selected' } = {},
+  ) {
     const calls: { method?: string; url: string; body?: unknown }[] = [];
     const fetchFn = async (url: string, init?: RequestInit) => {
       calls.push({ method: init?.method, url, body: init?.body });
       return url.endsWith('/installation')
-        ? Response.json({ id: 9, permissions }, { status })
+        ? Response.json({ id: 9, repository_selection, permissions }, { status })
         : Response.json({ token: TOKEN, expires_at: '2027-01-05T13:00:00Z' }, { status: 201 });
     };
     return { calls, fetchFn };
@@ -98,8 +101,17 @@ describe('SPEC-025 § 5.2 — createInstallationToken', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('does not ask for a token when the App reaches every repository', async () => {
+    const { calls, fetchFn } = fakeGitHub(AGENT_PERMISSIONS, { repository_selection: 'all' });
+
+    await expect(createInstallationToken(credentials, NOW, fetchFn)).rejects.toThrow(
+      'O App está em todos os repositórios',
+    );
+    expect(calls).toHaveLength(1);
+  });
+
   it('fails with only the status when GitHub refuses', async () => {
-    const { fetchFn } = fakeGitHub(AGENT_PERMISSIONS, 401);
+    const { fetchFn } = fakeGitHub(AGENT_PERMISSIONS, { status: 401 });
 
     await expect(createInstallationToken(credentials, NOW, fetchFn)).rejects.toThrow(
       /^O GitHub respondeu 401 a GET \/repos\/YuriRFlp\/gabarita\/installation$/,
@@ -110,10 +122,13 @@ describe('SPEC-025 § 5.2 — createInstallationToken', () => {
 describe('SPEC-025 § 5.2 — loginWithToken', () => {
   const ok = { code: 0, stdout: '', stderr: '' };
 
+  beforeEach(() => {
+    vi.stubEnv('GH_TOKEN', undefined);
+    vi.stubEnv('GITHUB_TOKEN', undefined);
+  });
   afterEach(() => vi.unstubAllEnvs());
 
   it('sends the token through stdin, never as an argument or a variable', async () => {
-    vi.stubEnv('GH_TOKEN', 'outro');
     const run = vi.fn<CommandRunner>().mockResolvedValue(ok);
 
     await loginWithToken(TOKEN, run);
@@ -123,10 +138,15 @@ describe('SPEC-025 § 5.2 — loginWithToken', () => {
       'gh auth setup-git --hostname github.com',
     ]);
     expect(run.mock.calls.map(([, , options]) => options?.input)).toEqual([TOKEN, undefined]);
-    for (const [, , options] of run.mock.calls) {
-      expect(options?.env).toMatchObject({ GH_TOKEN: undefined, GITHUB_TOKEN: undefined });
-      expect(JSON.stringify(options?.env)).not.toContain(TOKEN);
-    }
+    expect(run.mock.calls.map(([, , options]) => options?.env)).toEqual([undefined, undefined]);
+  });
+
+  it.each(['GH_TOKEN', 'GITHUB_TOKEN'])('refuses to log in while %s is set', async (name) => {
+    vi.stubEnv(name, 'outro');
+    const run = vi.fn<CommandRunner>().mockResolvedValue(ok);
+
+    await expect(loginWithToken(TOKEN, run)).rejects.toThrow(`Tire ${name} do ambiente`);
+    expect(run).not.toHaveBeenCalled();
   });
 
   it('stops at the first failure, without the token in the message', async () => {
