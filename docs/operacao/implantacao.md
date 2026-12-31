@@ -240,7 +240,7 @@ O cadastro continua desligado; a única conta além da do dono é uma conta de t
 
 ## 10. Identidade do agente (SPEC-025, fase 2)
 
-O agente trabalha com um GitHub App seu, sem poder de administração, e não com a sua conta. Mudança em caminho do `.github/CODEOWNERS` (workflows, scripts, dependências, migrações, pgTAP) só entra na `main` com a sua aprovação. O resto só precisa do `verify` verde.
+O agente trabalha com um GitHub App seu, sem poder de administração, e não com a sua conta. O objetivo é que mudança em caminho do `.github/CODEOWNERS` (workflows, scripts, dependências, migrações, pgTAP) só entre na `main` com a sua aprovação, e que o resto só precise do `verify` verde. Isso só vale depois das provas da seção 10.4.
 
 Faça na ordem. Os passos no GitHub e no Supabase são pelo navegador, e nenhum valor passa pelo chat.
 
@@ -257,7 +257,7 @@ Faça na ordem. Os passos no GitHub e no Supabase são pelo navegador, e nenhum 
    | Contents | Read and write |
    | Pull requests | Read and write |
 
-   Metadata (Read-only) entra sozinha. O `agent:login` recusa o App se algo diferir desta lista.
+   Metadata (Read-only) entra sozinha. O `agent:login` recusa o App se algo diferir desta lista ou se ele estiver em todos os repositórios.
 4. Em "Where can this GitHub App be installed?", escolha **Only on this account** e crie.
 5. Na página do App, copie o **Client ID** e clique em **Generate a private key**. O navegador baixa um arquivo `.pem`.
 6. No menu **Install App**, instale na sua conta com **Only select repositories** e só o `gabarita`.
@@ -284,20 +284,28 @@ O token vale 1 hora. Quando o `gh` ou o `git` responderem 401, repita o `npm run
 
 ### 10.3 Alterar a regra da `main`
 No repositório: Settings, Rules, Rulesets, **Protect main**.
-1. Em **Bypass list**, adicione **Repository admin** e troque "Always" por **For pull requests only**. Sem isso, você não consegue fazer merge dos seus próprios PRs nesses caminhos, porque ninguém aprova o próprio PR.
+1. Em **Bypass list**, adicione **Repository admin** e troque "Always" por **For pull requests only**. Sem isso, você não consegue fazer merge dos seus próprios PRs nesses caminhos, porque ninguém aprova o próprio PR. Não ponha o App do agente nesta lista. A exceção também deixa você fazer merge com o `verify` vermelho: confira antes.
 2. Em **Require a pull request before merging**, mantenha **Required approvals** em 0 e marque **Dismiss stale pull request approvals when new commits are pushed** e **Require review from Code Owners**.
 3. Salve.
 
-### 10.4 Tirar as suas credenciais do WSL
-Só depois de o agente provar que trabalha com o App.
+### 10.4 Provar antes de confiar
+O agente faz as provas com PRs temporários e anota o resultado na SPEC-025:
+1. **CA-4:** alterar a regra da `main`, ler ou gravar segredo de ambiente, publicar um status e enviar um workflow. O GitHub tem de recusar os quatro.
+2. **CA-5:** um PR num caminho do CODEOWNERS, com `verify` verde, fica bloqueado até você aprovar. Um commit novo bloqueia de novo.
+3. **CA-6:** um PR fora desses caminhos, com `verify` verde, pode entrar sem aprovação.
+
+**Se o CA-5 não bloquear, pare aqui.** O GitHub não documenta se a revisão de code owner vale com 0 aprovações exigidas. Sem o bloqueio, a proteção não existe, e a decisão volta para você antes de seguir.
+
+### 10.5 Tirar as suas credenciais do WSL
+Só depois das provas da seção 10.4.
 1. `gh auth logout --hostname github.com --user YuriRFlp`.
 2. No GitHub, Settings, Applications, Authorized OAuth Apps: revogue **GitHub CLI**. Em SSH and GPG keys, apague a chave do WSL.
 3. No Supabase, Account, Access Tokens: revogue o token da CLI. No WSL, `npx supabase logout`.
-4. Tire a pasta `secrets/` do WSL, para um lugar que o agente não alcance.
+4. Tire a pasta `secrets/` do alcance do agente: gerenciador de senhas ou mídia que fique desconectada. Uma pasta do Windows não serve, porque o WSL lê `/mnt/c`. Pelo mesmo motivo, confira que o `.pem` não ficou em Downloads.
 
-Depois disso, use o navegador para aprovar e fazer merge. O `db:push` continua pedindo a senha na sessão (seção 1); faça-o num terminal seu, e não peça ao agente.
+Depois disso, use o navegador para aprovar e fazer merge. O `db:push` continua pedindo a senha na sessão (seção 1); faça-o num terminal seu, e não peça ao agente. Ainda não foi testado se ele funciona sem o login da CLI: se falhar, entre de novo com `npx supabase login` e saia ao terminar.
 
-### 10.5 O que o agente deixa de fazer
+### 10.6 O que o agente deixa de fazer
 - **Mudar `.github/workflows/`:** o GitHub recusa o envio. O agente entrega o arquivo pronto e você o publica pelo site, num PR seu.
 - **Repetir um job do CI, mexer em issues e alterar variáveis ou regras:** fica com você, pelo site.
 

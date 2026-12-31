@@ -117,7 +117,7 @@ supabase/tests/               pgTAP (RLS, restrições, visões)
 
 - Chaves só em variáveis de ambiente do servidor; nada com `NEXT_PUBLIC_` além da URL e da chave publicável do Supabase (`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`).
 - A senha do banco remoto (`SUPABASE_DB_PASSWORD`) só existe como variável de ambiente da sessão do terminal: nunca em arquivo versionado, em `.env*` nem em segredo do GitHub Actions.
-- Script que usa credencial de produção só importa arquivos com dono no `.github/CODEOWNERS`, nunca de `src/` (`tests/ci/codeowners.test.ts`, SPEC-025).
+- `db:push`, `db:test:remote`, `backup`, `check:prod` e os scripts chamados por workflows que rodam depois do merge só importam arquivos com dono no `.github/CODEOWNERS`, nunca de `src/` (`tests/ci/codeowners.test.ts`, SPEC-025). Exceções: `questions:load --remote` e `owner:targets` usam a senha do banco e importam `src/`. Por isso ficam fora da automação, e o dono confere o que mudou em `src/` antes de rodá-los.
 - Toda entrada externa (formulário, JSON colado do chat do Claude, importação de questões) é validada com Zod antes de tocar o banco.
 - Markdown de materiais é renderizado sanitizado.
 
